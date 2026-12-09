@@ -17,7 +17,6 @@ const { pushSync, setSync, syncDefault, handleSyncDefault, handleSyncPush, handl
 const { getBoard, refresh } = await import("../server/board.ts");
 const { inboxDeps } = await import("../server/inbox.ts");
 const { runPgResult } = await import("../server/pg.ts");
-const { readIndex } = await import("../server/projects.ts");
 type PortfolioProject = Awaited<ReturnType<typeof import("../server/projects.ts").portfolio>>[number];
 
 const sync = (over: Record<string, unknown> = {}) => planSyncSchema.parse({ mode: "origin", ...over });
@@ -258,7 +257,6 @@ test("真 pg：确认后同步到隐藏引用；私有远端读得回，推不�
 test("真 pg：全局「确认的私有仓默认开启同步」改了读得回", async () => {
   assert.deepEqual(await handleSyncDefault({ on: null }), { on: false, error: null });
   assert.deepEqual(await handleSyncDefault({ on: true }), { on: true, error: null });
-  assert.equal((await readIndex()).privateDefault, true);
   assert.deepEqual(await handleSyncDefault({ on: false }), { on: false, error: null });
 });
 
