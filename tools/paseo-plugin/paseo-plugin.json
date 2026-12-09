@@ -9,11 +9,13 @@
   "media": [
     "assets/projects-light.png",
     "assets/projects-dark.png",
+    "assets/projects-graph.png",
+    "assets/projects-data.png",
     "assets/projects-compact.png"
   ],
   "translations": {
     "zh-CN": {
-      "name": "看板花圃",
+      "name": "Project Garden",
       "description": "在「项目」页跟踪项目进度，并从看板派发 AI 会话。"
     }
   }
