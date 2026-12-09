@@ -43,7 +43,7 @@ codex plugin add write-docs@projectgarden
 
 Project Garden supports Windows, Linux, and macOS. The Paseo host needs Paseo 0.18.2 or later, Python 3.9 or later, and Git.
 
-Once the listing is available, open Paseo's plugin marketplace, find **Project Garden**, and install it. Once the npm package is published, you can also install it directly on your Paseo host:
+Once the listing is available, open Paseo's plugin marketplace, find **Project Garden**, and install it. You can also install the npm package directly on your Paseo host:
 
 ```sh
 paseo plugin install npm:paseo-projectgarden
