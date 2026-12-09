@@ -65,10 +65,20 @@ jobs:
           import os
           import sys
 
+          # GitHub keeps 10 error annotations per step and cuts each message at 4096 bytes.
           for path in sys.argv[1:]:
-              with open(path, encoding='utf-8', errors='replace') as f:
-                  text = f.read()[-40000:]
-              chunks = [text[i:i + 4000] for i in range(0, len(text), 4000)]
+              with open(path, 'rb') as f:
+                  # Ten 4000-byte chunks hold at least 39970 bytes even when a chunk ends short of a multibyte character.
+                  text = f.read()[-39000:].decode('utf-8', 'ignore')
+              chunks, current, size = [], [], 0
+              for char in text:
+                  width = len(char.encode('utf-8'))
+                  if size + width > 4000:
+                      chunks.append(''.join(current))
+                      current, size = [], 0
+                  current.append(char)
+                  size += width
+              chunks.append(''.join(current))
               for n, chunk in enumerate(chunks, 1):
                   body = chunk.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
                   print('::error title=%s tail %d/%d::%s' % (os.path.basename(path), n, len(chunks), body))
