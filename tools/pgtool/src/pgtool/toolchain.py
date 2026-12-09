@@ -146,7 +146,8 @@ def make_directory(path, record):
     for folder in (*reversed(path.parents), path):
         try:
             folder.mkdir()
-        except FileExistsError:
+        except (FileExistsError, PermissionError):
+            # Windows reports an existing drive root as access denied.
             if not folder.is_dir():
                 raise
         else:

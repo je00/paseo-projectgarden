@@ -11,6 +11,25 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from pgtool import toolchain, uninstall  # noqa: E402
 
 
+class DirectoryCreation(unittest.TestCase):
+    def test_existing_parent_reported_as_access_denied(self):
+        # Windows raises PermissionError instead of FileExistsError when asked to create a drive root.
+        real_mkdir = Path.mkdir
+
+        def mkdir(folder, *args, **kwargs):
+            if folder.exists():
+                raise PermissionError(5, 'Access is denied', str(folder))
+            return real_mkdir(folder, *args, **kwargs)
+
+        with TemporaryDirectory() as directory:
+            target = Path(directory).resolve() / 'home' / '.local' / 'bin'
+            record = {'created_dirs': []}
+            with patch.object(Path, 'mkdir', mkdir):
+                toolchain.make_directory(target, record)
+            self.assertTrue(target.is_dir())
+            self.assertEqual(record['created_dirs'], [str(target.parents[1]), str(target.parent), str(target)])
+
+
 @unittest.skipUnless(os.name == 'nt', 'Requires Windows cmd.exe')
 class NativeWindowsToolchain(unittest.TestCase):
     def test_cmd_launcher_and_uninstall_with_a_non_ascii_home(self):
