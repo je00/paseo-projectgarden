@@ -135,7 +135,12 @@ export function SearchBox({ variant, disabled = false }: { variant: "wide" | "na
   const [focused, setFocused] = useState(false);
   const [clearHover, clearEvents] = useHovering();
   const narrow = variant === "narrow";
-  const width = variant === "wide" ? SEARCH.wide : narrow ? SEARCH.narrow : undefined;
+  const boxWidth =
+    variant === "wide"
+      ? { width: SEARCH.wide, flexShrink: 1 }
+      : narrow
+        ? { flexGrow: SEARCH.narrowGrow, flexShrink: 1, flexBasis: 0, minWidth: SEARCH.narrowMin, maxWidth: SEARCH.narrow }
+        : { flex: 1 };
   return (
     <View
       ref={(node) => {
@@ -144,7 +149,7 @@ export function SearchBox({ variant, disabled = false }: { variant: "wide" | "na
       collapsable={false}
       style={[
         styles.searchBox,
-        width ? { width, flexShrink: narrow ? 0 : 1 } : { flex: 1 },
+        boxWidth,
         focused ? styles.searchBoxOn : null,
         disabled ? { opacity: 0.5 } : null,
       ]}
