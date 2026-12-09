@@ -83,6 +83,9 @@ class MetricDisplay(unittest.TestCase):
                     label = 'unit' if mid == 'total-time' else 'unit Case'
                     status = standard.timed_status(label, case['seconds'], case['limit'], run, ratio, early=mid == 'total-time')
                     self.assertEqual(status, case['status'])
+                    if status == 'ok':
+                        self.assertEqual(dict(standard.res), {})
+                        continue
                     message, = standard.res[status]
                     self.assertIn(case[lang], message)
                     self.assertEqual('2.1' in message, mid == 'total-time')
