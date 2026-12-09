@@ -286,6 +286,12 @@ class ToolchainRepositories(unittest.TestCase):
         unavailable = p.run([str(hooks / 'pre-commit')], check=True)
         self.assertTrue((hooks / 'commit-msg').exists(), unavailable.stderr)
         p.run([str(launcher), 'hook', 'pre-commit'], env={'PATH': p.stub}, check=True)
+        # Under load the successful stub can miss the production deadline.
+        # Project.run bounds this call. The production deadline is tested separately.
+        installed = runtime / 'pgtool'
+        payload = json.loads((installed / 'current.json').read_text(encoding='utf-8'))['directory']
+        with (installed / payload / 'pgtool/toolchain.py').open('a', encoding='utf-8') as module:
+            module.write('\nPASEO_PLUGIN_LIST_TIMEOUT = None\n')
         p.stub_script('paseo', 'test "$*" = "plugin ls --json" || exit 6\nprintf "[]\\n"')
         hook = p.run([str(hooks / 'pre-commit')], check=True)
         self.assertIn('pg uninstall --yes', hook.stderr)
