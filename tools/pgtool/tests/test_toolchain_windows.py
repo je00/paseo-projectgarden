@@ -34,7 +34,8 @@ class CmdLauncher(unittest.TestCase):
     def test_exits_on_the_line_that_runs_pg(self):
         # `pg uninstall` deletes the running pg.cmd, so cmd.exe must not read another line after Python returns.
         lines = toolchain.launcher_text(Path('pg.cmd')).rstrip('\r\n').split('\r\n')
-        self.assertIn('-I -c', lines[-1])
+        # -I ignores PYTHONUTF8, so UTF-8 mode is set on the command line for piped output with any code page.
+        self.assertIn(' -X utf8 -I -c ', lines[-1])
         self.assertTrue(lines[-1].startswith('(goto) 2>nul & '), lines[-1])
 
 
