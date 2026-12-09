@@ -1,0 +1,91 @@
+{
+  "paths": [
+    {"path": "assets/requirements/account/screen-1.png", "expect": ["req", "account", "screen-1.png"]},
+    {"path": "assets/steps/account/a.b_2.jpeg", "expect": ["step", "account", "a.b_2.jpeg"]},
+    {"path": "assets/steps/account/readme.md", "expect": ["step", "account", "readme.md"]},
+    {"path": "assets/steps/account/Image.png", "expect": null},
+    {"path": "assets/steps/account/.image.png", "expect": null},
+    {"path": "assets/steps/account/图.png", "expect": null},
+    {"path": "assets/steps/account/sub/image.png", "expect": null},
+    {"path": "assets/steps/account/../image.png", "expect": null},
+    {"path": "assets/steps/../image.png", "expect": null},
+    {"path": "assets/steps/account/archive.zip", "expect": null},
+    {"path": "assets/steps/account/video.mp4", "expect": null},
+    {"path": "assets/steps/account/no-extension", "expect": null},
+    {"path": "assets/steps/account/1234567890123456789012345678901234567890123456789012345678901234567890123456a.png", "expect": null}
+  ],
+  "markdown": [
+    {
+      "input": "![Login screen](assets/requirements/account/screen.png) and [Notes](assets/steps/account/notes.txt).",
+      "refs": ["assets/requirements/account/screen.png", "assets/steps/account/notes.txt"],
+      "remove": ["assets/requirements/account/screen.png"],
+      "output": "[Login screen](#attachment-removed \"assets/requirements/account/screen.png\") and [Notes](assets/steps/account/notes.txt)."
+    },
+    {
+      "input": "~~~md\n![A](assets/steps/account/ignored.png)\n~~~\n````markdown\n```\n[Also ignored](assets/steps/account/ignored.png)\n````\n`[Literal](assets/steps/account/ignored.png)`\n`` with ` [Literal](assets/steps/account/ignored.png) ``\n> ```\n> [Quoted code](assets/steps/account/ignored.png)\n> ```\n[Kept](assets/steps/account/kept.png)",
+      "refs": ["assets/steps/account/kept.png"]
+    },
+    {
+      "input": "[relative](../assets/steps/account/other.png) [external](https://example.com/assets/steps/account/other.png)\n[Cleaned](#attachment-removed \"assets/steps/account/old.gif\")\n[reference][image]\n[image]: assets/steps/account/other.png",
+      "refs": []
+    },
+    {
+      "input": "\\[Escaped](assets/steps/account/ignored.png)\n[`readme`](<assets/steps/account/readme.md> \"Title\")\n[with [brackets]](\n  assets/steps/account/notes.txt\n)",
+      "refs": ["assets/steps/account/readme.md", "assets/steps/account/notes.txt"]
+    }
+  ],
+  "contents": [
+    {"ext": ".png", "hex": "89504e470d0a1a0a00ff", "error": null},
+    {"ext": ".jpg", "hex": "ffd8ff00", "error": null},
+    {"ext": ".jpeg", "hex": "ffd8ff00", "error": null},
+    {"ext": ".gif", "hex": "474946383961", "error": null},
+    {"ext": ".webp", "hex": "524946460000000057454250", "error": null},
+    {"ext": ".pdf", "hex": "255044462d312e37", "error": null},
+    {"ext": ".png", "hex": "616263", "error": "attachment-type"},
+    {"ext": ".webp", "hex": "524946460000000057415645", "error": "attachment-type"},
+    {"ext": ".html", "hex": "3c703ee98193", "error": null},
+    {"ext": ".svg", "hex": "fffe", "error": "attachment-type"},
+    {"ext": ".json", "hex": "7b7d00", "error": "attachment-type"},
+    {"ext": ".txt", "hex": "", "error": null},
+    {"ext": ".txt", "size": 5242880, "error": null},
+    {"ext": ".txt", "size": 5242881, "error": "attachment-size"}
+  ],
+  "graph": {
+    "files": {
+      "requirements/account.md": "---\nname: account\ntitle: Account\naliases: [accounts]\n---\n[Missing](assets/steps/account/missing.png)\n",
+      "steps/account.md": "---\nname: account\ntitle: Account step\n---\n[Shared](assets/requirements/account/shared.png) [Orphan's note](assets/steps/removed/shared.txt)\n",
+      "steps/done/closed.md": "---\nname: closed\ntitle: Closed step\ndone: 2026-01-01\n---\n![Kept in history](assets/requirements/account/closed.png)\n"
+    },
+    "index": {
+      "assets/requirements/account/shared.png": 123,
+      "assets/requirements/account/closed.png": 123,
+      "assets/requirements/accounts/owner.txt": 2,
+      "assets/steps/closed/archived.txt": 5,
+      "assets/steps/removed/orphan.txt": 5,
+      "assets/steps/removed/shared.txt": 5,
+      "assets/steps/account/bad.zip": 5,
+      "assets/steps/account/large.txt": 5242881
+    },
+    "errors": [
+      {"path": "assets/steps/account/bad.zip", "code": "attachment-type"},
+      {"path": "assets/steps/account/large.txt", "code": "attachment-size"},
+      {"path": "assets/steps/removed/orphan.txt", "code": "attachment-orphan"},
+      {"path": "requirements/account.md", "code": "attachment-missing", "attachment": "assets/steps/account/missing.png"}
+    ],
+    "delete": ["requirements/account.md"],
+    "preview": {
+      "removed": ["assets/requirements/account/closed.png", "assets/requirements/accounts/owner.txt"],
+      "kept": [{"path": "assets/requirements/account/shared.png", "referenced_by": ["steps/account.md"]}],
+      "placeholders": ["steps/done/closed.md"]
+    }
+  },
+  "commands": {
+    "missing": {
+      "args": ["attach", "show", "assets/steps/account/missing.png", "draft:steps/account/missing.png", "--json"],
+      "expect": [
+        {"path": "assets/steps/account/missing.png", "found": false},
+        {"path": "draft:steps/account/missing.png", "found": false}
+      ]
+    }
+  }
+}

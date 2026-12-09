@@ -1,0 +1,20 @@
+{
+  "id": "projectgarden",
+  "name": "Project Garden",
+  "description": "From idea to delivery, follow each project's progress and dispatch AI sessions from the Projects page.",
+  "icon": "assets/icon.png",
+  "requirements": {
+    "paseo": ">=0.18.2"
+  },
+  "media": [
+    "assets/projects-light.png",
+    "assets/projects-dark.png",
+    "assets/projects-compact.png"
+  ],
+  "translations": {
+    "zh-CN": {
+      "name": "看板花圃",
+      "description": "在「项目」页跟踪项目进度，并从看板派发 AI 会话。"
+    }
+  }
+}

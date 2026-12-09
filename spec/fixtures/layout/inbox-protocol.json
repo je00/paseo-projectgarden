@@ -1,0 +1,647 @@
+{
+  "files": {
+    "steps/idea.md": "---\nname: idea\ntitle: Review candidate\nkind: candidate\ndifficulty: medium\ntypes: [backend]\nhits: []\n---\n\nReview candidate\n",
+    "inbox/choose.md": "---\nname: choose\nkind: ask\nblocks: [first]\ncreated: 2026-11-28\n---\n\n## 事项\n\n```pg-questions\n{\"title\":\"选显示方式\",\"detail\":\"两种方式都可随时切换。\",\"questions\":[{\"id\":\"display\",\"title\":\"默认用哪种？\",\"kind\":\"single\",\"options\":[{\"label\":\"列表\",\"recommended\":true,\"reason\":\"窄屏可读。\"},{\"label\":\"卡片\"}]}]}\n```\n",
+    "inbox/verify.md": "---\nname: verify\nkind: todo\nblocks: [feat-x]\ncreated: 2026-11-28\n---\n\n## Request\n\nSign in to verify access\n",
+    "inbox/check-idea.md": "---\nname: check-idea\nkind: todo\nblocks: [idea]\ncreated: 2026-11-28\n---\n\n## Request\n\nCheck the candidate first\n",
+    "inbox/resolved/scope.md": "---\nname: scope\nkind: ask\nblocks: [first, idea]\ncreated: 2026-11-28\nresolved_at: 2026-12-01T06:03:22Z\nprompt_sha: 65934b084469\n---\n\n## Request\n\nHow much should this cover?\n\n## Response\n\nCover both screens.\n\n## Details\nKeep the list.\n"
+  },
+  "layers": {
+    "projects": [
+      {
+        "id": "Sample-project",
+        "name": "Sample project",
+        "root": "/sample/project",
+        "key": "local:sample",
+        "plan_sync": {
+          "visibility": "unknown",
+          "visibility_confirmed": false,
+          "conflict_files": [],
+          "last_synced_at": null,
+          "last_error": null,
+          "mode": "local",
+          "ref": null,
+          "url": null,
+          "remote_head": null,
+          "pending_commits": 0,
+          "conflict": false,
+          "private_default": false,
+          "root": "/sample/project",
+          "key": "local:sample"
+        },
+        "language": "en",
+        "nonurgent": 1
+      }
+    ],
+    "rows": [
+      {
+        "status_code": "waiting",
+        "stage": "develop",
+        "action": {
+          "id": "inbox-respond",
+          "inbox": "choose",
+          "rev": "dab6ab67b4fb"
+        },
+        "waiting": [
+          {
+            "code": "inbox-respond",
+            "action": {
+              "id": "inbox-respond",
+              "inbox": "choose",
+              "rev": "dab6ab67b4fb"
+            },
+            "detail": "### 选显示方式\n\n两种方式都可随时切换。\n\nQ1、默认用哪种？（单选）\n  - 列表（推荐）\n    理由：窄屏可读。\n  - 卡片",
+            "questions": {"title": "选显示方式", "detail": "两种方式都可随时切换。", "questions": [{"id": "display", "title": "默认用哪种？", "kind": "single", "options": [{"label": "列表", "recommended": true, "reason": "窄屏可读。"}, {"label": "卡片"}]}]}
+          },
+          {
+            "code": "inbox-done",
+            "action": {
+              "id": "inbox-done",
+              "inbox": "verify",
+              "rev": "ef7568da33e6"
+            },
+            "detail": "Sign in to verify access"
+          }
+        ],
+        "project": "Sample-project",
+        "kind": "requirement",
+        "req": "first",
+        "title": "第一项需求",
+        "nonurgent": 0,
+        "nonurgent_items": []
+      }
+    ],
+    "overview": {
+      "dates": [
+        "2026-11-18",
+        "2026-11-19",
+        "2026-11-20",
+        "2026-11-21",
+        "2026-11-22",
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29",
+        "2026-11-30",
+        "2026-12-01"
+      ],
+      "projects": [
+        {
+          "id": "Sample-project",
+          "name": "Sample project",
+          "root": "/sample/project",
+          "key": "local:sample",
+          "plan_sync": {
+            "visibility": "unknown",
+            "visibility_confirmed": false,
+            "conflict_files": [],
+            "last_synced_at": null,
+            "last_error": null,
+            "mode": "local",
+            "ref": null,
+            "url": null,
+            "remote_head": null,
+            "pending_commits": 0,
+            "conflict": false,
+            "private_default": false,
+            "root": "/sample/project",
+            "key": "local:sample"
+          },
+          "language": "en",
+          "daily_completed": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "last_completed": null,
+          "idle_days": null,
+          "running_steps": [],
+          "running_count": 0,
+          "waiting_count": 2,
+          "deploying": false,
+          "requirements_count": 1,
+          "progress": {
+            "total": 2,
+            "done": 0,
+            "open_requirements": 1
+          }
+        }
+      ],
+      "other_projects": [],
+      "waiting_count": 2,
+      "waiting": [
+        {
+          "code": "inbox-respond",
+          "action": {
+            "id": "inbox-respond",
+            "inbox": "choose",
+            "rev": "dab6ab67b4fb"
+          },
+          "detail": "### 选显示方式\n\n两种方式都可随时切换。\n\nQ1、默认用哪种？（单选）\n  - 列表（推荐）\n    理由：窄屏可读。\n  - 卡片",
+          "questions": {"title": "选显示方式", "detail": "两种方式都可随时切换。", "questions": [{"id": "display", "title": "默认用哪种？", "kind": "single", "options": [{"label": "列表", "recommended": true, "reason": "窄屏可读。"}, {"label": "卡片"}]}]},
+          "project": "Sample-project",
+          "req": "first",
+          "step": null,
+          "blocking_steps": [
+            {
+              "step": "feat-x",
+              "name": "做一件事",
+              "req": "first"
+            },
+            {
+              "step": "feat-y",
+              "name": "另一件",
+              "req": "first"
+            }
+          ]
+        },
+        {
+          "code": "inbox-done",
+          "action": {
+            "id": "inbox-done",
+            "inbox": "verify",
+            "rev": "ef7568da33e6"
+          },
+          "detail": "Sign in to verify access",
+          "project": "Sample-project",
+          "req": "first",
+          "step": "feat-x",
+          "blocking_steps": [
+            {
+              "step": "feat-x",
+              "name": "做一件事",
+              "req": "first"
+            }
+          ]
+        }
+      ]
+    },
+    "project_details": [
+      {
+        "id": "Sample-project",
+        "no_deploy": true,
+        "deploy_auto": false,
+        "deploy_list": {"total": 0, "outside": 0, "outside_stages": [], "groups": []},
+        "unavailable_agents": [],
+        "seats": {"used": 0, "limit": 4},
+        "graph": {
+          "seats": {"used": 0, "limit": 4},
+          "requirements": [{"req": "first", "title": "第一项需求", "confirmed": true}],
+          "independent": ["feat-x", "feat-y"],
+          "waves": [],
+          "cycle": [],
+          "nodes": [
+            {"step": "feat-x", "name": "做一件事", "req": "first", "req_confirmed": true, "state": "ready", "mark": null, "startable": true, "blocker_codes": [], "wave": 1},
+            {"step": "feat-y", "name": "另一件", "req": "first", "req_confirmed": true, "state": "ready", "mark": null, "startable": true, "blocker_codes": [], "wave": 1}
+          ],
+          "edges": [],
+          "overlaps": []
+        },
+        "requirements": [
+          {
+            "req": "first",
+            "title": "第一项需求",
+            "state": "clarified",
+            "from_idea": [],
+            "auto": false,
+            "sessions": [],
+            "progress": {
+              "total": 2,
+              "done": 0
+            },
+            "sections": [
+              {
+                "title": "原始需求",
+                "text": "收到一个需求。",
+                "section_id": "original"
+              },
+              {
+                "title": "需求目标",
+                "text": "做这个。",
+                "section_id": "goal"
+              },
+              {
+                "title": "不做范围",
+                "text": "没有。",
+                "section_id": "non_goals"
+              },
+              {
+                "title": "验收标准",
+                "text": "能用。",
+                "section_id": "acceptance"
+              },
+              {
+                "title": "技术路线",
+                "text": "照需求做。",
+                "section_id": "approach"
+              }
+            ],
+            "steps": [
+              {
+                "step": "feat-x",
+                "name": "做一件事",
+                "req": "first",
+                "state": "ready",
+                "mark": null,
+                "no_deploy": true,
+                "difficulty": "medium",
+                "types": [
+                  "backend"
+                ],
+                "hits": [],
+                "running": false,
+                "claimed": false,
+                "action": {"id": "start", "step": "feat-x", "mode": "take", "model": null},
+                "sessions": [],
+                "paused_reason": null,
+                "paused_at": null,
+                "completed_on": null,
+                "blocked": null,
+                "blocker_codes": [],
+                "waiting_after": [],
+                "detailed_by": [],
+                "overlapping_steps": [],
+                "resolved": [
+                  "scope"
+                ]
+              },
+              {
+                "step": "feat-y",
+                "name": "另一件",
+                "req": "first",
+                "state": "ready",
+                "mark": null,
+                "no_deploy": true,
+                "difficulty": "medium",
+                "types": [
+                  "backend"
+                ],
+                "hits": [],
+                "running": false,
+                "claimed": false,
+                "action": {"id": "start", "step": "feat-y", "mode": "take", "model": null},
+                "sessions": [],
+                "paused_reason": null,
+                "paused_at": null,
+                "completed_on": null,
+                "blocked": null,
+                "blocker_codes": [],
+                "waiting_after": [],
+                "detailed_by": [],
+                "overlapping_steps": [],
+                "resolved": [
+                  "scope"
+                ]
+              }
+            ],
+            "resolved": [
+              "scope"
+            ]
+          }
+        ],
+        "fixes": {
+          "count": 0,
+          "steps": []
+        },
+        "ideas": {
+          "count": 0,
+          "items": []
+        },
+        "candidates": {
+          "count": 1,
+          "steps": [
+            {
+              "step": "idea",
+              "name": "Review candidate",
+              "req": null,
+              "state": "candidate",
+              "mark": null,
+              "no_deploy": true,
+              "difficulty": "medium",
+              "types": [
+                "backend"
+              ],
+              "hits": [],
+              "running": false,
+              "claimed": false,
+              "action": null,
+              "sessions": [],
+              "paused_reason": null,
+              "paused_at": null,
+              "completed_on": null,
+              "blocked": null,
+              "blocker_codes": [],
+              "waiting_after": [],
+              "detailed_by": [],
+              "overlapping_steps": [],
+              "resolved": [
+                "scope"
+              ]
+            }
+          ]
+        },
+        "candidate_triage": {
+          "needs_triage": [
+            {
+              "step": "idea",
+              "name": "Review candidate",
+              "req": null,
+              "state": "candidate",
+              "mark": null,
+              "no_deploy": true,
+              "difficulty": "medium",
+              "types": [
+                "backend"
+              ],
+              "hits": [],
+              "running": false,
+              "claimed": false,
+              "action": null,
+              "sessions": [],
+              "paused_reason": null,
+              "paused_at": null,
+              "completed_on": null,
+              "blocked": null,
+              "blocker_codes": [],
+              "waiting_after": [],
+              "detailed_by": [],
+              "overlapping_steps": [],
+              "resolved": [
+                "scope"
+              ],
+              "triage": null
+            }
+          ],
+          "needs_decision": []
+        },
+        "nonurgent": {
+          "count": 1,
+          "items": [
+            {
+              "id": "check-idea",
+              "kind": "todo",
+              "blocks": [
+                "idea"
+              ],
+              "created": "2026-11-28",
+              "rev": "7f9e9ba83904",
+              "prompt": "Check the candidate first",
+              "response": null,
+              "resolved_at": null,
+              "refs": [
+                {
+                  "req": null,
+                  "step": "idea",
+                  "name": "Review candidate"
+                }
+              ]
+            }
+          ]
+        },
+        "resolved": {
+          "count": 1,
+          "items": [
+            {
+              "id": "scope",
+              "kind": "ask",
+              "blocks": [
+                "first",
+                "idea"
+              ],
+              "created": "2026-11-28",
+              "rev": "a16c8e4a94b6",
+              "prompt": "How much should this cover?",
+              "response": "Cover both screens.\n\n## Details\nKeep the list.",
+              "resolved_at": 1796105002,
+              "refs": [
+                {
+                  "req": "first",
+                  "step": null,
+                  "name": "第一项需求"
+                },
+                {
+                  "req": null,
+                  "step": "idea",
+                  "name": "Review candidate"
+                }
+              ]
+            }
+          ]
+        },
+        "deploy_sessions": []
+      }
+    ],
+    "timezone": {
+      "configured": null,
+      "effective": "UTC"
+    }
+  },
+  "step_data": {
+    "step": "idea",
+    "name": "Review candidate",
+    "req": null,
+    "state": "candidate",
+    "mark": null,
+    "no_deploy": true,
+    "difficulty": "medium",
+    "types": [
+      "backend"
+    ],
+    "hits": [],
+    "running": false,
+    "claimed": false,
+    "action": null,
+    "sessions": [],
+    "paused_reason": null,
+    "paused_at": null,
+    "completed_on": null,
+    "blocked": null,
+    "blocker_codes": [],
+    "waiting_after": [],
+    "detailed_by": [],
+    "overlapping_steps": [],
+    "project": {
+      "id": "Sample-project",
+      "name": "Sample project"
+    },
+    "kind": "candidate",
+    "track": [],
+    "detailers": [],
+    "session": {
+      "status": "none",
+      "name": null,
+      "last_at": null,
+      "provider": null,
+      "model": null,
+      "effort": null
+    },
+    "unavailable_agents": [],
+    "scope": [],
+    "intro": "Review candidate",
+    "sections": [],
+    "blockers": [],
+    "commits": [],
+    "deploying": false,
+    "waiting": [],
+    "inbox_prerequisites": [
+      {
+        "id": "check-idea",
+        "kind": "todo",
+        "blocks": [
+          "idea"
+        ],
+        "created": "2026-11-28",
+        "rev": "7f9e9ba83904",
+        "prompt": "Check the candidate first",
+        "response": null,
+        "resolved_at": null,
+        "refs": [
+          {
+            "req": null,
+            "step": "idea",
+            "name": "Review candidate"
+          }
+        ]
+      }
+    ],
+    "resolved": [
+      {
+        "id": "scope",
+        "kind": "ask",
+        "blocks": [
+          "first",
+          "idea"
+        ],
+        "created": "2026-11-28",
+        "rev": "a16c8e4a94b6",
+        "prompt": "How much should this cover?",
+        "response": "Cover both screens.\n\n## Details\nKeep the list.",
+        "resolved_at": 1796105002,
+        "refs": [
+          {
+            "req": "first",
+            "step": null,
+            "name": "第一项需求"
+          },
+          {
+            "req": null,
+            "step": "idea",
+            "name": "Review candidate"
+          }
+        ]
+      }
+    ],
+    "after": [],
+    "dependents": [],
+    "merged_on": null,
+    "deployed_on": null,
+    "branch_commits": {
+      "count": 0,
+      "last_at": null
+    }
+  },
+  "status_inbox": {
+    "pending": [
+      {
+        "id": "check-idea",
+        "kind": "todo",
+        "blocks": [
+          "idea"
+        ],
+        "created": "2026-11-28",
+        "rev": "7f9e9ba83904",
+        "prompt": "Check the candidate first",
+        "response": null,
+        "resolved_at": null,
+        "refs": [
+          {
+            "req": null,
+            "step": "idea",
+            "name": "Review candidate"
+          }
+        ]
+      },
+      {
+        "id": "choose",
+        "kind": "ask",
+        "blocks": [
+          "first"
+        ],
+        "created": "2026-11-28",
+        "rev": "dab6ab67b4fb",
+        "prompt": "### 选显示方式\n\n两种方式都可随时切换。\n\nQ1、默认用哪种？（单选）\n  - 列表（推荐）\n    理由：窄屏可读。\n  - 卡片",
+        "questions": {"title": "选显示方式", "detail": "两种方式都可随时切换。", "questions": [{"id": "display", "title": "默认用哪种？", "kind": "single", "options": [{"label": "列表", "recommended": true, "reason": "窄屏可读。"}, {"label": "卡片"}]}]},
+        "answers": null,
+        "response": null,
+        "resolved_at": null,
+        "refs": [
+          {
+            "req": "first",
+            "step": null,
+            "name": "第一项需求"
+          }
+        ]
+      },
+      {
+        "id": "verify",
+        "kind": "todo",
+        "blocks": [
+          "feat-x"
+        ],
+        "created": "2026-11-28",
+        "rev": "ef7568da33e6",
+        "prompt": "Sign in to verify access",
+        "response": null,
+        "resolved_at": null,
+        "refs": [
+          {
+            "req": "first",
+            "step": "feat-x",
+            "name": "做一件事"
+          }
+        ]
+      }
+    ],
+    "resolved": [
+      {
+        "id": "scope",
+        "kind": "ask",
+        "blocks": [
+          "first",
+          "idea"
+        ],
+        "created": "2026-11-28",
+        "rev": "a16c8e4a94b6",
+        "prompt": "How much should this cover?",
+        "response": "Cover both screens.\n\n## Details\nKeep the list.",
+        "resolved_at": 1796105002,
+        "refs": [
+          {
+            "req": "first",
+            "step": null,
+            "name": "第一项需求"
+          },
+          {
+            "req": null,
+            "step": "idea",
+            "name": "Review candidate"
+          }
+        ]
+      }
+    ]
+  }
+}

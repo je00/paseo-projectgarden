@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "health.schema.json",
+  "title": "Code health configuration (.health.json)",
+  "description": "Code-health definitions read by pg health, stored at the repository root and committed with the code. Each metric group shares one baseline file. See the projectgarden-rules skill, references/code-health.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["groups"],
+  "properties": {
+    "$schema": {"type": "string"},
+    "upstream": {"$ref": "#/$defs/upstream"},
+    "groups": {"type": "array", "items": {"$ref": "#/$defs/group"}}
+  },
+  "$defs": {
+    "upstream": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tags"],
+      "description": "For derived repositories that periodically merge an upstream project, measures only your own lines: each file is compared against its upstream version and only added or modified lines are counted. Omit to count all lines.",
+      "properties": {
+        "tags": {"type": "string", "minLength": 1, "description": "Glob pattern for upstream version tags (git describe --match syntax, e.g. v[0-9]*). Compares against the newest matching tag reachable from HEAD. Merge upstream with git merge <tag>, keep the default Merge tag '<tag>' subject, push the tag to your remote, and do not match this pattern with your own tags."},
+        "subtrees": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "Repository-relative directories imported via git subtree: each compares against the tree of the latest reachable subtree commit containing git-subtree-dir: <dir>, rather than the upstream tag."}
+      }
+    },
+    "suite": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "runner", "run", "tests", "code"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+        "runner": {"enum": ["unittest", "pytest", "go", "node", "times", "plain"]},
+        "run": {"type": "string", "minLength": 1, "description": "Full command executed from dir; the times runner writes timing JSON to {out}."},
+        "dir": {"type": "string", "description": "Working directory relative to the repository root; defaults to '.'."},
+        "tests": {"$ref": "#/$defs/globs"},
+        "code": {"$ref": "#/$defs/globs"},
+        "one": {"type": "string", "minLength": 1, "description": "Command template executed from dir to run a single item. {item} is the full item name, {file} is the file or package path relative to dir, {name} is the class name, and {out} is the timing output file."}
+      }
+    },
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "baseline", "metrics"],
+      "dependentRequired": {"standard": ["suites"], "suites": ["standard"]},
+      "properties": {
+        "name": {"type": "string", "pattern": "^(?!(set|show|init|run|ratio|base)$)[a-z][a-z0-9-]*$", "description": "Lowercase English group name. Commits that loosen this group's baseline carry the trailer <group>-baseline: <reason>."},
+        "title": {"type": "string", "description": "Display name for the group; defaults to name."},
+        "baseline": {"type": "string", "description": "Baseline JSON path relative to the repository root: {metric: {item: value}}, or {metric: count} for list and single-value metrics (such as serial timing totals)."},
+        "standard": {"enum": ["test"], "description": "Enables built-in test health metrics from pg; at most one group per repository."},
+        "suites": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/suite"}},
+        "metrics": {"type": "array", "items": {"$ref": "#/$defs/metric"}}
+      }
+    },
+    "metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "count", "worse"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "Lowercase English metric identifier; used as the baseline key and reported as <group>/<metric>."},
+        "title": {"type": "string", "description": "Display name for the metric; defaults to id."},
+        "count": {"$ref": "#/$defs/count"},
+        "worse": {"enum": ["bigger", "smaller", "changed", "longer"], "description": "Direction that counts as regression: bigger (higher is worse), smaller (lower is worse), changed (any change is worse), or longer (longer list is worse, compared by count)."},
+        "new_max": {"type": "number", "description": "For bigger: upper limit for new items not in the baseline (omit to leave new items uncapped). For longer: maximum count when the metric is absent from the baseline (defaults to 0)."},
+        "new_min": {"type": "number", "description": "For smaller: lower limit for new items not in the baseline (omit to leave new items uncapped)."},
+        "grow": {"type": "number", "minimum": 0, "description": "Allowed regression fraction for registered items (e.g. 0.1 means 10%); defaults to 0."},
+        "register": {"enum": ["over", "all"], "description": "Items recorded by pg health --draft: over (default) registers only items exceeding new-item limits; all registers every current item under grow (useful for small sets like ratios)."},
+        "only_changed": {"type": "boolean", "description": "Evaluate only items touched by the branch diff (item is a path matching or containing a changed file, or <path>::<name> matched by <path>). Prints not compared when not diverged from base."},
+        "hint": {"type": "string", "description": "Remediation guidance appended to overrun output."}
+      }
+    },
+    "count": {
+      "type": "object",
+      "description": "Counting method; specify exactly one.",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "lines": {
+          "type": "object", "additionalProperties": false, "required": ["files"],
+          "description": "File line counts: {file: lines}.",
+          "properties": {"files": {"$ref": "#/$defs/globs"}, "exclude": {"$ref": "#/$defs/globs"}}
+        },
+        "ratio": {
+          "type": "object", "additionalProperties": false, "required": ["packages", "files", "tests"],
+          "description": "Test lines divided by code lines per package. A registered ratio above its limit is exempt when test lines have held steady or fallen since the merge base.",
+          "properties": {
+            "packages": {"$ref": "#/$defs/globs", "description": "Package directory patterns; each file belongs to its deepest matching package."},
+            "files": {"$ref": "#/$defs/globs", "description": "Files included in the ratio (e.g. **/*.py)."},
+            "tests": {"$ref": "#/$defs/globs", "description": "Subset of files counted as tests; the rest count as code."},
+            "exclude": {"$ref": "#/$defs/globs"}
+          }
+        },
+        "regex": {
+          "type": "object", "additionalProperties": false, "required": ["pattern", "files"],
+          "description": "List of lines matching a regex: each match produces <file>:<line>.",
+          "properties": {
+            "pattern": {"type": "string", "description": "Python regular expression applied line by line."},
+            "unless": {"type": "string", "description": "Python regular expression excluding matches on the same line (e.g. an inline justification comment)."},
+            "files": {"$ref": "#/$defs/globs"},
+            "exclude": {"$ref": "#/$defs/globs"}
+          }
+        },
+        "cmd": {"type": "string", "description": "Shell command run at the repository root outputting JSON ({item: value}, with null for unmeasured items, or a list). Non-zero exit counts as unmeasured."}
+      }
+    },
+    "globs": {
+      "type": "array", "minItems": 1, "items": {"type": "string"},
+      "description": "Repository-relative path patterns matched against the full path: * and ? do not cross /, **/ matches zero or more directories, and /** matches all files beneath."
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "skills": ["projectgarden-rules", "dev-workflow", "commit-style"],
+  "git_hooks": ["commit-msg", "pre-commit", "pre-merge-commit", "pre-push"],
+  "status_keys": ["state", "runtime", "relay", "pg", "skills", "hooks", "hook_repos", "legacy", "data"],
+  "preview_keys": ["remove", "keep", "edit"],
+  "uninstall_keys": ["removed", "kept", "edited", "failed"],
+  "hook_rows": [
+    {"kind": "commit-msg", "state": "missing", "off": false, "spare": true, "row": {"state": "missing"}},
+    {"kind": "commit-msg", "state": "missing", "off": true, "spare": true, "row": null},
+    {"kind": "commit-msg", "state": "foreign", "off": true, "spare": true, "row": null},
+    {"kind": "commit-msg", "state": "no-repo", "off": true, "spare": true, "row": null},
+    {"kind": "commit-msg", "state": "outdated", "off": true, "spare": true, "row": {"state": "outdated"}},
+    {"kind": "commit-msg", "state": "unreadable", "off": true, "spare": true, "row": {"state": "unreadable"}},
+    {"kind": "pre-push", "state": "foreign", "off": true, "spare": true, "row": {"state": "foreign", "exempt": true}},
+    {"kind": "pre-push", "state": "foreign", "off": false, "spare": false, "row": {"state": "foreign"}},
+    {"kind": "pre-push", "state": "outdated", "off": false, "spare": true, "row": {"state": "outdated"}},
+    {"kind": "pre-commit", "state": "foreign", "off": false, "spare": true, "row": {"state": "foreign"}}
+  ],
+  "standalone": {
+    "owned": ["/git/project.git"],
+    "entries": [
+      {"path": "~/project", "common": "/git/project.git"},
+      {"path": "~/tool", "common": "/git/tool.git"},
+      {"path": "~/Tool", "common": "/git/tool.git"},
+      {"path": "~/project/sub", "common": "/git/project.git"},
+      {"path": "~/gone", "common": ""},
+      {"path": "~/gone", "common": ""},
+      {"path": "~/bare.git", "common": "/git/bare.git"}
+    ],
+    "kept": ["~/tool", "~/gone", "~/gone", "~/bare.git"]
+  },
+  "paseo_manifests": {
+    "garden": "{\"id\":\"projectgarden\"}",
+    "other": "{\"id\":\"other-plugin\"}",
+    "broken": "not-json"
+  },
+  "paseo_list": [
+    {"exit": 0, "stdout": "[]", "removed": true},
+    {"exit": 0, "rows": [{"id": "pg-custom", "status": "running", "path": "garden"}], "removed": false},
+    {"exit": 0, "rows": [{"id": "projectgarden", "status": "disabled", "path": "garden"}], "removed": false},
+    {"exit": 0, "rows": [{"id": "projectgarden", "status": "failed", "path": "garden"}], "removed": false},
+    {"exit": 0, "rows": [{"id": "other-plugin", "path": "other"}], "removed": true},
+    {"exit": 0, "rows": [{"id": "projectgarden", "path": "other"}], "removed": true},
+    {"exit": 0, "rows": [{"id": "pg-custom", "path": "missing"}], "removed": false},
+    {"exit": 0, "rows": [{"id": "pg-custom", "path": "broken"}], "removed": false},
+    {"exit": 0, "stdout": "[{\"id\":\"other-plugin\"}]", "removed": false},
+    {"exit": 0, "stdout": "[{}]", "removed": false},
+    {"exit": 0, "stdout": "{}", "removed": false},
+    {"exit": 0, "stdout": "not-json", "removed": false},
+    {"exit": 1, "stdout": "[]", "removed": false}
+  ]
+}

@@ -1,0 +1,23 @@
+[
+  {"subject": "Merge branch 'feat-x'", "branch": "feat-x", "why": "git merge --no-ff 的默认标题（技能 commit-style）"},
+  {"subject": "Merge branch 'feat-x' into main", "branch": "feat-x", "why": "在别的分支上合时 git 加的 into"},
+  {"subject": "Merge branch 'team/feat-x'", "branch": "team/feat-x", "why": "分支名可以带斜杠"},
+  {"subject": "Merge remote-tracking branch 'origin/feat-x'", "branch": "feat-x", "why": "合远端分支，去掉 origin/"},
+  {"subject": "Merge pull request #12 from someone/feat-x", "branch": "feat-x", "why": "代码平台的合并"},
+  {"subject": "Merge feat-x", "branch": "feat-x", "why": "旧写法，只为读历史"},
+  {"subject": "合并 `feat-x`：说明", "branch": "feat-x", "why": "旧中文写法，只为读历史"},
+  {"subject": "Merge branch 'main'", "branch": null, "why": "同步主干不算合了分支"},
+  {"subject": "Merge branch 'main' into feat-x", "branch": null, "why": "把主干并进分支"},
+  {"subject": "Merge remote-tracking branch 'origin/main'", "branch": null, "why": "git pull 产生的"},
+  {"subject": "Merge remote-tracking branch 'upstream/main'", "branch": null, "why": "主干同步可来自任意远端"},
+  {"subject": "Merge remote-tracking branch 'upstream/feat-x'", "branch": "upstream/feat-x", "why": "其他远端的非主干分支保留前缀"},
+  {"subject": "Merge branch 'release/trunk'", "mains": ["release/trunk"], "branch": null, "why": "仓库的自定义主干可带斜杠"},
+  {"subject": "Merge branch 'origin/trunk' into feature", "mains": ["origin/trunk"], "branch": null, "why": "本地主干名字的第一段可以恰好是 origin"},
+  {"subject": "Merge remote-tracking branch 'upstream/trunk'", "mains": ["trunk"], "branch": null, "why": "自定义主干也能从其他远端同步"},
+  {"subject": "Merge branch 'master'", "branch": null, "why": "master 也算主干"},
+  {"subject": "Merge tag 'v9'", "branch": null, "why": "合并标签不算分支"},
+  {"subject": "Merge commit 'abcdef'", "branch": null, "why": "合并提交不算分支"},
+  {"subject": "Merge branches 'one' and 'two'", "branch": null, "why": "多个分支的默认标题不指代单个分支"},
+  {"subject": "feat(x): 加个功能", "branch": null, "why": "普通提交"},
+  {"subject": "Merged something", "branch": null, "why": "不是合并标题"}
+]

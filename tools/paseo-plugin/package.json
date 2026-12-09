@@ -1,0 +1,44 @@
+{
+  "name": "paseo-projectgarden",
+  "version": "0.1.0",
+  "description": "From idea to delivery, follow each project's progress and dispatch AI sessions from the Projects page.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/je00/paseo-projectgarden.git",
+    "directory": "tools/paseo-plugin"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "bundled/",
+    "LICENSE",
+    "OVERVIEW.md",
+    "OVERVIEW.*.md",
+    "paseo-plugin.json",
+    "assets/",
+    "index.client.*",
+    "index.server.*",
+    "client/",
+    "server/",
+    "shared/"
+  ],
+  "scripts": {
+    "prepack": "node scripts/bundle.mjs sync",
+    "postpack": "node scripts/bundle.mjs clean",
+    "clean:bundle": "node scripts/bundle.mjs clean",
+    "typecheck": "node node_modules/typescript/bin/tsc --noEmit && node node_modules/typescript/bin/tsc -p tsconfig.server.json --noEmit && node node_modules/typescript/bin/tsc -p tsconfig.test.json --noEmit",
+    "test": "node --import ./tests/ts-resolve.mjs --test tests/"
+  },
+  "devDependencies": {
+    "@getpaseo/plugin": "0.20.1",
+    "@tanstack/react-query": "5.108.4",
+    "@types/node": "24.19.4",
+    "@types/react": "19.2.18",
+    "react": "19.1.0",
+    "react-native": "0.81.5",
+    "typescript": "5.9.3",
+    "zod": "4.4.3"
+  }
+}

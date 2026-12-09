@@ -1,0 +1,125 @@
+// 附件的共用规则（shared/attachments.ts）：路径和引用照 pgtool 的同一份样例 spec/fixtures/attachments.json，切段混排、类型和大小写法表驱动。
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { describe, test } from "node:test";
+import {
+  attachmentSchema, bodyLinks, CARD_IMAGE_MAX, CARD_NATIVE_BYTES, CARD_TEXT_MAX, cardInline, cardPreview, fileTabWorkspace, formatSize, isMarkdown,
+  parseAttachmentPath, plainLabel, previewKind, previewMode, splitBody, svgShell, typeLabel,
+} from "../shared/attachments.ts";
+
+const spec = JSON.parse(readFileSync(new URL("../../../spec/fixtures/attachments.json", import.meta.url), "utf8")) as {
+  paths: Array<{ path: string; expect: [string, string, string] | null }>;
+  markdown: Array<{ input: string; refs: string[] }>;
+};
+
+describe("和 pgtool 同一份样例", () => {
+  test("路径：认得出归属、短名、文件名，不合规的是 null", () => {
+    for (const { path, expect } of spec.paths) {
+      const parsed = parseAttachmentPath(path);
+      assert.deepEqual(parsed && [parsed.ownerKind, parsed.owner, parsed.name], expect, path);
+    }
+    assert.deepEqual(parseAttachmentPath("draft:steps/account/a.png"), { draft: true, ownerKind: "step", owner: "account", name: "a.png", ext: ".png" });
+    for (const bad of ["/assets/steps/a/b.png", "assets\\steps\\a\\b.png", "draft:../a/b.png", "draft:steps/a/b\0.png", "assets/ideas/a/b.png"]) {
+      assert.equal(parseAttachmentPath(bad), null, bad);
+    }
+  });
+
+  test("引用：围栏、行内代码、转义、相对和外链都不算，已清理占位单列", () => {
+    for (const { input, refs } of spec.markdown) {
+      assert.deepEqual(bodyLinks(input).filter((link) => link.kind !== "removed").map((link) => link.path), refs, input);
+    }
+    const [removed] = bodyLinks('[Cleaned](#attachment-removed "assets/steps/account/old.gif")');
+    assert.deepEqual(removed && [removed.kind, removed.label, removed.path], ["removed", "Cleaned", "assets/steps/account/old.gif"]);
+  });
+});
+
+describe("切段混排", () => {
+  const cases: Array<{ name: string; input: string; parts: Array<[string, string[]]> }> = [
+    { name: "没有引用整段原样", input: "# A\n\ntext", parts: [["# A\n\ntext", []]] },
+    {
+      name: "图片拿掉、卡片跟在块后，前后不带引用的块并进相邻段",
+      input: "intro\n\nsee:\n![Shot](assets/steps/s/a.png)\n\nafter\n\nmore",
+      parts: [["intro\n\nsee:\n\n", ["image:assets/steps/s/a.png:Shot"]], ["\nafter\n\nmore", []]],
+    },
+    {
+      name: "链接留加粗的字，占位留原字，按出现先后出卡",
+      input: "A [Flow](<assets/requirements/r/flow.html> \"t\") and [Old](#attachment-removed \"assets/steps/s/old.png\").",
+      parts: [["A **Flow** and Old.", ["link:assets/requirements/r/flow.html:Flow", "removed:assets/steps/s/old.png:Old"]]],
+    },
+    {
+      name: "像文件名、路径的字写成行内代码（Paseo 会把正文里的这种字连成打不开的链接）",
+      input: "see [poll.json](assets/steps/s/poll.json) and [a/b](#attachment-removed \"assets/steps/s/b.png\")",
+      parts: [["see `poll.json` and `a/b`", ["link:assets/steps/s/poll.json:poll.json", "removed:assets/steps/s/b.png:a/b"]]],
+    },
+    {
+      name: "列表项的续段算同一块，卡片排在续段后面",
+      input: "- item [Spec](assets/steps/s/spec.pdf)\n\n  continued\n\nnext",
+      parts: [["- item **Spec**\n\n  continued\n", ["link:assets/steps/s/spec.pdf:Spec"]], ["\nnext", []]],
+    },
+    {
+      name: "只有一张图的块不留空段，围栏里的不算",
+      input: "![](assets/steps/s/a.png)\n\n```\n![](assets/steps/s/b.png)\n```",
+      parts: [["", ["image:assets/steps/s/a.png:"]], ["\n```\n![](assets/steps/s/b.png)\n```", []]],
+    },
+  ];
+  for (const { name, input, parts } of cases) {
+    test(name, () => {
+      assert.deepEqual(
+        splitBody(input).map((part) => [part.markdown, part.cards.map((card) => `${card.kind}:${card.path}:${card.label}`)]),
+        parts,
+      );
+    });
+  }
+});
+
+test("类型、标签、大小和卡片标题", () => {
+  const rows: Array<[string, string, string]> = [
+    ["assets/steps/s/a.PNG.png", "bitmap", "PNG"],
+    ["assets/steps/s/b.jpeg", "bitmap", "JPEG"],
+    ["assets/steps/s/c.svg", "svg", "SVG"],
+    ["draft:steps/s/d.html", "mockup", "HTML"],
+    ["assets/steps/s/e.pdf", "pdf", "PDF"],
+    ["assets/steps/s/f.json", "text", "JSON"],
+  ];
+  for (const [path, kind, label] of rows) assert.deepEqual([previewKind(path), typeLabel(path)], [kind, label], path);
+  assert.deepEqual([0, 812, 1024, 48 * 1024 + 100, 1.4 * 1024 * 1024].map(formatSize), ["0 B", "812 B", "1 KB", "48 KB", "1.4 MB"]);
+  assert.equal(plainLabel(" `readme` **v2** "), "readme v2");
+  const parsed = attachmentSchema.parse({ path: "assets/steps/s/a.mp4", name: "a.mp4", owner_kind: "step", owner: "s", kind: "video", mime: "video/mp4", size: 1, digest: "x" });
+  assert.equal(parsed.kind, "file");
+});
+
+test("点开怎么预览：网页端照旧；手机应用有 HtmlFrame 时 SVG、小样进帧，PDF 和旧版降级成说明抽屉", () => {
+  const rows: Array<[string, [boolean, boolean], string]> = [
+    ["a.png", [true, false], "image"], ["a.md", [false, false], "text"], ["a.svg", [true, false], "image"], ["a.html", [true, true], "frame"],
+    ["a.pdf", [true, true], "pdf"], ["a.svg", [false, true], "frame"], ["a.html", [false, true], "frame"], ["a.pdf", [false, true], "fallback"],
+    ["a.html", [false, false], "fallback"], ["a.svg", [false, false], "fallback"],
+  ];
+  for (const [name, [web, frame], mode] of rows) assert.equal(previewMode(`draft:steps/s/${name}`, web, frame), mode, `${name} ${web} ${frame}`);
+  assert.deepEqual(["a.md", "a.MD", "a.txt", "md"].map(isMarkdown), [true, false, false, false]);
+});
+
+test("提问卡卡内直览：位图 ≤ 1 MiB、文本类 ≤ 64 KiB，HTML、SVG、PDF 一律紧凑条；手机应用每卡位图封顶", () => {
+  const rows: Array<[string, number, string]> = [
+    ["a.png", CARD_IMAGE_MAX, "image"], ["a.gif", CARD_IMAGE_MAX + 1, "row"], ["a.md", CARD_TEXT_MAX, "text"], ["a.yml", CARD_TEXT_MAX + 1, "row"],
+    ["a.csv", 10, "text"], ["a.html", 10, "row"], ["a.svg", 10, "row"], ["a.pdf", 10, "row"],
+  ];
+  for (const [name, size, mode] of rows) assert.equal(cardPreview({ path: `assets/steps/s/${name}`, size }), mode, name);
+  const mb = 1024 * 1024;
+  const list = [
+    ...[1, 2, 3, 4, 5].map((i) => ({ path: `assets/steps/s/${i}.png`, size: 10 })),
+    { path: "assets/steps/s/t.md", size: 10 }, { path: "assets/steps/s/m.html", size: 10 }, { path: "assets/steps/s/1.png", size: 10 },
+  ];
+  assert.deepEqual([...cardInline(list, true)], ["1.png", "2.png", "3.png", "4.png", "5.png", "t.md"].map((name) => `assets/steps/s/${name}`));
+  assert.deepEqual([...cardInline(list, false)], ["1.png", "2.png", "3.png", "4.png", "t.md"].map((name) => `assets/steps/s/${name}`));
+  const heavy = [mb, mb, mb, mb, 10].map((size, i) => ({ path: `assets/steps/s/${i}.png`, size: i === 3 ? CARD_NATIVE_BYTES - 3 * mb + 1 : size }));
+  assert.deepEqual([...cardInline(heavy, false)], ["0.png", "1.png", "2.png", "4.png"].map((name) => `assets/steps/s/${name}`));
+});
+
+test("开内置文件标签还是插件预览：宿主有工作区布局、取到这张卡所在会话的工作区才开标签", () => {
+  const rows: Array<[boolean, string | null | undefined, string | null]> = [
+    [true, "ws-1", "ws-1"], [false, "ws-1", null], [true, undefined, null], [true, null, null], [true, "", null],
+  ];
+  for (const [layout, workspace, expected] of rows) assert.equal(fileTabWorkspace(layout, workspace), expected, `${layout} ${workspace}`);
+  const shell = svgShell("<svg viewBox=\"0 0 1 1\"></svg>", "var(--bg)");
+  assert.deepEqual([shell.includes("background:var(--bg)"), shell.endsWith("<svg viewBox=\"0 0 1 1\"></svg>"), /<script/i.test(shell)], [true, true, false]);
+});

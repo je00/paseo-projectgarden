@@ -1,0 +1,129 @@
+{
+  "legacy_list": {"providers": {
+    "claude": {"ts": 1, "models": [
+      {"id": "sample-opus", "full": "sample-opus-1", "name": "Opus", "efforts": ["high"]},
+      {"id": "sample-fable[1m]", "full": "sample-fable", "name": "Fable", "efforts": ["high"]},
+      {"id": "sample-window[1m]", "full": "sample-window[1m]", "name": "Window", "efforts": ["high"]}
+    ]},
+    "antigravity": {"ts": 1, "models": [{"id": "sample-agy-high", "name": "Agy", "efforts": []}]}
+  }},
+  "tables": {
+    "models.json": {"note": "保留原来的键", "rows": {
+      "*/hard": {"provider": "claude", "model": "sample-opus", "effort": "high"},
+      "fallback": {"provider": "antigravity", "model": "sample-agy-high"}
+    }},
+    "models.测试项目.json": {"rows": {
+      "backend/hard": {"provider": "claude", "model": "sample-fable[1m]", "effort": "high"},
+      "review/hard": {"provider": "claude", "model": "sample-window[1m]", "effort": "high"}
+    }}
+  },
+  "input": {
+    "claude": [
+      {"id": "sample-opus-1", "model": "Opus", "thinkingOptionIds": ["low", "high"], "defaultThinkingOptionId": "low"},
+      {"id": "sample-fable", "model": "Fable", "thinkingOptionIds": ["high"], "defaultThinkingOptionId": "high"},
+      {"id": "sample-window[1m]", "model": "Window", "thinkingOptionIds": ["high"], "defaultThinkingOptionId": "high"}
+    ],
+    "sample-provider": {"label": "样例提供方", "models": [
+      {"id": "sample-model", "model": "Example", "thinkingOptionIds": [], "defaultThinkingOptionId": null}
+    ]}
+  },
+  "expected_labels": {"sample-provider": "样例提供方"},
+  "expected_models": {
+    "claude": [
+      {"id": "sample-opus-1", "full": "sample-opus-1", "name": "Opus", "efforts": ["low", "high"], "default": "low"},
+      {"id": "sample-fable", "full": "sample-fable", "name": "Fable", "efforts": ["high"], "default": "high"},
+      {"id": "sample-window[1m]", "full": "sample-window[1m]", "name": "Window", "efforts": ["high"], "default": "high"}
+    ],
+    "sample-provider": [
+      {"id": "sample-model", "full": "sample-model", "name": "Example", "efforts": [], "default": null}
+    ]
+  },
+  "expected_tables": {
+    "models.json": {"note": "保留原来的键", "rows": {
+      "*/hard": {"provider": "claude", "model": "sample-opus-1", "effort": "high"},
+      "fallback": {"provider": "antigravity", "model": "sample-agy-high"}
+    }},
+    "models.测试项目.json": {"rows": {
+      "backend/hard": {"provider": "claude", "model": "sample-fable", "effort": "high"},
+      "review/hard": {"provider": "claude", "model": "sample-window[1m]", "effort": "high"}
+    }}
+  },
+  "availability": {
+    "list": {"providers": {
+      "claude": {"ts": 1, "label": "Sample Claude", "models": [
+        {"id": "sample-opus", "full": "sample-opus-1", "name": "Opus", "efforts": ["high"]}
+      ], "aliases": {"historical-opus": "sample-opus-1"}},
+      "antigravity": {"ts": 1, "label": "Sample Agy", "models": [
+        {"id": "sample-agy-high", "full": "sample-agy-high", "name": "Agy", "efforts": []}
+      ]}
+    }},
+    "tables": {
+      "models.json": {"rows": {
+        "backend/hard": {"provider": "claude", "model": "sample-opus", "effort": "high"},
+        "fallback": {"provider": "antigravity", "model": "sample-agy-high"}
+      }},
+      "models.sample.json": {"rows": {
+        "review/hard": {"provider": "claude", "model": "sample-opus", "effort": "high"}
+      }}
+    },
+    "cases": [
+      {
+        "why": "局部同步保留不可用提供方的旧模型、名称和别名，也能登记从未缓存的提供方",
+        "input": {"claude": {"available": false}, "new-provider": {"available": false, "label": "New provider"}},
+        "cache_changes": {
+          "claude": {"ts": 2, "available": false, "label": "Sample Claude", "models": [
+            {"id": "sample-opus", "full": "sample-opus-1", "name": "Opus", "efforts": ["high"]}
+          ], "aliases": {"historical-opus": "sample-opus-1"}},
+          "new-provider": {"ts": 2, "available": false, "label": "New provider", "models": []}
+        },
+        "suggestions": {
+          "main": {"provider": "antigravity", "model": "sample-agy-high"},
+          "review": {"provider": "antigravity", "model": "sample-agy-high"},
+          "fallback": {"provider": "antigravity", "model": "sample-agy-high"},
+          "secondary": {}, "gone": true
+        }
+      },
+      {
+        "why": "全部加载中时原样保留缓存",
+        "input": {"claude": null, "antigravity": null, "new-provider": null, "still-loading": null},
+        "cache_changes": {}
+      },
+      {
+        "why": "完整快照将缺失提供方标为不可用，加载中的提供方原样保留",
+        "snapshot": true,
+        "input": {"claude": {"available": false, "label": "Renamed Claude"}, "new-provider": null},
+        "cache_changes": {
+          "claude": {"ts": 4, "available": false, "label": "Renamed Claude", "models": [
+            {"id": "sample-opus", "full": "sample-opus-1", "name": "Opus", "efforts": ["high"]}
+          ], "aliases": {"historical-opus": "sample-opus-1"}},
+          "antigravity": {"ts": 4, "available": false, "label": "Sample Agy", "models": [
+            {"id": "sample-agy-high", "full": "sample-agy-high", "name": "Agy", "efforts": []}
+          ]}
+        },
+        "suggestions": {"main": null, "review": null, "fallback": null, "secondary": {}, "gone": true}
+      },
+      {
+        "why": "恢复时更新名单并去掉不可用标记，原有格和历史别名仍生效",
+        "input": {"claude": {"available": true, "models": [
+          {"id": "sample-opus-1", "model": "Opus New", "thinkingOptionIds": ["high"]}
+        ]}},
+        "cache_changes": {
+          "claude": {"ts": 5, "label": "Renamed Claude", "models": [
+            {"id": "sample-opus-1", "full": "sample-opus-1", "name": "Opus New", "efforts": ["high"], "default": null}
+          ], "aliases": {"historical-opus": "sample-opus-1", "sample-opus": "sample-opus-1"}}
+        },
+        "suggestions": {
+          "main": {"provider": "claude", "model": "sample-opus-1", "effort": "high"},
+          "review": {"provider": "claude", "model": "sample-opus-1", "effort": "high"},
+          "fallback": null, "secondary": {}, "gone": false
+        }
+      }
+    ],
+    "invalid": [
+      {"why": "空对象", "input": {}},
+      {"why": "某家给空对象", "input": {"antigravity": {"available": false}, "claude": {}}},
+      {"why": "可用性要用布尔值", "input": {"antigravity": {"available": false}, "claude": {"available": 1, "models": []}}},
+      {"why": "不可用时不能附模型", "input": {"antigravity": {"available": false}, "claude": {"available": false, "models": []}}}
+    ]
+  }
+}

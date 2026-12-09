@@ -1,0 +1,29 @@
+{
+  "suites": [
+    {"name": "unit", "runner": "plain", "run": "true", "tests": ["tests/**"], "code": ["src/**"]},
+    {"name": "web", "runner": "node", "run": "node --test", "tests": ["web/tests/**"], "code": ["web/src/**"]}
+  ],
+  "entries": [
+    ["100644", "blob", "11111111", "README.md"],
+    ["100644", "blob", "22222222", "src/名字 空格.py"],
+    ["120000", "blob", "33333333", "tests/link"],
+    ["100755", "blob", "44444444", "web/tests/test.js"]
+  ],
+  "edits": [
+    {"path": "README.md", "oid": "55555555", "changed": []},
+    {"path": "src/名字 空格.py", "oid": "55555555", "changed": ["unit"]},
+    {"path": "tests/link", "mode": "100644", "changed": ["unit"]},
+    {"path": "web/tests/test.js", "new_path": "web/tests/renamed.js", "changed": ["web"]},
+    {"suite": "unit", "run": "false", "changed": ["unit"]}
+  ],
+  "records": [
+    {"id": "legacy", "same_tree": true, "cpu_totals": {"unit": 1}},
+    {"id": "changed", "ancestor": true, "suite_tree": {"unit": "other"}, "cpu_totals": {"unit": 1}},
+    {"id": "dirty", "ancestor": true, "suite_tree": {"unit": "match"}, "cpu_totals": {"unit": 1}, "dirty": true},
+    {"id": "squashed", "ancestor": false, "suite_tree": {"unit": "match"}, "cpu_totals": {"unit": 1}},
+    {"id": "main-new", "ancestor": true, "suite_tree": {"unit": "match"}, "cpu_totals": {"unit": 1}},
+    {"id": "main-old", "ancestor": true, "suite_tree": {"unit": "match"}, "cpu_totals": {"unit": 1}},
+    {"id": "rebased", "ancestor": false, "suite_tree": {"unit": "match"}, "cpu_totals": {"unit": 1}}
+  ],
+  "match": ["main-new", "main-old", "squashed", "rebased"]
+}

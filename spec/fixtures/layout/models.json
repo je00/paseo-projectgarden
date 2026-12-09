@@ -1,0 +1,72 @@
+{
+  "default": {"rows": {
+    "backend/hard": {"provider": "claude", "model": "sample-backend", "effort": "high"},
+    "frontend/medium": {"provider": "codex", "model": "sample-frontend", "effort": "medium"},
+    "*/hard": {"provider": "antigravity", "model": "sample-hard"},
+    "docs/*": {"provider": "claude", "model": "sample-docs", "effort": "low"},
+    "review/hard": {"provider": "codex", "model": "sample-review", "effort": "high"},
+    "dispatch": {"provider": "claude", "model": "sample-dispatch", "effort": "high"},
+    "fallback": {"provider": "claude", "model": "sample-fallback", "effort": "medium"}
+  }},
+  "project": {"rows": {
+    "backend/hard": {"provider": "codex", "model": "sample-project", "effort": "max"},
+    "*/medium": {"provider": "claude", "model": "sample-project-medium", "effort": "medium"},
+    "architecture/*": {"provider": "codex", "model": "sample-architecture", "effort": "medium"},
+    "docs/easy": {"provider": "claude", "model": ""},
+    "review/hard": {"provider": "antigravity", "model": "sample-project-review"}
+  }},
+  "cases": [
+    {"why": "项目精确格先于默认精确格", "type": "backend", "difficulty": "hard", "expect": {"provider": "codex", "model": "sample-project", "effort": "max"}},
+    {"why": "默认精确格先于项目通配格", "type": "frontend", "difficulty": "medium", "expect": {"provider": "codex", "model": "sample-frontend", "effort": "medium"}},
+    {"why": "类型通配先于难度通配，即使难度通配来自项目覆盖", "type": "architecture", "difficulty": "hard", "expect": {"provider": "antigravity", "model": "sample-hard"}},
+    {"why": "同一通配格先看项目覆盖", "type": "ops", "difficulty": "medium", "expect": {"provider": "claude", "model": "sample-project-medium", "effort": "medium"}},
+    {"why": "值不完整的精确格跳过，再查难度通配", "type": "docs", "difficulty": "easy", "expect": {"provider": "claude", "model": "sample-docs", "effort": "low"}},
+    {"why": "没有精确格和通配格走兜底", "type": "ops", "difficulty": "easy", "expect": {"provider": "claude", "model": "sample-fallback", "effort": "medium"}},
+    {"why": "审查用单独的格，也能覆盖", "type": "review", "difficulty": "hard", "expect": {"provider": "antigravity", "model": "sample-project-review"}},
+    {"why": "审查缺格直接走兜底，跳过工作类型通配", "type": "review", "difficulty": "medium", "expect": {"provider": "claude", "model": "sample-fallback", "effort": "medium"}},
+    {"why": "规划走单独的格，无难度", "type": "dispatch", "expect": {"provider": "claude", "model": "sample-dispatch", "effort": "high"}},
+    {"why": "旧表没设立项时沿用规划", "type": "promote", "expect": {"provider": "claude", "model": "sample-dispatch", "effort": "high"}},
+    {"why": "上线没设时直接走兜底", "type": "deploy", "expect": {"provider": "claude", "model": "sample-fallback", "effort": "medium"}},
+    {"why": "上线已设时用自己的格", "type": "deploy", "project": {"rows": {"deploy": {"provider": "codex", "model": "sample-release"}}}, "expect": {"provider": "codex", "model": "sample-release"}},
+    {
+      "why": "默认的立项格先于项目的规划格",
+      "default": {"rows": {"promote": {"provider": "claude", "model": "sample-default-promote"}}},
+      "project": {"rows": {"dispatch": {"provider": "codex", "model": "sample-project-dispatch"}}},
+      "type": "promote",
+      "expect": {"provider": "claude", "model": "sample-default-promote"}
+    },
+    {
+      "why": "细化没设时沿用项目覆盖的规划",
+      "project": {"rows": {"dispatch": {"provider": "codex", "model": "sample-project-dispatch"}}},
+      "type": "detail",
+      "expect": {"provider": "codex", "model": "sample-project-dispatch"},
+      "cell": {"here": null, "gone": false, "used": {"provider": "codex", "model": "sample-project-dispatch"}, "from": "dispatch"}
+    },
+    {
+      "why": "复盘模型下架时按兜底算，保留自己写的值",
+      "project": {"rows": {"retro": {"provider": "codex", "model": "sample-retired"}}},
+      "list": {"providers": {
+        "claude": {"ts": 1, "models": [
+          {"id": "sample-dispatch", "efforts": ["high"]},
+          {"id": "sample-fallback", "efforts": ["medium"]}
+        ]},
+        "codex": {"ts": 1, "models": []}
+      }},
+      "type": "retro",
+      "expect": {"provider": "claude", "model": "sample-fallback", "effort": "medium"},
+      "cell": {"here": {"provider": "codex", "model": "sample-retired"}, "gone": true, "used": {"provider": "claude", "model": "sample-fallback", "effort": "medium"}, "from": null}
+    },
+    {"why": "细化和规划都没设时按兜底算", "type": "detail", "default": {"rows": {"fallback": {"provider": "claude", "model": "sample-fallback"}}}, "expect": {"provider": "claude", "model": "sample-fallback"}},
+    {"why": "可用双通配补缺的工作类型格", "default": {"rows": {"*/*": {"provider": "codex", "model": "sample-any"}}}, "type": "docs", "difficulty": "hard", "expect": {"provider": "codex", "model": "sample-any"}},
+    {"why": "项目的类型格先于默认双通配", "default": {"rows": {"*/*": {"provider": "codex", "model": "sample-any"}}}, "type": "architecture", "difficulty": "easy", "expect": {"provider": "codex", "model": "sample-architecture", "effort": "medium"}},
+    {"why": "兜底也可以项目覆盖", "project": {"rows": {"fallback": {"provider": "codex", "model": "sample-project-fallback"}}}, "type": "ops", "difficulty": "easy", "expect": {"provider": "codex", "model": "sample-project-fallback"}},
+    {"why": "只有覆盖没有本机表时没有建议", "default": null, "type": "backend", "difficulty": "hard", "expect": null},
+    {"why": "本机表缺这格也缺兜底时没有建议", "default": {"rows": {}}, "type": "frontend", "difficulty": "easy", "expect": null},
+    {"why": "名单里没了的格按兜底算，不再往下查通配", "list": {"providers": {"codex": {"ts": 1764201600, "models": [{"id": "sample-frontend", "efforts": ["medium"]}]}, "claude": {"ts": 1764201600, "models": [{"id": "sample-fallback", "full": "sample-fallback-complete", "efforts": ["medium", "high"]}]}}}, "type": "backend", "difficulty": "hard", "expect": {"provider": "claude", "model": "sample-fallback-complete", "effort": "medium"}},
+    {"why": "档不在这个模型支持的里面也算没了", "list": {"providers": {"codex": {"ts": 1764201600, "models": [{"id": "sample-project", "efforts": ["low", "high"]}]}, "claude": {"ts": 1764201600, "models": [{"id": "sample-fallback", "efforts": ["medium"]}]}}}, "type": "backend", "difficulty": "hard", "expect": {"provider": "claude", "model": "sample-fallback", "effort": "medium"}},
+    {"why": "兜底的模型也没了时没有建议", "list": {"providers": {"codex": {"ts": 1764201600, "models": []}, "claude": {"ts": 1764201600, "models": []}}}, "type": "backend", "difficulty": "hard", "expect": null},
+    {"why": "建议的家不在已收名单里，按兜底算", "list": {"providers": {"claude": {"ts": 1764201600, "models": [{"id": "sample-fallback", "efforts": ["medium"]}]}}}, "type": "backend", "difficulty": "hard", "expect": {"provider": "claude", "model": "sample-fallback", "effort": "medium"}},
+    {"why": "建议的家和兜底都不在已收名单里时没有建议", "list": {"providers": {"antigravity": {"ts": 1764201600, "models": [{"id": "sample-other"}]}}}, "type": "backend", "difficulty": "hard", "expect": null},
+    {"why": "名单里写了档、模型不带档栏的格算没了", "list": {"providers": {"antigravity": {"ts": 1764201600, "models": [{"id": "sample-hard"}]}}}, "default": {"rows": {"*/hard": {"provider": "antigravity", "model": "sample-hard", "effort": "high"}, "fallback": {"provider": "antigravity", "model": "sample-hard"}}}, "type": "ops", "difficulty": "hard", "expect": {"provider": "antigravity", "model": "sample-hard"}}
+  ]
+}

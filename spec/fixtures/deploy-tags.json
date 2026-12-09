@@ -1,0 +1,39 @@
+{
+  "name": [
+    {"why": "New tags use UTC", "now": "20261126-0630Z", "taken": [], "tag": "deploy/20261126-0630Z"},
+    {"why": "The sequence goes after Z", "now": "20261126-0630Z", "taken": ["deploy/20261126-0630Z", "deploy/20261126-0630Z-2"], "tag": "deploy/20261126-0630Z-3"},
+    {"why": "Legacy and UTC names can coexist", "now": "20261126-0630Z", "taken": ["deploy/20261126-1430"], "tag": "deploy/20261126-0630Z"}
+  ],
+  "time": [
+    {"why": "Legacy names use UTC+8", "tag": "deploy/20261126-1430", "at": 1795674600},
+    {"why": "Legacy sequences do not change the instant", "tag": "deploy/20261126-1430-2", "at": 1795674600},
+    {"why": "UTC names read as the same instant", "tag": "refs/tags/deploy/20261126-0630Z-2", "at": 1795674600},
+    {"why": "Other names fall back to the tag timestamp", "tag": "deploy/latest", "at": null}
+  ],
+  "latest": [
+    {"why": "Sequences break ties numerically", "tags": ["deploy/20261126-0630Z-10", "deploy/20261126-0630Z-9"], "latest": "deploy/20261126-0630Z-10"},
+    {"why": "Compare instants across formats", "tags": ["deploy/20261126-1430-3", "deploy/20261126-0631Z"], "latest": "deploy/20261126-0631Z"},
+    {"why": "An earlier UTC minute stays earlier", "tags": ["deploy/20261126-0629Z-9", "deploy/20261126-1430"], "latest": "deploy/20261126-1430"}
+  ],
+  "first": [
+    {
+      "why": "Among matching tags pick the earliest instant and numeric suffix",
+      "tags": ["deploy/20261126-0630Z-10", "deploy/20261126-0630Z-9", "deploy/20261126-1431"],
+      "merged_at": 1795674599,
+      "expect": {"at": 1795674600, "tag": "deploy/20261126-0630Z-9"}
+    },
+    {
+      "why": "Keep the containing tag when its decoded time predates the merge",
+      "tags": ["deploy/20261126-1430"],
+      "merged_at": 1795674601,
+      "expect": {"at": null, "tag": "deploy/20261126-1430"}
+    },
+    {
+      "why": "A legacy fallback supplies only the deployment date",
+      "tags": [],
+      "merged_at": 1795674599,
+      "fallback": 1795674600,
+      "expect": {"at": null, "tag": null}
+    }
+  ]
+}

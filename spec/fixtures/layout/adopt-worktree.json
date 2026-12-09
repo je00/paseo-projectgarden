@@ -1,0 +1,76 @@
+[
+  {
+    "why": "别处的工作副本已经占了最后一个位子",
+    "step": "login-ui",
+    "used": 1,
+    "pause_external": true
+  },
+  {
+    "why": "分支记下了会话名",
+    "step": "login-ui",
+    "line": "在做的会话",
+    "refuse": "已开工"
+  },
+  {
+    "why": "分支有开工记录",
+    "step": "login-ui",
+    "record": true,
+    "refuse": "已开工"
+  },
+  {
+    "why": "暂停清掉未推送的分支后，接管新开的同名副本",
+    "step": "login-ui",
+    "pause": "unpublished",
+    "used": 1
+  },
+  {
+    "why": "暂停保留远端分支后，外开副本仍需续做",
+    "step": "login-ui",
+    "pause": "pushed",
+    "refuse": "已开工"
+  },
+  {
+    "why": "只有远端分支",
+    "step": "login-ui",
+    "remote_only": true,
+    "refuse": "已开工"
+  },
+  {
+    "why": "需求没敲定",
+    "step": "payment",
+    "refuse": "还没敲定",
+    "resume_blocker": {"code": "clarify", "req": "payment", "name": "支付回调"}
+  },
+  {
+    "why": "没列进 Open 的已敲定需求照样能领",
+    "step": "reports",
+    "used": 1
+  },
+  {
+    "why": "范围没写",
+    "step": "no-scope",
+    "refuse": "待细化"
+  },
+  {
+    "why": "别的步已经占满位子",
+    "step": "login-ui",
+    "taking": "login-rate",
+    "refuse": "并行步骤上限已满（1/1 步；等不得的加 --over-limit \"<理由>\"）"
+  },
+  {
+    "why": "有空位但范围撞车",
+    "step": "remember-me",
+    "taking": "login-ui",
+    "limit": 2,
+    "refuse": "重叠"
+  },
+  {
+    "why": "原会话已结束，接手现成副本不受并行上限和另一占位步的重叠限制",
+    "step": "remember-me",
+    "taking": "login-ui",
+    "line": "原会话",
+    "used": 2,
+    "refuse": "已开工",
+    "resume_while_claimed": []
+  }
+]

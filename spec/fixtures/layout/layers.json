@@ -1,0 +1,523 @@
+{
+  "today": "2026-11-29",
+  "deploy_modes": [
+    {"deployment": {"roles": {"app": "run"}, "bad": [], "no_deploy": false, "auto": true}, "expect": {"no_deploy": false, "deploy_auto": true}},
+    {"deployment": {"roles": {"app": "run", "ops": "manual"}, "bad": [], "no_deploy": false, "auto": false}, "expect": {"no_deploy": false, "deploy_auto": false}},
+    {"deployment": {"roles": {"app": "none"}, "bad": [], "no_deploy": true, "auto": false}, "expect": {"no_deploy": true, "deploy_auto": false}}
+  ],
+  "ai_drafted": {
+    "why": "需求页 confirmed_with 是 auto（自动立项、自动澄清敲定）时需求数据的 auto 为真；用别的技能重新敲定、还没敲定时为假",
+    "cases": [
+      {"req": "drafted", "confirmed_with": "auto", "auto": true},
+      {"req": "reviewed", "confirmed_with": "grilling", "auto": false},
+      {"req": "pending", "confirmed_with": null, "auto": false}
+    ]
+  },
+  "candidate_details": {
+    "why": "新旧候选按分流记录分组，已有候选清单仍给出所有候选步骤",
+    "files": {
+      "steps/add-notes.md": ["---", "name: add-notes", "title: Add notes", "kind: candidate", "triaged_on: 2026-11-29", "triage_suggestion: promote", "triage_reason: The report requires a new field.", "---", "Consider adding notes."],
+      "steps/rename-label.md": ["---", "name: rename-label", "title: Rename the label", "kind: candidate", "---", "Consider renaming the label."],
+      "steps/done/old-button.md": ["---", "name: old-button", "title: Old button", "kind: candidate", "done: 2026-11-27", "---", "Consider restoring the button."]
+    },
+    "expect": {
+      "needs_triage": [{"step": "rename-label", "triage": null}],
+      "needs_decision": [{"step": "add-notes", "triage": {"on": "2026-11-29", "suggestion": "promote", "reason": "The report requires a new field."}}]
+    }
+  },
+  "idea_details": {
+    "why": "没列出的想法按时间和编号倒序排在前面，其余按文件顺序，保留分行",
+    "from_idea": ["i20261129-010203", "i20261130-012345"],
+    "invalid_order": ["i20261202-033200", "not an idea ID"],
+    "text_limits": [
+      {"pattern": [[" ", 2], ["甲", 249], ["\n", 1], ["乙", 250], [" ", 2]], "valid": true},
+      {"pattern": [["甲", 250], ["\n", 1], ["乙", 250]], "valid": false},
+      {"pattern": [[" ", 2], ["\r\n", 1], [" ", 2]], "valid": false}
+    ],
+    "files": {
+      "ideas/i20261202-033200.md": ["---", "name: i20261202-033200", "created_at: 2026-12-02T05:32:00+02:00", "---", "支持批量选择"],
+      "ideas/i20261202-034542-9.md": ["---", "name: i20261202-034542-9", "created_at: 2026-12-02T11:45:42+08:00", "---", "改列表排序", "", "用原来的筛选条件"],
+      "ideas/i20261202-034542-10.md": ["---", "name: i20261202-034542-10", "created_at: 2026-12-01T21:45:42-06:00", "---", "增加已读筛选"],
+      "ideas/i20261202-034600.md": ["---", "name: i20261202-034600", "created_at: 2026-12-02T03:46:00Z", "---", "保留常用选项"],
+      "ideas/order.txt": ["i20261202-033200", "i20261129-010203", "i20261202-034600", "i20261202-033200"]
+    },
+    "expect": {
+      "count": 4,
+      "items": [
+        {"id": "i20261202-034542-10", "text": "增加已读筛选", "created_at": 1796183142},
+        {"id": "i20261202-034542-9", "text": "改列表排序\n\n用原来的筛选条件", "created_at": 1796183142},
+        {"id": "i20261202-033200", "text": "支持批量选择", "created_at": 1796182320},
+        {"id": "i20261202-034600", "text": "保留常用选项", "created_at": 1796183160}
+      ]
+    }
+  },
+  "projects": [
+    {
+      "id": "silent",
+      "completed": ["2026-11-15"],
+      "running": [],
+      "waiting_count": 0
+    },
+    {
+      "id": "working",
+      "completed": ["2026-11-16", "2026-11-25", "2026-11-25", "2026-11-29"],
+      "running": [{"step": "sort-list", "name": "清单排序", "req": "list-view"}],
+      "waiting_count": 1
+    },
+    {
+      "id": "needs-help",
+      "completed": ["2026-11-28"],
+      "running": [],
+      "waiting_count": 2
+    },
+    {
+      "id": "same-count",
+      "completed": ["2026-11-29"],
+      "running": [],
+      "waiting_count": 1
+    },
+    {
+      "id": "new",
+      "completed": [],
+      "running": [],
+      "waiting_count": 0
+    },
+    {
+      "id": "done-today",
+      "completed": ["2026-11-29"],
+      "running": [],
+      "waiting_count": 0
+    },
+    {
+      "id": "deploying",
+      "completed": [],
+      "running": [],
+      "waiting_count": 0,
+      "deploying": true
+    }
+  ],
+  "project_progress": [
+    {
+      "name": "mixed",
+      "open": ["list-view", "reports"],
+      "requirements": ["list-view", "reports", "attachments", "done/search"],
+      "steps": {
+        "sort-list": {"req": "list-view"},
+        "done/draft-list": {"req": "list-view", "done": "2026-11-27"},
+        "export-report": {"req": "reports"},
+        "add-attachments": {"req": "attachments"},
+        "done/build-index": {"req": "search", "done": "2026-11-16"},
+        "done/fix-label": {"kind": "fix", "done": "2026-11-28"},
+        "done/fix-heading": {"kind": "fix", "done": "2026-11-16"},
+        "fix-report": {"kind": "fix"},
+        "add-notes": {"kind": "candidate"}
+      },
+      "expect": {"open_requirements": 3, "total": 5, "done": 2},
+      "fixes": {"fix-heading": ["live", "2026-11-16"], "fix-label": ["live", "2026-11-28"], "fix-report": ["ready", null]},
+      "fix_stages": ["develop"]
+    },
+    {
+      "name": "all-live",
+      "open": ["list-view"],
+      "requirements": ["list-view", "done/search"],
+      "steps": {
+        "done/sort-list": {"req": "list-view", "done": "2026-11-27"},
+        "done/build-index": {"req": "search", "done": "2026-11-16"},
+        "done/fix-label": {"kind": "fix", "done": "2026-11-22"}
+      },
+      "expect": {"open_requirements": 0, "total": 2, "done": 2},
+      "fixes": {"fix-label": ["live", "2026-11-22"]},
+      "fix_stages": []
+    },
+    {
+      "name": "recent-fixes",
+      "open": [],
+      "requirements": [],
+      "steps": {
+        "done/fix-heading": {"kind": "fix", "done": "2026-11-16"},
+        "done/fix-label": {"kind": "fix", "done": "2026-11-23"}
+      },
+      "expect": {"open_requirements": 0, "total": 0, "done": 0},
+      "fixes": {"fix-heading": ["live", "2026-11-16"], "fix-label": ["live", "2026-11-23"]},
+      "fix_stages": ["deliver"]
+    },
+    {
+      "name": "fix-awaiting-deploy",
+      "open": [],
+      "requirements": [],
+      "steps": {
+        "done/fix-heading": {"kind": "fix", "done": "2026-11-16"},
+        "fix-label": {"kind": "fix"}
+      },
+      "facts": {"fix-label": {"branches": {"app:fix-label": {"state": "merged"}}}},
+      "expect": {"open_requirements": 0, "total": 0, "done": 0},
+      "fixes": {"fix-heading": ["live", "2026-11-16"], "fix-label": ["merged", null]},
+      "fix_stages": ["deploy"]
+    }
+  ],
+  "deploy_list": [
+    {
+      "name": "mixed",
+      "open": ["reports", "list-view", "attachments"],
+      "requirements": ["attachments", "list-view", "reports"],
+      "steps": {
+        "sort-list": {"req": "list-view"},
+        "update-plan": {"req": "list-view", "scope": ["PLAN.md"]},
+        "done/read-guide": {"req": "list-view", "done": "2026-11-28"},
+        "add-list-view": {"req": "list-view"},
+        "export-report": {"req": "reports"},
+        "filter-report": {"req": "reports"},
+        "fix-heading": {"kind": "fix"},
+        "fix-label": {"kind": "fix"}
+      },
+      "facts": {
+        "sort-list": {"branches": {"app:sort-list": {"state": "merged"}}},
+        "update-plan": {"branches": {"app:update-plan": {"state": "merged"}}},
+        "add-list-view": {"branches": {"app:add-list-view": {"state": "merged"}}},
+        "export-report": {"branches": {"app:export-report": {"state": "merged"}}},
+        "fix-heading": {"branches": {"app:fix-heading": {"state": "merged"}}}
+      },
+      "expect": {
+        "total": 4,
+        "outside": 2,
+        "outside_stages": ["develop"],
+        "groups": [
+          {"req": "reports", "title": "需求 reports", "stage": "develop", "steps": [
+            {"step": "export-report", "name": "步骤 export-report", "req": "reports"}
+          ]},
+          {"req": "list-view", "title": "需求 list-view", "stage": "deploy", "steps": [
+            {"step": "add-list-view", "name": "步骤 add-list-view", "req": "list-view"},
+            {"step": "sort-list", "name": "步骤 sort-list", "req": "list-view"}
+          ]},
+          {"req": null, "title": null, "stage": "develop", "steps": [
+            {"step": "fix-heading", "name": "步骤 fix-heading", "req": null}
+          ]}
+        ]
+      },
+      "deploy_row": true
+    },
+    {
+      "name": "fixes-in-deploy",
+      "open": [],
+      "requirements": [],
+      "steps": {"fix-label": {"kind": "fix"}, "done/fix-heading": {"kind": "fix", "done": "2026-11-28"}},
+      "facts": {"fix-label": {"branches": {"app:fix-label": {"state": "merged"}}}},
+      "expect": {"total": 1, "outside": 0, "outside_stages": [], "groups": [
+        {"req": null, "title": null, "stage": "deploy", "steps": [{"step": "fix-label", "name": "步骤 fix-label", "req": null}]}
+      ]},
+      "deploy_row": true
+    },
+    {
+      "name": "fixes-in-develop",
+      "open": [],
+      "requirements": [],
+      "steps": {"fix-label": {"kind": "fix"}, "fix-heading": {"kind": "fix"}},
+      "facts": {"fix-label": {"branches": {"app:fix-label": {"state": "merged"}}}},
+      "expect": {"total": 1, "outside": 1, "outside_stages": ["develop"], "groups": [
+        {"req": null, "title": null, "stage": "develop", "steps": [{"step": "fix-label", "name": "步骤 fix-label", "req": null}]}
+      ]},
+      "deploy_row": true
+    },
+    {
+      "name": "all-in-deploy",
+      "open": ["list-view"],
+      "requirements": ["list-view"],
+      "steps": {"sort-list": {"req": "list-view"}, "fix-label": {"kind": "fix"}},
+      "facts": {
+        "sort-list": {"branches": {"app:sort-list": {"state": "merged"}}},
+        "fix-label": {"branches": {"app:fix-label": {"state": "merged"}}}
+      },
+      "expect": {"total": 2, "outside": 0, "outside_stages": [], "groups": [
+        {"req": "list-view", "title": "需求 list-view", "stage": "deploy", "steps": [{"step": "sort-list", "name": "步骤 sort-list", "req": "list-view"}]},
+        {"req": null, "title": null, "stage": "deploy", "steps": [{"step": "fix-label", "name": "步骤 fix-label", "req": null}]}
+      ]},
+      "deploy_row": true
+    },
+    {
+      "name": "in-promote",
+      "open": ["reports"],
+      "requirements": ["reports"],
+      "unconfirmed": ["reports"],
+      "steps": {"export-report": {"req": "reports"}},
+      "facts": {"export-report": {"branches": {"app:export-report": {"state": "merged"}}}},
+      "expect": {"total": 1, "outside": 1, "outside_stages": ["promote"], "groups": [
+        {"req": "reports", "title": "需求 reports", "stage": "promote", "steps": [{"step": "export-report", "name": "步骤 export-report", "req": "reports"}]}
+      ]},
+      "deploy_row": true
+    },
+    {
+      "name": "in-promote-and-develop",
+      "open": ["list-view", "reports"],
+      "requirements": ["list-view", "reports"],
+      "unconfirmed": ["reports"],
+      "steps": {
+        "add-list-view": {"req": "list-view"},
+        "sort-list": {"req": "list-view"},
+        "export-report": {"req": "reports"}
+      },
+      "facts": {
+        "add-list-view": {"branches": {"app:add-list-view": {"state": "merged"}}},
+        "export-report": {"branches": {"app:export-report": {"state": "merged"}}}
+      },
+      "expect": {"total": 2, "outside": 2, "outside_stages": ["promote", "develop"], "groups": [
+        {"req": "list-view", "title": "需求 list-view", "stage": "develop", "steps": [{"step": "add-list-view", "name": "步骤 add-list-view", "req": "list-view"}]},
+        {"req": "reports", "title": "需求 reports", "stage": "promote", "steps": [{"step": "export-report", "name": "步骤 export-report", "req": "reports"}]}
+      ]},
+      "deploy_row": true
+    },
+    {
+      "name": "no-deployment",
+      "open": ["reports"],
+      "requirements": ["reports"],
+      "deployment": {"roles": {"app": "none"}, "bad": [], "no_deploy": true, "auto": false},
+      "steps": {"export-report": {"req": "reports"}},
+      "facts": {"export-report": {"branches": {"app:export-report": {"state": "merged"}}}},
+      "expect": {"total": 0, "outside": 0, "outside_stages": [], "groups": []},
+      "deploy_row": false
+    },
+    {
+      "name": "partial-merge-across-repositories",
+      "open": ["reports"],
+      "requirements": ["reports"],
+      "deployment": {"roles": {"app": "run", "ops": "run"}, "bad": [], "no_deploy": false, "auto": true},
+      "steps": {"export-report": {"req": "reports", "repos": ["app", "ops"]}},
+      "facts": {"export-report": {"branches": {"app:export-report": {"state": "merged"}, "ops:export-report": {"state": "open"}}}},
+      "expect": {"total": 0, "outside": 0, "outside_stages": [], "groups": []},
+      "deploy_row": true
+    },
+    {
+      "name": "complete-merge-across-repositories",
+      "open": ["reports"],
+      "requirements": ["reports"],
+      "deployment": {"roles": {"app": "run", "ops": "run"}, "bad": [], "no_deploy": false, "auto": true},
+      "steps": {"export-report": {"req": "reports", "repos": ["app", "ops"]}},
+      "facts": {"export-report": {"branches": {"app:export-report": {"state": "merged"}, "ops:export-report": {"state": "merged"}}}},
+      "expect": {"total": 1, "outside": 0, "outside_stages": [], "groups": [
+        {"req": "reports", "title": "需求 reports", "stage": "deploy", "steps": [{"step": "export-report", "name": "步骤 export-report", "req": "reports"}]}
+      ]},
+      "deploy_row": true
+    },
+    {
+      "name": "archived-requirement-without-row",
+      "open": [],
+      "requirements": ["done/reports"],
+      "steps": {"export-report": {"req": "reports"}},
+      "facts": {"export-report": {"branches": {"app:export-report": {"state": "merged"}}}},
+      "expect": {"total": 1, "outside": 1, "outside_stages": ["deliver"], "groups": [
+        {"req": "reports", "title": "需求 reports", "stage": "deliver", "steps": [{"step": "export-report", "name": "步骤 export-report", "req": "reports"}]}
+      ]},
+      "deploy_row": true
+    }
+  ],
+  "scope_guard": [
+    {
+      "scope": ["pkg/beta.txt", "pkg/alpha.txt", "记录:docs/", "机器:测试机", "pkg/sub/"],
+      "taking": [
+        {"step": "sort-list", "name": "清单排序", "req": "list-view", "scope": ["pkg/", "pkg/beta.txt", "记录:docs/index.txt", "机器:测试机"]},
+        {"step": "old-export", "name": "整理旧报表", "req": "exports", "scope": []},
+        {"step": "sample-step", "name": "样例步", "req": null, "scope": ["pkg/"]}
+      ],
+      "limit": 2,
+      "expect": [
+        {
+          "code": "overlap", "step": "sort-list", "name": "清单排序", "req": "list-view",
+          "scope_items": [
+            {"repo": "proj", "path": "pkg/beta.txt"}, {"repo": "proj", "path": "pkg/alpha.txt"},
+            {"repo": "archive", "path": "docs/index.txt"}, {"machine": "测试机"}, {"repo": "proj", "path": "pkg/sub"}
+          ]
+        },
+        {
+          "code": "unscoped", "step": "old-export", "name": "整理旧报表", "req": "exports"
+        },
+        {"code": "full", "used": 2, "limit": 2}
+      ]
+    },
+    {
+      "scope": [], "taking": [], "limit": 2,
+      "expect": [{"code": "bad-scope"}]
+    }
+  ],
+  "step_actions": [
+    {
+      "why": "汇总的忙态保留主会话链接和运行时标记",
+      "fact": {"claimed": true, "session": "busy", "branches": {"app:sample-step": {"state": "open"}},
+               "session_links": [{"id": "primary", "source": "paseo", "provider": "claude", "name": "样例步",
+                                  "status": "busy", "match": "binding", "runtime_busy": true}]},
+      "expect": {"mark": "developing", "claimed": true, "running": true, "action": null},
+      "status_code": "running"
+    },
+    {
+      "why": "需求行的回话入口打开等待中的子会话",
+      "fact": {"claimed": true, "session": "waiting", "waiting_hours": 0, "branches": {"app:sample-step": {"state": "open"}},
+               "event": {"session": "primary", "kind": "waiting", "text": "请确认改动", "reply_id": "child", "reply_name": "复核样例"}},
+      "expect": {"mark": "action-needed", "claimed": true, "running": false, "action": null},
+      "waiting": ["reply"], "status_code": "waiting",
+      "reply": {"id": "reply", "step": "sample-step", "session": "复核样例", "session_id": "child"}
+    },
+    {
+      "why": "会话空闲仍占位，不能接手",
+      "fact": {"claimed": true, "session": "idle", "branches": {"app:sample-step": {"state": "open"}}},
+      "expect": {"mark": "session-idle", "claimed": true, "blocked": null, "blocker_codes": [], "action": null}
+    },
+    {
+      "why": "主动暂停压过更早的报错并让出位子",
+      "fact": {"event": {"kind": "error", "ts": 10}, "branches": {"app:sample-step": {"state": "open", "paused": {"at": 20, "why": "待补样例"}}}},
+      "expect": {"mark": "paused", "claimed": false, "blocked": null, "blocker_codes": [], "action": {"id": "resume", "step": "sample-step", "model": null, "branches": [{"repo": "app", "branch": "sample-step"}], "resume_kind": "paused"}}
+    },
+    {
+      "why": "原会话已结束，副本仍占位，范围为空也可以接手",
+      "scope": [],
+      "fact": {"claimed": true, "branches": {"app:sample-step": {"state": "open"}}},
+      "expect": {"mark": "paused", "claimed": true, "blocked": null, "blocker_codes": [], "action": {"id": "resume", "step": "sample-step", "model": null, "branches": [{"repo": "app", "branch": "sample-step"}], "resume_kind": "orphan"}}
+    },
+    {
+      "why": "占位的无人接管步只检查需求澄清和前置步",
+      "confirmed": false,
+      "after": ["other-step"],
+      "fact": {"claimed": true, "branches": {"app:sample-step": {"state": "open"}}},
+      "expect": {"mark": "paused", "claimed": true, "blocked": {"code": "clarify", "req": "sample", "name": "样例需求"}, "blocker_codes": ["clarify", "after"], "action": null}
+    },
+    {
+      "why": "仍需重派的报错没有接手动作",
+      "fact": {"claimed": true, "event": {"kind": "error", "ts": 10}, "branches": {"app:sample-step": {"state": "open"}}},
+      "expect": {"mark": "paused", "claimed": true, "blocked": null, "blocker_codes": [], "action": null},
+      "waiting": ["reassign"]
+    },
+    {
+      "why": "需要补范围且无人负责细化，给细化动作",
+      "scope": [],
+      "fact": {},
+      "expect": {"mark": null, "claimed": false, "blocked": {"code": "details", "missing": ["scope"]}, "blocker_codes": [], "action": {"id": "detail", "step": "sample-step"}}
+    }
+  ],
+  "blocked_steps": [
+    {
+      "why": [
+        {"code": "overlap", "step": "sort-list", "name": "清单排序", "req": "list-view", "items": [["proj", "content/list.txt"]]},
+        {"code": "full", "used": 1, "limit": 1}
+      ],
+      "expect": {"code": "overlap", "step": "sort-list", "name": "清单排序", "req": "list-view", "scope_items": [{"repo": "proj", "path": "content/list.txt"}]},
+      "blocker_codes": ["overlap", "full"],
+      "overlapping_steps": [{"step": "sort-list", "name": "清单排序", "req": "list-view"}]
+    },
+    {
+      "why": [
+        {"code": "after", "step": "prepare", "name": "备齐资料", "req": "source"},
+        {"code": "overlap", "step": "sort-list", "name": "清单排序", "req": "list-view", "items": [["proj", "content/list.txt"]]}
+      ],
+      "expect": {"code": "after", "step": "prepare", "name": "备齐资料", "req": "source"},
+      "blocker_codes": ["after", "overlap"],
+      "overlapping_steps": [{"step": "sort-list", "name": "清单排序", "req": "list-view"}]
+    },
+    {"why": [{"code": "unscoped", "step": "old-list", "name": "整理一份用来检查超长标题截断后仍可辨认的示例清单", "req": null}], "expect": {"code": "unscoped", "step": "old-list", "name": "整理一份用来检查超长标题截断后仍可辨认的示例清单", "req": null}, "blocker_codes": ["unscoped"]},
+    {"why": [{"code": "bad-scope"}], "expect": {"code": "bad-scope"}, "blocker_codes": ["bad-scope"]},
+    {"why": [{"code": "full", "used": 1, "limit": 1}], "expect": {"code": "full", "used": 1, "limit": 1}, "blocker_codes": ["full"]},
+    {"state": "needs-details", "req": {"title": "补充条件", "confirmed": false}, "expect": {"req": "sample", "name": "补充条件", "code": "clarify"}},
+    {"state": "ready", "why": [{"code": "clarify", "req": "sample", "name": "补充条件"}], "expect": {"req": "sample", "name": "补充条件", "code": "clarify"}, "blocker_codes": ["clarify"]},
+    {"state": "candidate", "expect": null},
+    {"state": "needs-details", "expect": {"code": "details", "missing": ["scope", "difficulty", "types"]}},
+    {
+      "state": "in-progress", "mark": "paused",
+      "branches": {
+        "app:review-list": {"state":"open","paused":{"at":10,"why":"等范例"}},
+        "docs:review-list": {"state":"open","paused":{"at":20.5,"why":"待复核"}},
+        "api:review-list": {"state":"merged","paused":{"at":30,"why":"已经合并"}}
+      },
+      "why": [{"code": "after", "step": "prepare", "name": "备齐资料", "req": "source"}],
+      "expect": {"code": "after", "step": "prepare", "name": "备齐资料", "req": "source"},
+      "blocker_codes": ["after"],
+      "paused_reason": "待复核", "paused_at": 20.5
+    },
+    {"state": "in-progress", "expect": null},
+    {"state": "ready", "why": [], "expect": null}
+  ],
+  "seat_guard": [
+    {"seats": {"used": 0, "limit": 2}, "dependent": ["after"], "independent": [], "start": "export"},
+    {"seats": {"used": 1, "limit": 2}, "dependent": ["after"], "independent": [], "start": "export"},
+    {"seats": {"used": 2, "limit": 2}, "dependent": ["after", "full"], "independent": ["full"], "start": null},
+    {"seats": {"used": 2, "limit": 1}, "dependent": ["after", "full"], "independent": ["full"], "start": null}
+  ],
+  "step_track": {
+    "detailers": [
+      {"step": "notes", "name": "备齐说明", "req": null, "state": "live", "no_deploy": true},
+      {"step": "review", "name": "复核方案", "req": null, "state": "ready", "no_deploy": true}
+    ],
+    "ready": [
+      {"state": "needs-details", "at": 1795671000},
+      {"state": "ready", "at": 1795671600},
+      {"state": "in-progress", "at": null},
+      {"state": "merged", "at": null},
+      {"state": "live", "at": null, "tag": null}
+    ],
+    "live": [
+      {"state": "needs-details", "at": 1795671000},
+      {"state": "ready", "at": 1795671600},
+      {"state": "in-progress", "at": 1795672800},
+      {"state": "merged", "at": 1795674540},
+      {"state": "live", "at": 1795674600, "tag": "deploy/20261126-0630Z-9"}
+    ]
+  },
+  "detail_guard": [
+    {
+      "detailed_by": [
+        {"step": "a-notes", "name": "梳理样表", "req": "source"},
+        {"step": "z-notes", "name": "查漏项", "req": null}
+      ],
+      "waiting_after": [
+        {"step": "prepare", "name": "备齐资料", "req": null},
+        {"step": "z-notes", "name": "查漏项", "req": null}
+      ],
+      "blocker": {"code": "detailed-by", "step": "a-notes", "name": "梳理样表", "req": "source"},
+      "stderr": "由「梳理样表」细化",
+      "action": null
+    },
+    {
+      "merge": "a-notes",
+      "detailed_by": [{"step": "z-notes", "name": "查漏项", "req": null}],
+      "waiting_after": [
+        {"step": "prepare", "name": "备齐资料", "req": null},
+        {"step": "z-notes", "name": "查漏项", "req": null}
+      ],
+      "blocker": {"code": "detailed-by", "step": "z-notes", "name": "查漏项", "req": null},
+      "stderr": "由「查漏项」细化",
+      "action": null
+    },
+    {
+      "merge": "z-notes",
+      "detailed_by": [],
+      "waiting_after": [{"step": "prepare", "name": "备齐资料", "req": null}],
+      "blocker": {"code": "after", "step": "prepare", "name": "备齐资料", "req": null},
+      "stderr": "等「备齐资料」合并",
+      "action": null
+    },
+    {
+      "merge": "prepare",
+      "detailed_by": [],
+      "waiting_after": [],
+      "blocker": {"code": "details", "missing": ["scope"]},
+      "stderr": "待细化，缺范围",
+      "action": {"id": "detail", "step": "a-report"}
+    }
+  ],
+  "step_classification": [
+    {"step": "build-index", "title": "建立索引", "kind": "req",
+     "fields": {"difficulty": "hard", "types": ["backend"], "hits": [1, 3]}, "list_text": "困难 · 后端"},
+    {"step": "show-list", "title": "显示清单", "kind": "req",
+     "fields": {"difficulty": "medium", "types": ["frontend", "docs"], "hits": []}, "list_text": "中等 · 前端、文档"},
+    {"step": "fix-label", "title": "修正标签", "kind": "fix",
+     "fields": {"difficulty": "easy", "types": ["docs"], "hits": []}, "list_text": "简单 · 文档"},
+    {"step": "add-notes", "title": "补充说明", "kind": "candidate",
+     "fields": {"difficulty": "easy", "types": [], "hits": []}, "list_text": "简单"},
+    {"step": "collect-logs", "title": "归集日志", "kind": "candidate",
+     "fields": {"difficulty": null, "types": ["ops"], "hits": null}, "list_text": "运维"},
+    {"step": "old-notes", "title": "整理旧说明", "kind": "fix",
+     "fields": {"difficulty": null, "types": [], "hits": null}, "list_text": "—"}
+  ],
+  "expect": {
+    "dates": ["2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29"],
+    "projects": ["needs-help", "working", "same-count", "deploying"],
+    "other_projects": ["done-today", "silent", "new"],
+    "working": [1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 1],
+    "idle_days": [1, 0, 0, null, 0, 14, null]
+  }
+}

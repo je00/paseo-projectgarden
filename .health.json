@@ -1,0 +1,78 @@
+{
+  "groups": [
+    {
+      "name": "arch",
+      "baseline": "scripts/arch-baseline.json",
+      "metrics": [
+        {
+          "id": "big-files",
+          "count": {
+            "lines": {
+              "files": [
+                "**/*.py",
+                "**/*.sh",
+                "scripts/*",
+                "install.sh"
+              ],
+              "exclude": [
+                "**/*.json"
+              ]
+            }
+          },
+          "worse": "bigger",
+          "new_max": 800,
+          "grow": 0.1,
+          "hint": "Split the file by responsibility",
+          "title": "Big files"
+        },
+        {
+          "id": "deps",
+          "count": {
+            "cmd": "python3 scripts/deps.py"
+          },
+          "worse": "longer",
+          "hint": "Check the module layers in scripts/deps.py. Import within the same layer or from a lower layer",
+          "title": "Dependency direction"
+        }
+      ],
+      "title": "Architecture"
+    },
+    {
+      "name": "test",
+      "baseline": "scripts/test-baseline.json",
+      "standard": "test",
+      "suites": [
+        {
+          "name": "pgtool",
+          "runner": "unittest",
+          "run": "python3 scripts/test-pgtool.py # parallel quota {jobs}",
+          "one": "python3 scripts/test-pgtool.py {item}",
+          "tests": [
+            "tools/pgtool/tests/**/*.py"
+          ],
+          "code": [
+            "tools/pgtool/**/*.py"
+          ]
+        },
+        {
+          "name": "paseo-plugin",
+          "runner": "node",
+          "dir": "tools/paseo-plugin",
+          "run": "node --import ./tests/ts-resolve.mjs --test --test-concurrency=\"${PG_QUOTA_JOBS:-1}\" tests/ # parallel quota {jobs}",
+          "one": "node --import ./tests/ts-resolve.mjs --test {file}",
+          "tests": [
+            "tools/paseo-plugin/tests/**"
+          ],
+          "code": [
+            "tools/paseo-plugin/client/**",
+            "tools/paseo-plugin/server/**",
+            "tools/paseo-plugin/shared/**",
+            "tools/paseo-plugin/index.*.ts*"
+          ]
+        }
+      ],
+      "title": "Test health",
+      "metrics": []
+    }
+  ]
+}

@@ -1,0 +1,515 @@
+{
+  "base": "inbox/resolved/export-format.md",
+  "fields": {
+    "id": "export-format",
+    "kind": "ask",
+    "blocks": ["reports-export"],
+    "created": "2026-11-28",
+    "prompt": "旧的导出接口要不要一起关掉？\n\n- 关掉：旧脚本要调整\n- 留着：多一份维护",
+    "response": "关掉。\n\n## 另一个细节\n\n| 值 |\n```text\n保留原话",
+    "resolved_at": 1796105002
+  },
+  "cases": [
+    {"replace": ["关掉。", ""], "codes": []},
+    {"replace": ["## 答复", "## Response"], "codes": ["mixed-sections"]},
+    {"replace": ["## 答复", "## More"], "codes": ["bad-sections"]},
+    {"replace": ["- 关掉：旧脚本要调整", "- 关掉：要改旧脚本"], "codes": ["stale-response"]},
+    {"replace": ["created: 2026-11-28", "created: 2026-02-30"], "codes": ["bad-created"]},
+    {"replace": ["+08:00", ""], "codes": ["bad-resolved_at"]},
+    {"replace": ["prompt_sha: ", "checksum: "], "codes": ["missing-prompt_sha", "unknown-key"]},
+    {"replace": ["blocks: [reports-export]", "blocks: reports-export"], "codes": ["bad-blocks"]},
+    {"replace": ["kind: ask", "kind: idea"], "codes": ["bad-kind"]},
+    {"replace": ["name: export-format", "name: other"], "codes": ["name-not-file"]}
+  ],
+  "documents": [
+    {
+      "why": "Resolved card with all question kinds, CRLF, and an English file under a Chinese terminal.", "path": "inbox/resolved/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "resolved_at: 2026-12-01T06:03:22Z", "prompt_sha: 3172f72570b1", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Choose export formats\",\"detail\":\"Compare both formats.\\n\\nKeep existing readers working.\",\"questions\":[{\"id\":\"main\",\"title\":\"Default format?\",\"detail\":\"Supported on both clients.\\nSee the compatibility matrix.\",\"kind\":\"single\",\"options\":[{\"label\":\"CSV\",\"recommended\":true,\"reason\":\"Works offline.\\nAlready supported.\"},{\"label\":\"JSON\"}]},{\"id\":\"extra\",\"title\":\"Other formats?\",\"kind\":\"multi\",\"options\":[{\"label\":\"TSV\",\"recommended\":true},{\"label\":\"YAML\",\"recommended\":true}]},{\"id\":\"notes\",\"title\":\"Anything else?\",\"kind\":\"text\",\"options\":[]}]}", "```", "", "## Response", "", "```pg-answers", "{\"answers\":[{\"id\":\"notes\",\"note\":\"Retain the old reader.\\nCheck version 1.\"},{\"id\":\"extra\",\"choices\":[\"YAML\",\"TSV\"]},{\"id\":\"main\",\"choices\":[\"CSV\"],\"note\":\"Existing users.\\nKeep aliases.\"}],\"note\":\"After testing.\\nBefore rollout.\"}", "```"],
+      "codes": [], "crlf": true,
+      "display": {"questions":{"title":"Choose export formats","detail":"Compare both formats.\n\nKeep existing readers working.","questions":[{"id":"main","title":"Default format?","detail":"Supported on both clients.\nSee the compatibility matrix.","kind":"single","options":[{"label":"CSV","recommended":true,"reason":"Works offline.\nAlready supported."},{"label":"JSON"}]},{"id":"extra","title":"Other formats?","kind":"multi","options":[{"label":"TSV","recommended":true},{"label":"YAML","recommended":true}]},{"id":"notes","title":"Anything else?","kind":"text","options":[]}]},"answers":{"answers":[{"id":"notes","note":"Retain the old reader.\nCheck version 1."},{"id":"extra","choices":["YAML","TSV"]},{"id":"main","choices":["CSV"],"note":"Existing users.\nKeep aliases."}],"note":"After testing.\nBefore rollout."},"prompt":"### Choose export formats\n\nCompare both formats.\n\nKeep existing readers working.\n\nQ1. Default format? [Single]\n  Supported on both clients.\n  See the compatibility matrix.\n  - CSV (Recommended)\n    Reason: Works offline.\n    Already supported.\n  - JSON\nQ2. Other formats? [Multiple]\n  - TSV (Recommended)\n  - YAML (Recommended)\nQ3. Anything else? [Open]","response":"Q1 (Default format?): CSV (Note: Existing users.\n    Keep aliases.)\nQ2 (Other formats?): YAML, TSV\nQ3 (Anything else?): Retain the old reader.\n    Check version 1.\nOverall: After testing.\n    Before rollout."},
+      "show": ["Kind: ask (Question Card)","Status: Resolved","## Request\n\n### Choose export formats\n\nCompare both formats.\n\nKeep existing readers working.\n\nQ1. Default format? [Single]\n  Supported on both clients.\n  See the compatibility matrix.\n  - CSV (Recommended)\n    Reason: Works offline.\n    Already supported.\n  - JSON\nQ2. Other formats? [Multiple]\n  - TSV (Recommended)\n  - YAML (Recommended)\nQ3. Anything else? [Open]","## Response\n\nQ1 (Default format?): CSV (Note: Existing users.\n    Keep aliases.)\nQ2 (Other formats?): YAML, TSV\nQ3 (Anything else?): Retain the old reader.\n    Check version 1.\nOverall: After testing.\n    Before rollout."]
+    },
+    {
+      "why": "A Chinese file renders in Chinese under an English terminal.", "path": "inbox/resolved/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "resolved_at: 2026-12-01T06:03:22Z", "prompt_sha: 3172f72570b1", "---", "", "## 事项", "", "```pg-questions", "{\"title\":\"Choose export formats\",\"detail\":\"Compare both formats.\\n\\nKeep existing readers working.\",\"questions\":[{\"id\":\"main\",\"title\":\"Default format?\",\"detail\":\"Supported on both clients.\\nSee the compatibility matrix.\",\"kind\":\"single\",\"options\":[{\"label\":\"CSV\",\"recommended\":true,\"reason\":\"Works offline.\\nAlready supported.\"},{\"label\":\"JSON\"}]},{\"id\":\"extra\",\"title\":\"Other formats?\",\"kind\":\"multi\",\"options\":[{\"label\":\"TSV\",\"recommended\":true},{\"label\":\"YAML\",\"recommended\":true}]},{\"id\":\"notes\",\"title\":\"Anything else?\",\"kind\":\"text\",\"options\":[]}]}", "```", "", "## 答复", "", "```pg-answers", "{\"answers\":[{\"id\":\"notes\",\"note\":\"Retain the old reader.\\nCheck version 1.\"},{\"id\":\"extra\",\"choices\":[\"YAML\",\"TSV\"]},{\"id\":\"main\",\"choices\":[\"CSV\"],\"note\":\"Existing users.\\nKeep aliases.\"}],\"note\":\"After testing.\\nBefore rollout.\"}", "```"],
+      "codes": [],
+      "display": {"questions":{"title":"Choose export formats","detail":"Compare both formats.\n\nKeep existing readers working.","questions":[{"id":"main","title":"Default format?","detail":"Supported on both clients.\nSee the compatibility matrix.","kind":"single","options":[{"label":"CSV","recommended":true,"reason":"Works offline.\nAlready supported."},{"label":"JSON"}]},{"id":"extra","title":"Other formats?","kind":"multi","options":[{"label":"TSV","recommended":true},{"label":"YAML","recommended":true}]},{"id":"notes","title":"Anything else?","kind":"text","options":[]}]},"answers":{"answers":[{"id":"notes","note":"Retain the old reader.\nCheck version 1."},{"id":"extra","choices":["YAML","TSV"]},{"id":"main","choices":["CSV"],"note":"Existing users.\nKeep aliases."}],"note":"After testing.\nBefore rollout."},"prompt":"### Choose export formats\n\nCompare both formats.\n\nKeep existing readers working.\n\nQ1、Default format?（单选）\n  Supported on both clients.\n  See the compatibility matrix.\n  - CSV（推荐）\n    理由：Works offline.\n    Already supported.\n  - JSON\nQ2、Other formats?（多选）\n  - TSV（推荐）\n  - YAML（推荐）\nQ3、Anything else?（开放）","response":"Q1（Default format?）：CSV（补充：Existing users.\n    Keep aliases.）\nQ2（Other formats?）：YAML、TSV\nQ3（Anything else?）：Retain the old reader.\n    Check version 1.\n总备注：After testing.\n    Before rollout."},
+      "show": ["类别：等你答复（提问卡）","状态：已答复","## 事项\n\n### Choose export formats\n\nCompare both formats.\n\nKeep existing readers working.\n\nQ1、Default format?（单选）\n  Supported on both clients.\n  See the compatibility matrix.\n  - CSV（推荐）\n    理由：Works offline.\n    Already supported.\n  - JSON\nQ2、Other formats?（多选）\n  - TSV（推荐）\n  - YAML（推荐）\nQ3、Anything else?（开放）","## 答复\n\nQ1（Default format?）：CSV（补充：Existing users.\n    Keep aliases.）\nQ2（Other formats?）：YAML、TSV\nQ3（Anything else?）：Retain the old reader.\n    Check version 1.\n总备注：After testing.\n    Before rollout."]
+    },
+    {
+      "why": "Only the raw request contributes to the saved request digest.", "path": "inbox/resolved/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "resolved_at: 2026-12-01T06:03:22Z", "prompt_sha: 3172f72570b1", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Pick export formats\",\"detail\":\"Compare both formats.\\n\\nKeep existing readers working.\",\"questions\":[{\"id\":\"main\",\"title\":\"Default format?\",\"detail\":\"Supported on both clients.\\nSee the compatibility matrix.\",\"kind\":\"single\",\"options\":[{\"label\":\"CSV\",\"recommended\":true,\"reason\":\"Works offline.\\nAlready supported.\"},{\"label\":\"JSON\"}]},{\"id\":\"extra\",\"title\":\"Other formats?\",\"kind\":\"multi\",\"options\":[{\"label\":\"TSV\",\"recommended\":true},{\"label\":\"YAML\",\"recommended\":true}]},{\"id\":\"notes\",\"title\":\"Anything else?\",\"kind\":\"text\",\"options\":[]}]}", "```", "", "## Response", "", "```pg-answers", "{\"answers\":[{\"id\":\"notes\",\"note\":\"Retain the old reader.\\nCheck version 1.\"},{\"id\":\"extra\",\"choices\":[\"YAML\",\"TSV\"]},{\"id\":\"main\",\"choices\":[\"CSV\"],\"note\":\"Existing users.\\nKeep aliases.\"}],\"note\":\"After testing.\\nBefore rollout.\"}", "```"],
+      "codes": ["stale-response"]
+    },
+    {
+      "why": "A complete tilde fence is a card.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "---", "", "## Request", "", "   ~~~ pg-questions", "{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\"}]}", "~~~~"],
+      "codes": [],
+      "display": {"questions":{"title":"Next action","questions":[{"id":"what","title":"What next?","kind":"text"}]},"answers":null,"prompt":"### Next action\n\nQ1. What next? [Open]","response":null},
+      "show": ["Status: Pending","Q1. What next? [Open]"]
+    },
+    {
+      "why": "A marker in an outer code block or blockquote stays literal Markdown.", "path": "inbox/resolved/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "resolved_at: 2026-12-01T06:03:22Z", "prompt_sha: a37fd3792501", "---", "", "## Request", "", "````md", "```pg-questions", "{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\"}]}", "```", "````", "", "> ```pg-questions", "> example", "> ```", "", "## Response", "", "```pg-answers", "A literal example", "```"],
+      "codes": [],
+      "display": {"questions":null,"answers":null,"prompt":"````md\n```pg-questions\n{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\"}]}\n```\n````\n\n> ```pg-questions\n> example\n> ```","response":"```pg-answers\nA literal example\n```"}
+    },
+    {
+      "why": "Only an ask can use a card.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: todo", "created: 2026-11-28", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\"}]}", "```"],
+      "codes": ["bad-questions"]
+    },
+    {
+      "why": "An unclosed card fence is invalid.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\"}]}"],
+      "codes": ["bad-questions"]
+    },
+    {
+      "why": "Text before the fence is invalid.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "---", "", "## Request", "", "Please choose.", "", "```pg-questions", "{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\"}]}", "```"],
+      "codes": ["bad-questions"]
+    },
+    {
+      "why": "A top-level heading after the fence is outside the card.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\"}]}", "```", "## More"],
+      "codes": ["bad-questions"]
+    },
+    {
+      "why": "Two card fences are invalid.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\"}]}", "```", "```pg-questions", "{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\"}]}", "```"],
+      "codes": ["bad-questions"]
+    },
+    {
+      "why": "An open fence cannot contain invalid JSON.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "---", "", "## Request", "", "```pg-questions", "{bad", "```"],
+      "codes": ["bad-questions"]
+    },
+    {
+      "why": "Duplicate JSON object keys are refused.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"First\",\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\"}]}", "```"],
+      "codes": ["bad-questions"]
+    },
+    {
+      "why": "A list cannot serve as a card.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "---", "", "## Request", "", "```pg-questions", "[{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\"}]}]", "```"],
+      "codes": ["bad-questions"]
+    },
+    {
+      "why": "Title is required.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "---", "", "## Request", "", "```pg-questions", "{\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\"}]}", "```"],
+      "codes": ["bad-questions"]
+    },
+    {
+      "why": "A card needs at least one question.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Next action\",\"questions\":[]}", "```"],
+      "codes": ["bad-questions"]
+    },
+    {
+      "why": "Canonical strings on disk are trimmed.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"﻿Title\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\"}]}", "```"],
+      "codes": ["bad-questions"]
+    },
+    {
+      "why": "A card has no unrecognized fields.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\"}],\"state\":\"pending\"}", "```"],
+      "codes": ["bad-questions"]
+    },
+    {
+      "why": "Question ids are unique.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\"},{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\"}]}", "```"],
+      "codes": ["bad-questions"]
+    },
+    {
+      "why": "Questions have no unrecognized fields.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\",\"attachment\":\"file.pdf\"}]}", "```"],
+      "codes": ["bad-questions"]
+    },
+    {
+      "why": "Unknown question kind is rejected.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"paragraph\"}]}", "```"],
+      "codes": ["bad-questions"]
+    },
+    {
+      "why": "Choice questions require choices.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"multi\",\"options\":[]}]}", "```"],
+      "codes": ["bad-questions"]
+    },
+    {
+      "why": "Open questions have no choices.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\",\"options\":[{\"label\":\"A\",\"recommended\":true}]}]}", "```"],
+      "codes": ["bad-questions"]
+    },
+    {
+      "why": "Labels are unique within a question.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"single\",\"options\":[{\"label\":\"A\",\"recommended\":true},{\"label\":\"A\",\"recommended\":false}]}]}", "```"],
+      "codes": ["bad-questions"]
+    },
+    {
+      "why": "Single choice has at most one recommendation.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"single\",\"options\":[{\"label\":\"A\",\"recommended\":true},{\"label\":\"B\",\"recommended\":true}]}]}", "```"],
+      "codes": ["bad-questions"]
+    },
+    {
+      "why": "A recommendation is a boolean.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"single\",\"options\":[{\"label\":\"A\",\"recommended\":1}]}]}", "```"],
+      "codes": ["bad-questions"]
+    },
+    {
+      "why": "A reason must contain text.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"single\",\"options\":[{\"label\":\"A\",\"recommended\":true,\"reason\":\"\"}]}]}", "```"],
+      "codes": ["bad-questions"]
+    },
+    {
+      "why": "Options have no unrecognized fields.", "path": "inbox/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"single\",\"options\":[{\"label\":\"A\",\"recommended\":true,\"score\":1}]}]}", "```"],
+      "codes": ["bad-questions"]
+    },
+    {
+      "why": "A resolved card needs an answer fence.", "path": "inbox/resolved/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "resolved_at: 2026-12-01T06:03:22Z", "prompt_sha: 3172f72570b1", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Choose export formats\",\"detail\":\"Compare both formats.\\n\\nKeep existing readers working.\",\"questions\":[{\"id\":\"main\",\"title\":\"Default format?\",\"detail\":\"Supported on both clients.\\nSee the compatibility matrix.\",\"kind\":\"single\",\"options\":[{\"label\":\"CSV\",\"recommended\":true,\"reason\":\"Works offline.\\nAlready supported.\"},{\"label\":\"JSON\"}]},{\"id\":\"extra\",\"title\":\"Other formats?\",\"kind\":\"multi\",\"options\":[{\"label\":\"TSV\",\"recommended\":true},{\"label\":\"YAML\",\"recommended\":true}]},{\"id\":\"notes\",\"title\":\"Anything else?\",\"kind\":\"text\",\"options\":[]}]}", "```", "", "## Response", "", "Use CSV."],
+      "codes": ["bad-answers"]
+    },
+    {
+      "why": "A resolved card cannot omit the response.", "path": "inbox/resolved/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "resolved_at: 2026-12-01T06:03:22Z", "prompt_sha: 3172f72570b1", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Choose export formats\",\"detail\":\"Compare both formats.\\n\\nKeep existing readers working.\",\"questions\":[{\"id\":\"main\",\"title\":\"Default format?\",\"detail\":\"Supported on both clients.\\nSee the compatibility matrix.\",\"kind\":\"single\",\"options\":[{\"label\":\"CSV\",\"recommended\":true,\"reason\":\"Works offline.\\nAlready supported.\"},{\"label\":\"JSON\"}]},{\"id\":\"extra\",\"title\":\"Other formats?\",\"kind\":\"multi\",\"options\":[{\"label\":\"TSV\",\"recommended\":true},{\"label\":\"YAML\",\"recommended\":true}]},{\"id\":\"notes\",\"title\":\"Anything else?\",\"kind\":\"text\",\"options\":[]}]}", "```"],
+      "codes": ["bad-answers"]
+    },
+    {
+      "why": "An unclosed answer fence is invalid.", "path": "inbox/resolved/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "resolved_at: 2026-12-01T06:03:22Z", "prompt_sha: 3172f72570b1", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Choose export formats\",\"detail\":\"Compare both formats.\\n\\nKeep existing readers working.\",\"questions\":[{\"id\":\"main\",\"title\":\"Default format?\",\"detail\":\"Supported on both clients.\\nSee the compatibility matrix.\",\"kind\":\"single\",\"options\":[{\"label\":\"CSV\",\"recommended\":true,\"reason\":\"Works offline.\\nAlready supported.\"},{\"label\":\"JSON\"}]},{\"id\":\"extra\",\"title\":\"Other formats?\",\"kind\":\"multi\",\"options\":[{\"label\":\"TSV\",\"recommended\":true},{\"label\":\"YAML\",\"recommended\":true}]},{\"id\":\"notes\",\"title\":\"Anything else?\",\"kind\":\"text\",\"options\":[]}]}", "```", "", "## Response", "", "```pg-answers", "{\"answers\":[{\"id\":\"notes\",\"note\":\"Retain the old reader.\\nCheck version 1.\"},{\"id\":\"extra\",\"choices\":[\"YAML\",\"TSV\"]},{\"id\":\"main\",\"choices\":[\"CSV\"],\"note\":\"Existing users.\\nKeep aliases.\"}],\"note\":\"After testing.\\nBefore rollout.\"}"],
+      "codes": ["bad-answers"]
+    },
+    {
+      "why": "An answer fence is invalid with content outside it.", "path": "inbox/resolved/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "resolved_at: 2026-12-01T06:03:22Z", "prompt_sha: 3172f72570b1", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Choose export formats\",\"detail\":\"Compare both formats.\\n\\nKeep existing readers working.\",\"questions\":[{\"id\":\"main\",\"title\":\"Default format?\",\"detail\":\"Supported on both clients.\\nSee the compatibility matrix.\",\"kind\":\"single\",\"options\":[{\"label\":\"CSV\",\"recommended\":true,\"reason\":\"Works offline.\\nAlready supported.\"},{\"label\":\"JSON\"}]},{\"id\":\"extra\",\"title\":\"Other formats?\",\"kind\":\"multi\",\"options\":[{\"label\":\"TSV\",\"recommended\":true},{\"label\":\"YAML\",\"recommended\":true}]},{\"id\":\"notes\",\"title\":\"Anything else?\",\"kind\":\"text\",\"options\":[]}]}", "```", "", "## Response", "", "```pg-answers", "{\"answers\":[{\"id\":\"notes\",\"note\":\"Retain the old reader.\\nCheck version 1.\"},{\"id\":\"extra\",\"choices\":[\"YAML\",\"TSV\"]},{\"id\":\"main\",\"choices\":[\"CSV\"],\"note\":\"Existing users.\\nKeep aliases.\"}],\"note\":\"After testing.\\nBefore rollout.\"}", "```", "## Extra"],
+      "codes": ["bad-answers"]
+    },
+    {
+      "why": "At least one question must be answered or a card note supplied.", "path": "inbox/resolved/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "resolved_at: 2026-12-01T06:03:22Z", "prompt_sha: 3172f72570b1", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Choose export formats\",\"detail\":\"Compare both formats.\\n\\nKeep existing readers working.\",\"questions\":[{\"id\":\"main\",\"title\":\"Default format?\",\"detail\":\"Supported on both clients.\\nSee the compatibility matrix.\",\"kind\":\"single\",\"options\":[{\"label\":\"CSV\",\"recommended\":true,\"reason\":\"Works offline.\\nAlready supported.\"},{\"label\":\"JSON\"}]},{\"id\":\"extra\",\"title\":\"Other formats?\",\"kind\":\"multi\",\"options\":[{\"label\":\"TSV\",\"recommended\":true},{\"label\":\"YAML\",\"recommended\":true}]},{\"id\":\"notes\",\"title\":\"Anything else?\",\"kind\":\"text\",\"options\":[]}]}", "```", "", "## Response", "", "```pg-answers", "{\"answers\":[{\"id\":\"main\"}]}", "```"],
+      "codes": ["bad-answers"]
+    },
+    {
+      "why": "An answer needs the answers array.", "path": "inbox/resolved/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "resolved_at: 2026-12-01T06:03:22Z", "prompt_sha: 3172f72570b1", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Choose export formats\",\"detail\":\"Compare both formats.\\n\\nKeep existing readers working.\",\"questions\":[{\"id\":\"main\",\"title\":\"Default format?\",\"detail\":\"Supported on both clients.\\nSee the compatibility matrix.\",\"kind\":\"single\",\"options\":[{\"label\":\"CSV\",\"recommended\":true,\"reason\":\"Works offline.\\nAlready supported.\"},{\"label\":\"JSON\"}]},{\"id\":\"extra\",\"title\":\"Other formats?\",\"kind\":\"multi\",\"options\":[{\"label\":\"TSV\",\"recommended\":true},{\"label\":\"YAML\",\"recommended\":true}]},{\"id\":\"notes\",\"title\":\"Anything else?\",\"kind\":\"text\",\"options\":[]}]}", "```", "", "## Response", "", "```pg-answers", "{\"note\":\"Use CSV.\"}", "```"],
+      "codes": ["bad-answers"]
+    },
+    {
+      "why": "Answer fields are strict.", "path": "inbox/resolved/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "resolved_at: 2026-12-01T06:03:22Z", "prompt_sha: 3172f72570b1", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Choose export formats\",\"detail\":\"Compare both formats.\\n\\nKeep existing readers working.\",\"questions\":[{\"id\":\"main\",\"title\":\"Default format?\",\"detail\":\"Supported on both clients.\\nSee the compatibility matrix.\",\"kind\":\"single\",\"options\":[{\"label\":\"CSV\",\"recommended\":true,\"reason\":\"Works offline.\\nAlready supported.\"},{\"label\":\"JSON\"}]},{\"id\":\"extra\",\"title\":\"Other formats?\",\"kind\":\"multi\",\"options\":[{\"label\":\"TSV\",\"recommended\":true},{\"label\":\"YAML\",\"recommended\":true}]},{\"id\":\"notes\",\"title\":\"Anything else?\",\"kind\":\"text\",\"options\":[]}]}", "```", "", "## Response", "", "```pg-answers", "{\"answers\":[],\"note\":\"Go.\",\"extra\":true}", "```"],
+      "codes": ["bad-answers"]
+    },
+    {
+      "why": "Answer entries are strict.", "path": "inbox/resolved/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "resolved_at: 2026-12-01T06:03:22Z", "prompt_sha: 3172f72570b1", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Choose export formats\",\"detail\":\"Compare both formats.\\n\\nKeep existing readers working.\",\"questions\":[{\"id\":\"main\",\"title\":\"Default format?\",\"detail\":\"Supported on both clients.\\nSee the compatibility matrix.\",\"kind\":\"single\",\"options\":[{\"label\":\"CSV\",\"recommended\":true,\"reason\":\"Works offline.\\nAlready supported.\"},{\"label\":\"JSON\"}]},{\"id\":\"extra\",\"title\":\"Other formats?\",\"kind\":\"multi\",\"options\":[{\"label\":\"TSV\",\"recommended\":true},{\"label\":\"YAML\",\"recommended\":true}]},{\"id\":\"notes\",\"title\":\"Anything else?\",\"kind\":\"text\",\"options\":[]}]}", "```", "", "## Response", "", "```pg-answers", "{\"answers\":[{\"id\":\"notes\",\"response\":\"Go.\"}]}", "```"],
+      "codes": ["bad-answers"]
+    },
+    {
+      "why": "Answer ids must belong to the card.", "path": "inbox/resolved/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "resolved_at: 2026-12-01T06:03:22Z", "prompt_sha: 3172f72570b1", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Choose export formats\",\"detail\":\"Compare both formats.\\n\\nKeep existing readers working.\",\"questions\":[{\"id\":\"main\",\"title\":\"Default format?\",\"detail\":\"Supported on both clients.\\nSee the compatibility matrix.\",\"kind\":\"single\",\"options\":[{\"label\":\"CSV\",\"recommended\":true,\"reason\":\"Works offline.\\nAlready supported.\"},{\"label\":\"JSON\"}]},{\"id\":\"extra\",\"title\":\"Other formats?\",\"kind\":\"multi\",\"options\":[{\"label\":\"TSV\",\"recommended\":true},{\"label\":\"YAML\",\"recommended\":true}]},{\"id\":\"notes\",\"title\":\"Anything else?\",\"kind\":\"text\",\"options\":[]}]}", "```", "", "## Response", "", "```pg-answers", "{\"answers\":[{\"id\":\"other\",\"note\":\"Go.\"}]}", "```"],
+      "codes": ["bad-answers"]
+    },
+    {
+      "why": "Answer ids cannot repeat, even if an entry is empty.", "path": "inbox/resolved/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "resolved_at: 2026-12-01T06:03:22Z", "prompt_sha: 3172f72570b1", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Choose export formats\",\"detail\":\"Compare both formats.\\n\\nKeep existing readers working.\",\"questions\":[{\"id\":\"main\",\"title\":\"Default format?\",\"detail\":\"Supported on both clients.\\nSee the compatibility matrix.\",\"kind\":\"single\",\"options\":[{\"label\":\"CSV\",\"recommended\":true,\"reason\":\"Works offline.\\nAlready supported.\"},{\"label\":\"JSON\"}]},{\"id\":\"extra\",\"title\":\"Other formats?\",\"kind\":\"multi\",\"options\":[{\"label\":\"TSV\",\"recommended\":true},{\"label\":\"YAML\",\"recommended\":true}]},{\"id\":\"notes\",\"title\":\"Anything else?\",\"kind\":\"text\",\"options\":[]}]}", "```", "", "## Response", "", "```pg-answers", "{\"answers\":[{\"id\":\"main\"},{\"id\":\"main\",\"choices\":[\"CSV\"]}]}", "```"],
+      "codes": ["bad-answers"]
+    },
+    {
+      "why": "Choices must belong to the question.", "path": "inbox/resolved/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "resolved_at: 2026-12-01T06:03:22Z", "prompt_sha: 3172f72570b1", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Choose export formats\",\"detail\":\"Compare both formats.\\n\\nKeep existing readers working.\",\"questions\":[{\"id\":\"main\",\"title\":\"Default format?\",\"detail\":\"Supported on both clients.\\nSee the compatibility matrix.\",\"kind\":\"single\",\"options\":[{\"label\":\"CSV\",\"recommended\":true,\"reason\":\"Works offline.\\nAlready supported.\"},{\"label\":\"JSON\"}]},{\"id\":\"extra\",\"title\":\"Other formats?\",\"kind\":\"multi\",\"options\":[{\"label\":\"TSV\",\"recommended\":true},{\"label\":\"YAML\",\"recommended\":true}]},{\"id\":\"notes\",\"title\":\"Anything else?\",\"kind\":\"text\",\"options\":[]}]}", "```", "", "## Response", "", "```pg-answers", "{\"answers\":[{\"id\":\"main\",\"choices\":[\"PDF\"]}]}", "```"],
+      "codes": ["bad-answers"]
+    },
+    {
+      "why": "Choices cannot repeat.", "path": "inbox/resolved/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "resolved_at: 2026-12-01T06:03:22Z", "prompt_sha: 3172f72570b1", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Choose export formats\",\"detail\":\"Compare both formats.\\n\\nKeep existing readers working.\",\"questions\":[{\"id\":\"main\",\"title\":\"Default format?\",\"detail\":\"Supported on both clients.\\nSee the compatibility matrix.\",\"kind\":\"single\",\"options\":[{\"label\":\"CSV\",\"recommended\":true,\"reason\":\"Works offline.\\nAlready supported.\"},{\"label\":\"JSON\"}]},{\"id\":\"extra\",\"title\":\"Other formats?\",\"kind\":\"multi\",\"options\":[{\"label\":\"TSV\",\"recommended\":true},{\"label\":\"YAML\",\"recommended\":true}]},{\"id\":\"notes\",\"title\":\"Anything else?\",\"kind\":\"text\",\"options\":[]}]}", "```", "", "## Response", "", "```pg-answers", "{\"answers\":[{\"id\":\"extra\",\"choices\":[\"TSV\",\"TSV\"]}]}", "```"],
+      "codes": ["bad-answers"]
+    },
+    {
+      "why": "Single choice permits at most one selection.", "path": "inbox/resolved/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "resolved_at: 2026-12-01T06:03:22Z", "prompt_sha: 3172f72570b1", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Choose export formats\",\"detail\":\"Compare both formats.\\n\\nKeep existing readers working.\",\"questions\":[{\"id\":\"main\",\"title\":\"Default format?\",\"detail\":\"Supported on both clients.\\nSee the compatibility matrix.\",\"kind\":\"single\",\"options\":[{\"label\":\"CSV\",\"recommended\":true,\"reason\":\"Works offline.\\nAlready supported.\"},{\"label\":\"JSON\"}]},{\"id\":\"extra\",\"title\":\"Other formats?\",\"kind\":\"multi\",\"options\":[{\"label\":\"TSV\",\"recommended\":true},{\"label\":\"YAML\",\"recommended\":true}]},{\"id\":\"notes\",\"title\":\"Anything else?\",\"kind\":\"text\",\"options\":[]}]}", "```", "", "## Response", "", "```pg-answers", "{\"answers\":[{\"id\":\"main\",\"choices\":[\"CSV\",\"JSON\"]}]}", "```"],
+      "codes": ["bad-answers"]
+    },
+    {
+      "why": "Open answers cannot have choices.", "path": "inbox/resolved/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "resolved_at: 2026-12-01T06:03:22Z", "prompt_sha: 3172f72570b1", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Choose export formats\",\"detail\":\"Compare both formats.\\n\\nKeep existing readers working.\",\"questions\":[{\"id\":\"main\",\"title\":\"Default format?\",\"detail\":\"Supported on both clients.\\nSee the compatibility matrix.\",\"kind\":\"single\",\"options\":[{\"label\":\"CSV\",\"recommended\":true,\"reason\":\"Works offline.\\nAlready supported.\"},{\"label\":\"JSON\"}]},{\"id\":\"extra\",\"title\":\"Other formats?\",\"kind\":\"multi\",\"options\":[{\"label\":\"TSV\",\"recommended\":true},{\"label\":\"YAML\",\"recommended\":true}]},{\"id\":\"notes\",\"title\":\"Anything else?\",\"kind\":\"text\",\"options\":[]}]}", "```", "", "## Response", "", "```pg-answers", "{\"answers\":[{\"id\":\"notes\",\"choices\":[\"CSV\"]}]}", "```"],
+      "codes": ["bad-answers"]
+    },
+    {
+      "why": "Stored answer strings must be trimmed.", "path": "inbox/resolved/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "resolved_at: 2026-12-01T06:03:22Z", "prompt_sha: 3172f72570b1", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Choose export formats\",\"detail\":\"Compare both formats.\\n\\nKeep existing readers working.\",\"questions\":[{\"id\":\"main\",\"title\":\"Default format?\",\"detail\":\"Supported on both clients.\\nSee the compatibility matrix.\",\"kind\":\"single\",\"options\":[{\"label\":\"CSV\",\"recommended\":true,\"reason\":\"Works offline.\\nAlready supported.\"},{\"label\":\"JSON\"}]},{\"id\":\"extra\",\"title\":\"Other formats?\",\"kind\":\"multi\",\"options\":[{\"label\":\"TSV\",\"recommended\":true},{\"label\":\"YAML\",\"recommended\":true}]},{\"id\":\"notes\",\"title\":\"Anything else?\",\"kind\":\"text\",\"options\":[]}]}", "```", "", "## Response", "", "```pg-answers", "{\"answers\":[{\"id\":\"main\",\"choices\":[\"CSV \"]}]}", "```"],
+      "codes": ["bad-answers"]
+    },
+    {
+      "why": "Overall note must be a string.", "path": "inbox/resolved/card.md",
+      "lines": ["---", "name: card", "kind: ask", "created: 2026-11-28", "resolved_at: 2026-12-01T06:03:22Z", "prompt_sha: 3172f72570b1", "---", "", "## Request", "", "```pg-questions", "{\"title\":\"Choose export formats\",\"detail\":\"Compare both formats.\\n\\nKeep existing readers working.\",\"questions\":[{\"id\":\"main\",\"title\":\"Default format?\",\"detail\":\"Supported on both clients.\\nSee the compatibility matrix.\",\"kind\":\"single\",\"options\":[{\"label\":\"CSV\",\"recommended\":true,\"reason\":\"Works offline.\\nAlready supported.\"},{\"label\":\"JSON\"}]},{\"id\":\"extra\",\"title\":\"Other formats?\",\"kind\":\"multi\",\"options\":[{\"label\":\"TSV\",\"recommended\":true},{\"label\":\"YAML\",\"recommended\":true}]},{\"id\":\"notes\",\"title\":\"Anything else?\",\"kind\":\"text\",\"options\":[]}]}", "```", "", "## Response", "", "```pg-answers", "{\"answers\":[],\"note\":2}", "```"],
+      "codes": ["bad-answers"]
+    }
+  ],
+  "commands": {
+    "files": {
+      "inbox/plain.md": [
+        "---",
+        "name: plain",
+        "kind: ask",
+        "created: 2026-11-28",
+        "---",
+        "",
+        "## Request",
+        "",
+        "Plain request."
+      ],
+      "inbox/todo.md": [
+        "---",
+        "name: todo",
+        "kind: todo",
+        "created: 2026-11-28",
+        "---",
+        "",
+        "## Request",
+        "",
+        "Plain request."
+      ],
+      "inbox/resolved/answered.md": [
+        "---",
+        "name: answered",
+        "kind: ask",
+        "created: 2026-11-28",
+        "resolved_at: 2026-12-01T06:03:22Z",
+        "prompt_sha: 894955491ae6",
+        "---",
+        "",
+        "## Request",
+        "",
+        "Plain request.",
+        "",
+        "## Response",
+        "",
+        "Old answer."
+      ]
+    },
+    "card_input": "{\"questions\":[{\"options\":[{\"reason\":\" Offline. \",\"recommended\":true,\"label\":\" CSV \"},{\"label\":\"JSON\"}],\"kind\":\"single\",\"title\":\"\ufeffDefault format?\u00a0\",\"id\":\" main \"},{\"title\":\"Other notes?\",\"kind\":\"text\",\"id\":\"notes\"}],\"detail\":\" Works offline.\\n## Include the heading\\n```\\n~~~\\r\\n\\tIndented\u2028\u2029\u0085 \",\"title\":\"\u3000 Choose export formats \u200a\"}",
+    "questions": {
+      "title": "Choose export formats",
+      "detail": "Works offline.\n## Include the heading\n```\n~~~\r\n\tIndented\u2028\u2029\u0085",
+      "questions": [
+        {
+          "id": "main",
+          "title": "Default format?",
+          "kind": "single",
+          "options": [
+            {
+              "label": "CSV",
+              "recommended": true,
+              "reason": "Offline."
+            },
+            {
+              "label": "JSON"
+            }
+          ]
+        },
+        {
+          "id": "notes",
+          "title": "Other notes?",
+          "kind": "text"
+        }
+      ]
+    },
+    "prompt_fence": "```pg-questions\n{\n  \"title\": \"Choose export formats\",\n  \"detail\": \"Works offline.\\n## Include the heading\\n```\\n~~~\\r\\n\\tIndented\u2028\u2029\u0085\",\n  \"questions\": [\n    {\n      \"id\": \"main\",\n      \"title\": \"Default format?\",\n      \"kind\": \"single\",\n      \"options\": [\n        {\n          \"label\": \"CSV\",\n          \"recommended\": true,\n          \"reason\": \"Offline.\"\n        },\n        {\n          \"label\": \"JSON\"\n        }\n      ]\n    },\n    {\n      \"id\": \"notes\",\n      \"title\": \"Other notes?\",\n      \"kind\": \"text\"\n    }\n  ]\n}\n```",
+    "answer_input": "{\"note\":\" \u3000After testing. \",\"answers\":[{\"note\":\" \",\"choices\":[],\"id\":\" notes \"},{\"choices\":[\" CSV \"],\"note\":\" Existing users. \",\"id\":\" main \"}]}",
+    "answers": {
+      "answers": [
+        {
+          "id": "main",
+          "choices": [
+            "CSV"
+          ],
+          "note": "Existing users."
+        }
+      ],
+      "note": "After testing."
+    },
+    "answer_fence": "```pg-answers\n{\n  \"answers\": [\n    {\n      \"id\": \"main\",\n      \"choices\": [\n        \"CSV\"\n      ],\n      \"note\": \"Existing users.\"\n    }\n  ],\n  \"note\": \"After testing.\"\n}\n```",
+    "refusals": [
+      {
+        "args": [
+          "add",
+          "new",
+          "--kind",
+          "ask",
+          "--questions",
+          "-",
+          "--text",
+          "Already set"
+        ],
+        "message": "Use --questions on its own"
+      },
+      {
+        "args": [
+          "add",
+          "new",
+          "--kind",
+          "ask",
+          "--questions",
+          "-",
+          "--file",
+          "ignored.md"
+        ],
+        "message": "Use --questions on its own"
+      },
+      {
+        "args": [
+          "add",
+          "new",
+          "--kind",
+          "todo",
+          "--questions",
+          "-"
+        ],
+        "message": "--questions requires --kind ask",
+        "stdin": "{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\"}]}"
+      },
+      {
+        "args": [
+          "add",
+          "new",
+          "--kind",
+          "ask",
+          "--questions",
+          "-"
+        ],
+        "message": "expected valid JSON",
+        "stdin": "{bad"
+      },
+      {
+        "args": [
+          "add",
+          "new",
+          "--kind",
+          "ask",
+          "--questions",
+          "-"
+        ],
+        "message": "duplicate field",
+        "stdin": "{\"title\":\"First\",\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\"}]}"
+      },
+      {
+        "args": [
+          "add",
+          "new",
+          "--kind",
+          "ask",
+          "--questions",
+          "-"
+        ],
+        "message": "valid Unicode text",
+        "stdin": "{\"title\":\"\\ud800\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\"}]}"
+      },
+      {
+        "args": [
+          "add",
+          "new",
+          "--kind",
+          "ask",
+          "--questions",
+          "-"
+        ],
+        "message": "questions[1].id",
+        "stdin": "{\"title\":\"Next action\",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\"},{\"id\":\"\ufeffwhat \",\"title\":\"What next?\",\"kind\":\"text\"}]}"
+      },
+      {
+        "args": [
+          "add",
+          "new",
+          "--kind",
+          "ask",
+          "--questions",
+          "-"
+        ],
+        "message": "title",
+        "stdin": "{\"title\":\"\ufeff \",\"questions\":[{\"id\":\"what\",\"title\":\"What next?\",\"kind\":\"text\"}]}"
+      },
+      {
+        "args": [
+          "respond",
+          "plain",
+          "--answers",
+          "-"
+        ],
+        "message": "--answers requires a question card",
+        "stdin": "{\"answers\":[{\"id\":\"main\",\"choices\":[\"CSV\"],\"note\":\"Existing users.\"}],\"note\":\"After testing.\"}"
+      },
+      {
+        "args": [
+          "edit",
+          "answered",
+          "--answers",
+          "-"
+        ],
+        "message": "--answers requires a question card",
+        "stdin": "{\"answers\":[{\"id\":\"main\",\"choices\":[\"CSV\"],\"note\":\"Existing users.\"}],\"note\":\"After testing.\"}"
+      },
+      {
+        "args": [
+          "done",
+          "todo",
+          "--answers",
+          "-"
+        ],
+        "message": "does not accept --answers"
+      },
+      {
+        "args": [
+          "respond",
+          "card",
+          "--answers",
+          "-",
+          "--text",
+          "Already set"
+        ],
+        "message": "Use --answers on its own"
+      },
+      {
+        "args": [
+          "edit",
+          "card",
+          "--answers",
+          "-",
+          "--file",
+          "ignored.md"
+        ],
+        "message": "Use --answers on its own"
+      },
+      {
+        "args": [
+          "respond",
+          "card",
+          "--answers",
+          "-"
+        ],
+        "message": "answers[0].choices",
+        "stdin": "{\"answers\":[{\"id\":\"main\",\"choices\":[\"PDF\"]}]}"
+      },
+      {
+        "args": [
+          "respond",
+          "card",
+          "--rev",
+          "old",
+          "--answers",
+          "-"
+        ],
+        "message": "changed after you viewed it",
+        "stdin": "{\"answers\":[{\"id\":\"main\",\"choices\":[\"CSV\"],\"note\":\"Existing users.\"}],\"note\":\"After testing.\"}"
+      },
+      {
+        "args": [
+          "respond",
+          "card",
+          "--text",
+          "\ufeff "
+        ],
+        "message": "Response cannot be empty"
+      }
+    ]
+  }
+}

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F8FCF9"/>
+      <stop offset="55%" stop-color="#EBF6EF"/>
+      <stop offset="100%" stop-color="#D2EBDD"/>
+    </linearGradient>
+    <linearGradient id="boardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F2F8F4"/>
+    </linearGradient>
+    <linearGradient id="colDoneG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#27925E"/>
+      <stop offset="100%" stop-color="#135436"/>
+    </linearGradient>
+    <linearGradient id="leafAG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#96F5BC"/>
+      <stop offset="100%" stop-color="#3AC07B"/>
+    </linearGradient>
+    <linearGradient id="leafBG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5CE09A"/>
+      <stop offset="100%" stop-color="#1C8251"/>
+    </linearGradient>
+    <filter id="cardShadowG" x="-20%" y="-20%" width="140%" height="145%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#11452C" flood-opacity="0.16"/>
+    </filter>
+    <filter id="miniShadowG" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#11452C" flood-opacity="0.15"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bgG)"/>
+
+  <!-- Clean rounded Project Board container -->
+  <rect x="66" y="138" width="380" height="304" rx="44" fill="url(#boardG)" stroke="#C6E4D3" stroke-width="8" filter="url(#cardShadowG)"/>
+
+  <!-- Column 1: Idea / Backlog (amber seed cards) -->
+  <rect x="98" y="172" width="90" height="236" rx="22" fill="#FFF7E6"/>
+  <circle cx="143" cy="216" r="18" fill="#F4A332"/>
+  <rect x="114" y="254" width="58" height="22" rx="11" fill="#F8D28B"/>
+  <rect x="114" y="290" width="44" height="22" rx="11" fill="#FBE3B5"/>
+
+  <!-- Column 2: Planning & Building (mint step cards) -->
+  <rect x="211" y="172" width="90" height="236" rx="22" fill="#E8F7EE"/>
+  <rect x="227" y="196" width="58" height="38" rx="12" fill="#5ED093"/>
+  <rect x="227" y="248" width="58" height="38" rx="12" fill="#32A86C"/>
+  <rect x="227" y="300" width="58" height="38" rx="12" fill="#A5E5C1"/>
+
+  <!-- Vibrant living sprout rising seamlessly from top of the Live column -->
+  <path d="M369 180 C369 144 374 122 384 106" fill="none" stroke="#1D7F4F" stroke-width="16" stroke-linecap="round"/>
+
+  <!-- Column 3: Live / Garden Bed (deep emerald column cleanly capping sprout stem base) -->
+  <rect x="324" y="172" width="90" height="236" rx="22" fill="url(#colDoneG)" filter="url(#miniShadowG)"/>
+  <!-- White checkmark inside the Live column -->
+  <path d="M350 296 L364 310 L390 280" fill="none" stroke="#96F5BC" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Crisp step progress bars at bottom of Live column -->
+  <rect x="342" y="346" width="54" height="14" rx="7" fill="#5CE09A" opacity="0.55"/>
+  <rect x="342" y="370" width="38" height="14" rx="7" fill="#5CE09A" opacity="0.35"/>
+
+  <!-- Sprout leaves hovering crisp above the Live column -->
+  <path d="M372 148 C366 96 322 62 272 70 C278 122 322 152 372 148 Z" fill="url(#leafAG)" filter="url(#miniShadowG)"/>
+  <path d="M381 116 C387 72 420 50 456 58 C450 100 420 120 381 116 Z" fill="url(#leafBG)" filter="url(#miniShadowG)"/>
+</svg>

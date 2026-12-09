@@ -1,0 +1,153 @@
+{
+  "agent": {
+    "id": "sample-paseo", "name": "Paseo 上改过的标题", "provider": "quartz-provider/orbit/query-mini",
+    "thinking": "measured", "cwd": "/elsewhere", "labels": {"check": "sample"}
+  },
+  "cases": [
+    {"why": "绑着的会话在跑", "status": "running", "expect": {"status": "busy", "running": 1, "link_status": "busy", "mark": "developing"}},
+    {"why": "列表仍说在跑，待批准列表说在等回话", "status": "running",
+     "permissions": [{"agentId": "sample-paseo", "name": "看一眼", "description": "确认样例"}],
+     "expect": {"status": "wait", "running": 0, "link_status": "wait", "mark": "action-needed"}},
+    {"why": "当前轮停了，会话还可以继续", "status": "idle", "expect": {"status": "idle", "running": 0, "link_status": "idle", "mark": "session-idle"}},
+    {"why": "会话报错但仍在列表，错误事件另判待办", "status": "error", "expect": {"status": "idle", "running": 0, "link_status": "error", "mark": "session-idle"}},
+    {"why": "会话关闭", "status": "closed", "expect": {"status": "none", "running": 0, "link_status": "closed", "mark": "paused", "resume_kind": "orphan"}},
+    {"why": "归档后列表不再返回", "expect": {"status": "none", "running": 0, "link_status": null, "mark": "paused", "resume_kind": "orphan"}}
+  ],
+  "descendants": [
+    {
+      "why": "同工作副本的可见子会话并入绑定主会话",
+      "rows": [{"id": "review", "status": "running", "labels": {"paseo.parent-agent-id": "main"}}],
+      "expect": {"main": "busy"}
+    },
+    {
+      "why": "异目录的隐藏孙会话有后台任务，主会话仍在忙",
+      "rows": [
+        {"id": "review", "labels": {"paseo.parent-agent-id": "main"}},
+        {"id": "deep", "cwd": "/outside", "background": true, "backgroundWork": {"count": 1},
+         "labels": {"paseo.parent-agent-id": "review"}}
+      ],
+      "expect": {"main": "busy"}
+    },
+    {
+      "why": "等批压过运行，多个等批后代取更新较近的那个",
+      "main_status": "running",
+      "rows": [
+        {"id": "newer", "name": "复核样例", "status": "running", "background": true, "updatedAt": "2026-01-01T00:01:00Z",
+         "labels": {"paseo.parent-agent-id": "older"}},
+        {"id": "older", "status": "running", "updatedAt": "2026-01-01T00:00:00Z", "labels": {"paseo.parent-agent-id": "main"}}
+      ],
+      "permissions": [{"agentId": "older", "description": "较早请求"}, {"agentId": "newer", "description": "较新请求"}],
+      "expect": {"main": "wait"}, "reply": ["newer", "复核样例", "较新请求"]
+    },
+    {
+      "why": "主会话自己的等批优先",
+      "rows": [{"id": "review", "status": "running", "labels": {"paseo.parent-agent-id": "main"}}],
+      "permissions": [{"agentId": "review", "description": "子会话请求"}, {"agentId": "main", "description": "主会话请求"}],
+      "expect": {"main": "wait"}, "reply": ["main", "示例项目 校对清单", "主会话请求"]
+    },
+    {
+      "why": "子会话出错、关闭或归档，主会话恢复空闲",
+      "rows": [
+        {"id": "failed", "status": "error", "labels": {"paseo.parent-agent-id": "main"}},
+        {"id": "closed", "status": "closed", "labels": {"paseo.parent-agent-id": "main"}},
+        {"id": "archived", "status": "running", "archivedAt": "2026-01-01T00:00:00Z", "labels": {"paseo.parent-agent-id": "main"}}
+      ],
+      "permissions": [{"agentId": "closed", "description": "过期请求"}, {"agentId": "archived", "description": "过期请求"}],
+      "expect": {"main": "idle"}
+    },
+    {
+      "why": "独立看板会话连同其后代归自己",
+      "rows": [
+        {"id": "board-session", "labels": {"paseo.parent-agent-id": "main", "pg.plugin": "projectgarden", "pg.kind": "step"}},
+        {"id": "review", "status": "running", "labels": {"paseo.parent-agent-id": "board-session"}}
+      ],
+      "expect": {"main": "idle", "board-session": "busy"}
+    },
+    {
+      "why": "找不到或归档了父会话，以及父链成环时保留独立状态",
+      "rows": [
+        {"id": "orphan", "status": "running", "labels": {"paseo.parent-agent-id": "missing"}},
+        {"id": "archived", "archivedAt": "2026-01-01T00:00:00Z", "labels": {"paseo.parent-agent-id": "main"}},
+        {"id": "reopened", "status": "running", "labels": {"paseo.parent-agent-id": "archived"}},
+        {"id": "loop-a", "status": "running", "labels": {"paseo.parent-agent-id": "loop-b"}},
+        {"id": "loop-b", "labels": {"paseo.parent-agent-id": "loop-a"}}
+      ],
+      "expect": {"main": "idle", "orphan": "busy", "reopened": "busy", "loop-a": "busy", "loop-b": "idle"}
+    }
+  ],
+  "step_matches": {
+    "provider": "quartz-provider",
+    "agents": [
+      {"id": "previous", "dir": "other", "name": "测试项目 做一件事", "status": "running"},
+      {"id": "named", "dir": "root", "name": "测试项目 做一件事｜进度", "status": "running"},
+      {"id": "directory", "dir": "child", "name": "目录对上", "status": "running"},
+      {"id": "assistant", "dir": "tree", "name": "手动开的第二个会话", "status": "initializing"},
+      {"id": "current", "dir": "other", "name": "新会话", "status": "running"}
+    ],
+    "expect": [
+      {"id": "current", "source": "paseo", "provider": "quartz-provider", "name": "新会话", "status": "busy", "match": "binding"},
+      {"id": "assistant", "source": "paseo", "provider": "quartz-provider", "name": "手动开的第二个会话", "status": "busy", "match": "worktree"},
+      {"id": "directory", "source": "paseo", "provider": "quartz-provider", "name": "目录对上", "status": "busy", "match": "worktree"},
+      {"id": "named", "source": "paseo", "provider": "quartz-provider", "name": "测试项目 做一件事｜进度", "status": "busy", "match": "name"}
+    ],
+    "done_ids": ["current", "assistant", "directory"]
+  },
+  "native": {
+    "agent": {"sessionId": "native-only", "name": "命令行会话", "status": "busy"},
+    "expect": [{"id": "native-only", "source": "claude", "provider": "claude", "name": "命令行会话", "status": "busy", "match": "worktree"}],
+    "unavailable": []
+  },
+  "paired": [
+    {"status": "idle", "expect": {"status": "busy", "runtime_busy": true}},
+    {"status": "idle", "native_status": "idle", "expect": {"status": "idle"}},
+    {"status": "running", "expect": {"status": "busy"}},
+    {"status": "error", "expect": {"status": "error"}},
+    {"status": "closed", "expect": {"status": "closed"}},
+    {"status": "idle", "permission": true, "expect": {"status": "wait"}}
+  ],
+  "codex_threads": {
+    "now": 1800000000,
+    "cases": [
+      {
+        "why": "主线程和子线程都结束，孙线程仍在运行",
+        "threads": [
+          {"id": "native-review", "parent_thread_id": "native-first", "event": "task_started"},
+          {"id": "native-main", "event": "task_complete"},
+          {"id": "native-first", "parent_thread_id": "native-main", "event": "task_complete"}
+        ],
+        "busy": true
+      },
+      {
+        "why": "正常结束、中止和超出活动上限的子线程都算空闲",
+        "threads": [
+          {"id": "native-main", "event": "task_complete"},
+          {"id": "native-done", "parent_thread_id": "native-main", "event": "task_complete"},
+          {"id": "native-abort", "parent_thread_id": "native-main", "event": "turn_aborted"},
+          {"id": "native-stale", "parent_thread_id": "native-main", "event": "task_started", "age": 900}
+        ],
+        "busy": false
+      },
+      {
+        "why": "缺父记录或成环的子线程不单列",
+        "threads": [
+          {"id": "native-main", "event": "task_complete"},
+          {"id": "native-orphan", "parent_thread_id": "missing", "event": "task_started"},
+          {"id": "native-a", "parent_thread_id": "native-b", "event": "task_started"},
+          {"id": "native-b", "parent_thread_id": "native-a", "event": "task_started"}
+        ],
+        "busy": false
+      }
+    ]
+  },
+  "deploy": {
+    "agent": {"id": "ship-session", "name": "测试项目 上线", "provider": "claude/sample-model"},
+    "cases": [
+      {"paseo_status": "running", "status": "busy", "board_code": "deploying"},
+      {"paseo_status": "running", "status": "wait", "board_code": "reply", "permission": "批准上线命令"},
+      {"paseo_status": "idle", "status": "idle", "board_code": "deploy"},
+      {"paseo_status": "error", "status": "error", "board_code": "deploy"},
+      {"paseo_status": "closed", "status": "closed", "board_code": "deploy"},
+      {"name": "测试项目 配上线方式", "paseo_status": "running", "board_code": "deploy", "linked": false}
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "repos": [{
+    "repo": "proj",
+    "configured": true,
+    "groups": [{
+      "name": "test",
+      "title": "测试健康",
+      "standard": "test",
+      "enabled": true,
+      "pending": true,
+      "missing": [],
+      "budget": {"class": 10},
+      "machine": {"reference": true, "base_commit": null,
+                  "suites": {"unit": {"status": "reference", "ratio": 1, "at": null,
+                                      "reason": "尚无基准测速记录。请运行 pg health ratio"}}},
+      "suites": [{"name": "unit", "runner": "unittest"}],
+      "metrics": [
+        {"id": "total-time", "level": "warn", "reason": null, "stable": true, "suite": "unit", "unit": "CPU 秒", "step": null},
+        {"id": "class-time", "level": "warn", "reason": null, "stable": true, "suite": "unit", "unit": "CPU 秒", "step": null},
+        {"id": "ratio", "level": "warn", "reason": null, "stable": true, "suite": "unit", "step": null},
+        {"id": "file-lines", "level": "warn", "reason": null, "stable": true, "step": null},
+        {"id": "slow-count", "level": "warn", "reason": null, "stable": true, "step": null},
+        {"id": "sleep", "level": "warn", "reason": null, "stable": true, "step": null},
+        {"id": "twice", "level": "warn", "reason": null, "stable": true, "step": null},
+        {"id": "alone", "level": "warn", "reason": null, "stable": true, "step": null},
+        {"id": "flaky", "level": "warn", "reason": null, "stable": false, "step": null}
+      ]
+    }]
+  }]
+}

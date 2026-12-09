@@ -1,0 +1,17 @@
+[
+ {"name": "requirements-and-stages", "ok": true, "why": "小写字母开头，单个连字符连"},
+ {"name": "a", "ok": true, "why": "一个字母也行"},
+ {"name": "v2-login", "ok": true, "why": "段里可以有数字"},
+ {"name": "login-2", "ok": true, "why": "后面的段可以数字开头"},
+ {"name": "2fa", "ok": false, "why": "要字母开头"},
+ {"name": "103", "ok": false, "why": "旧号只能当别名"},
+ {"name": "Login", "ok": false, "why": "不许大写"},
+ {"name": "login\n", "ok": false, "why": "短名不许带换行"},
+ {"name": "login--page", "ok": false, "why": "连字符不连用"},
+ {"name": "login-", "ok": false, "why": "不以连字符结尾"},
+ {"name": "login_page", "ok": false, "why": "不用下划线"},
+ {"name": "登录页", "ok": false, "why": "不用中文，中文名写 title"},
+ {"name": "", "ok": false, "why": "空的不行"},
+ {"name": "abcdefghij-abcdefghij-abcdefghij-abcdefg", "ok": true, "why": "40 个字符正好"},
+ {"name": "abcdefghij-abcdefghij-abcdefghij-abcdefgh", "ok": false, "why": "41 个字符超了"}
+]

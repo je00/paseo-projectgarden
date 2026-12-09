@@ -1,0 +1,22 @@
+[
+  {"limit": null, "bytes": 1048576, "why": "没写上限是 1 MB；MB、KB 按 1024 进"},
+  {"limit": "1 MB", "bytes": 1048576, "why": "数和单位之间可以空一格"},
+  {"limit": "500KB", "bytes": 512000, "why": "可以不空格"},
+  {"limit": "1.5 MB", "bytes": 1572864, "why": "可以带小数，取整到字节"},
+  {"limit": "2mb", "bytes": 2097152, "why": "单位不分大小写"},
+  {"limit": "1048576", "bytes": null, "why": "只写数不认：单位写明白，免得当成 KB 还是字节说不清"},
+  {"limit": "1 TB", "bytes": null, "why": "只认 B、KB、MB、GB；不认的当配置写错了（钩子照默认 1 MB 拦，说一句）"},
+  {"allow": ["*.psd"], "path": "design/cover.psd", "match": true, "why": "不带 / 的模式对文件名，哪层目录都算（同 .gitignore）"},
+  {"allow": ["*.psd"], "path": "design/cover.psd.bak", "match": false, "why": "对整个文件名，不是包含"},
+  {"allow": ["lib/helper"], "path": "packs/x/lib/helper", "match": false, "why": "带 / 的模式从仓库根对整条路径"},
+  {"allow": ["packs/*/lib/helper"], "path": "packs/phone/lib/helper", "match": true, "why": "* 对一段里的任意字"},
+  {"allow": ["packs/*/helper"], "path": "packs/phone/lib/helper", "match": false, "why": "* 不跨 /"},
+  {"allow": ["assets/**"], "path": "assets/img/a/b.png", "match": true, "why": "** 跨几层目录都行"},
+  {"allow": ["/data/dump.bin"], "path": "data/dump.bin", "match": true, "why": "开头的 / 是仓库根，写不写一样"},
+  {"allow": ["data/"], "path": "data/dump.bin", "match": true, "why": "结尾带 / 的是目录：下面的都算"},
+  {"allow": ["Data/*.bin"], "path": "data/x.bin", "match": false, "why": "分大小写（git 也分）"},
+  {"allow": ["data"], "path": "data/dump.bin", "match": true, "why": "写目录名，下面的文件都算（同 .gitignore）"},
+  {"allow": ["[ab]/*.bin"], "path": "b/x.bin", "match": true, "why": "[ab] 是其中一个字"},
+  {"allow": ["[ab]/*.bin"], "path": "c/x.bin", "match": false, "why": "[ab] 不含的字对不上"},
+  {"allow": [], "path": "a.bin", "match": false, "why": "空名单谁都不放"}
+]

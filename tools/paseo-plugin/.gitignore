@@ -1,0 +1,5 @@
+node_modules/
+/bundled/
+/LICENSE
+# Not committed: its hundreds of random checksum strings trip the real-info scan on short words by chance; dependency versions are pinned in package.json.
+package-lock.json

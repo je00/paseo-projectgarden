@@ -1,0 +1,864 @@
+{
+ "main_repo": "app",
+ "dir": "sample",
+ "cases": [
+  {
+   "why": "没有开工事实时按细节判定步骤格，候选单列",
+   "facts": {},
+   "expect": {
+    "steps": {
+     "login-page": [
+      "ready",
+      null
+     ],
+     "login-api": [
+      "needs-details",
+      null
+     ],
+     "login-sync": [
+      "ready",
+      null
+     ],
+     "login-legacy": [
+      "ready",
+      null
+     ],
+     "checkout-cart": [
+      "ready",
+      null
+     ],
+     "reports-export": [
+      "ready",
+      null
+     ],
+     "search-index": [
+      "ready",
+      null
+     ],
+     "typo-fix": [
+      "ready",
+      null
+     ],
+     "dark-mode": [
+      "candidate",
+      null
+     ],
+     "onboarding-copy": [
+      "live",
+      null
+     ]
+    },
+    "reqs": {
+     "shop-login": "clarified",
+     "checkout": "to-clarify",
+     "reports": "clarified",
+     "search": "clarified",
+     "onboarding": "live"
+    }
+   }
+  },
+  {
+   "why": "领了、会话在跑：进行中、开发中；需求跟着到开发中",
+   "facts": {
+    "login-page": {
+     "claimed": true,
+     "session": "busy",
+     "branches": {
+      "app:login-page": {
+       "state": "open",
+       "head": "c1"
+      }
+     }
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-page": [
+      "in-progress",
+      "developing"
+     ]
+    },
+    "reqs": {
+     "shop-login": "in-development"
+    }
+   }
+  },
+  {
+   "why": "只领了、分支还没推也算进行中",
+   "facts": {
+    "login-page": {
+     "claimed": true,
+     "session": "busy"
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-page": [
+      "in-progress",
+      "developing"
+     ]
+    }
+   }
+  },
+  {
+   "why": "没领、分支推了没人在做：已暂停",
+   "facts": {
+    "login-page": {
+     "branches": {
+      "app:login-page": {
+       "state": "open",
+       "head": "c1"
+      }
+     }
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-page": [
+      "in-progress",
+      "paused"
+     ]
+    }
+   }
+  },
+  {
+   "why": "仍占位、会话空闲：会话空闲",
+   "facts": {
+    "login-page": {
+     "claimed": true,
+     "session": "idle",
+     "branches": {
+      "app:login-page": {
+       "state": "open",
+       "head": "c1"
+      }
+     }
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-page": [
+      "in-progress",
+      "session-idle"
+     ]
+    }
+   }
+  },
+  {
+   "why": "仍占位、停下超过阈值：停了没合并",
+   "facts": {
+    "login-page": {
+     "claimed": true,
+     "session": "idle",
+     "stopped": {"at": 1800000000, "seconds": 601, "session": "登录会话", "session_id": "worker"},
+     "branches": {"app:login-page": {"state": "open", "head": "c1"}}
+    }
+   },
+   "expect": {"steps": {"login-page": ["in-progress", "stopped-unmerged"]}}
+  },
+  {
+   "why": "仍占位、原会话刚关闭：仍可接手",
+   "facts": {
+    "login-page": {
+     "claimed": true,
+     "branches": {
+      "app:login-page": {
+       "state": "open",
+       "head": "c1"
+      }
+     }
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-page": [
+      "in-progress",
+      "paused"
+     ]
+    }
+   }
+  },
+  {
+   "why": "会话停在等答复、不到 24 小时：待处理",
+   "facts": {
+    "login-page": {
+     "claimed": true,
+     "session": "waiting",
+     "branches": {
+      "app:login-page": {
+       "state": "open",
+       "head": "c1"
+      }
+     },
+     "waiting_hours": 3
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-page": [
+      "in-progress",
+      "action-needed"
+     ]
+    }
+   }
+  },
+  {
+   "why": "会话停在等答复过了 24 小时：会话空闲",
+   "facts": {
+    "login-page": {
+     "claimed": true,
+     "session": "waiting",
+     "branches": {
+      "app:login-page": {
+       "state": "open",
+       "head": "c1"
+      }
+     },
+     "waiting_hours": 30
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-page": [
+      "in-progress",
+      "session-idle"
+     ]
+    }
+   }
+  },
+  {
+   "why": "待处理的收件箱事项挡这一步：待处理；没开工的步不画记号",
+   "facts": {
+    "login-api": {
+     "claimed": true,
+     "session": "busy",
+     "branches": {
+      "app:login-api": {
+       "state": "open",
+       "head": "c1"
+      }
+     }
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-api": [
+      "in-progress",
+      "action-needed"
+     ],
+     "login-page": [
+      "ready",
+      null
+     ]
+    }
+   }
+  },
+  {
+   "why": "收件箱事项移到待消化，不再把步标为待处理",
+   "facts": {
+    "login-api": {
+     "claimed": true,
+     "session": "busy",
+     "branches": {
+      "app:login-api": {
+       "state": "open",
+       "head": "c1"
+      }
+     }
+    }
+   },
+   "files": {
+    "inbox/enable-sms.md": null,
+    "inbox/resolved/enable-sms.md": ["---", "name: enable-sms", "kind: todo", "blocks: [login-api]", "created: 2026-11-28", "resolved_at: 2026-12-01T06:03:22Z", "prompt_sha: fe57b549433b", "---", "", "## 事项", "", "给测试账号开短信权限"]
+   },
+   "expect": {
+    "steps": {
+     "login-api": [
+      "in-progress",
+      "developing"
+     ]
+    }
+   }
+  },
+  {
+   "why": "待处理事项挡的是它的需求也算；需求没敲定照样是待澄清",
+   "facts": {
+    "checkout-cart": {
+     "claimed": true,
+     "session": "busy",
+     "branches": {
+      "app:checkout-cart": {
+       "state": "open",
+       "head": "c1"
+      }
+     }
+    }
+   },
+   "expect": {
+    "steps": {
+     "checkout-cart": [
+      "in-progress",
+      "action-needed"
+     ]
+    },
+    "reqs": {
+     "checkout": "to-clarify"
+    }
+   }
+  },
+  {
+   "why": "合并失败：失败时的分支头就是现在的分支头；压过已暂停",
+   "facts": {
+    "login-page": {
+     "claimed": true,
+     "branches": {
+      "app:login-page": {
+       "state": "open",
+       "head": "c1",
+       "land_failed": "c1"
+      }
+     }
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-page": [
+      "in-progress",
+      "merge-failed"
+     ]
+    }
+   }
+  },
+  {
+   "why": "合并失败以后分支头动了：会话在修，不算失败",
+   "facts": {
+    "login-page": {
+     "claimed": true,
+     "session": "busy",
+     "branches": {
+      "app:login-page": {
+       "state": "open",
+       "head": "c2",
+       "land_failed": "c1"
+      }
+     }
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-page": [
+      "in-progress",
+      "developing"
+     ]
+    }
+   }
+  },
+  {
+   "why": "待处理压过合并失败",
+   "facts": {
+    "login-page": {
+     "claimed": true,
+     "session": "waiting",
+     "branches": {
+      "app:login-page": {
+       "state": "open",
+       "head": "c1",
+       "land_failed": "c1"
+      }
+     },
+     "waiting_hours": 1
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-page": [
+      "in-progress",
+      "action-needed"
+     ]
+    }
+   }
+  },
+  {
+   "why": "合并锁锁着、写的是这一步：合并中",
+   "facts": {
+    "login-page": {
+     "claimed": true,
+     "session": "busy",
+     "branches": {
+      "app:login-page": {
+       "state": "open",
+       "head": "c1",
+       "merging": true
+      }
+     }
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-page": [
+      "in-progress",
+      "merging"
+     ]
+    }
+   }
+  },
+  {
+   "why": "已暂停压过合并中",
+   "facts": {
+    "login-page": {
+     "claimed": true,
+     "branches": {
+      "app:login-page": {
+       "state": "open",
+       "head": "c1",
+       "merging": true
+      }
+     }
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-page": [
+      "in-progress",
+      "paused"
+     ]
+    }
+   }
+  },
+  {
+   "why": "检查过了、碰了安全路径、没有审查记录：待审查",
+   "facts": {
+    "login-page": {
+     "claimed": true,
+     "session": "busy",
+     "branches": {
+      "app:login-page": {
+       "state": "open",
+       "head": "c1",
+       "checked": true,
+       "touches_review": true
+      }
+     }
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-page": [
+      "in-progress",
+      "in-review"
+     ]
+    }
+   }
+  },
+  {
+   "why": "合并中压过待审查",
+   "facts": {
+    "login-page": {
+     "claimed": true,
+     "session": "busy",
+     "branches": {
+      "app:login-page": {
+       "state": "open",
+       "head": "c1",
+       "checked": true,
+       "touches_review": true,
+       "merging": true
+      }
+     }
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-page": [
+      "in-progress",
+      "merging"
+     ]
+    }
+   }
+  },
+  {
+   "why": "有审查记录了、没碰安全路径、还没检查过：都是开发中",
+   "facts": {
+    "login-page": {
+     "claimed": true,
+     "session": "busy",
+     "branches": {
+      "app:login-page": {
+       "state": "open",
+       "head": "c1",
+       "checked": true,
+       "touches_review": true,
+       "reviewed": true
+      }
+     }
+    },
+    "login-sync": {
+     "claimed": true,
+     "session": "busy",
+     "branches": {
+      "app:login-sync": {
+       "state": "open",
+       "head": "c1",
+       "checked": true
+      }
+     }
+    },
+    "typo-fix": {
+     "claimed": true,
+     "session": "busy",
+     "branches": {
+      "app:typo-fix": {
+       "state": "open",
+       "head": "c1",
+       "touches_review": true
+      }
+     }
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-page": [
+      "in-progress",
+      "developing"
+     ],
+     "login-sync": [
+      "in-progress",
+      "developing"
+     ],
+     "typo-fix": [
+      "in-progress",
+      "developing"
+     ]
+    }
+   }
+  },
+  {
+   "why": "两个仓库合了一个：还是进行中",
+   "facts": {
+    "login-sync": {
+     "claimed": true,
+     "session": "busy",
+     "branches": {
+      "app:login-sync": {
+       "state": "merged"
+      },
+      "ops:login-sync": {
+       "state": "open",
+       "head": "c1"
+      }
+     }
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-sync": [
+      "in-progress",
+      "developing"
+     ]
+    }
+   }
+  },
+  {
+   "why": "两个仓库合了一个、另一个还没开：进行中，没人在做",
+   "facts": {
+    "login-sync": {
+     "branches": {
+      "app:login-sync": {
+       "state": "merged"
+      }
+     }
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-sync": [
+      "in-progress",
+      "paused"
+     ]
+    }
+   }
+  },
+  {
+   "why": "两个仓库都合了：已合并，不画记号",
+   "facts": {
+    "login-sync": {
+     "branches": {
+      "app:login-sync": {
+       "state": "merged"
+      },
+      "ops:login-sync": {
+       "state": "live"
+      }
+     }
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-sync": [
+      "merged",
+      null
+     ]
+    }
+   }
+  },
+  {
+   "why": "两个仓库都上线了：已上线",
+   "facts": {
+    "login-sync": {
+     "branches": {
+      "app:login-sync": {
+       "state": "live"
+      },
+      "ops:login-sync": {
+       "state": "live"
+      }
+     }
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-sync": [
+      "live",
+      null
+     ]
+    }
+   }
+  },
+  {
+   "why": "迁移来的分支：认 branches 里登记的，不认那个仓库里跟短名同名的",
+   "facts": {
+    "login-legacy": {
+     "branches": {
+      "app:login-legacy": {
+       "state": "live"
+      },
+      "ops:login-legacy": {
+       "state": "live"
+      },
+      "ops:old-login-fix": {
+       "state": "merged"
+      }
+     }
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-legacy": [
+      "merged",
+      null
+     ]
+    }
+   }
+  },
+  {
+   "why": "名下的步全上线：需求已上线",
+   "facts": {
+    "login-page": {
+     "branches": {
+      "app:login-page": {
+       "state": "live"
+      }
+     }
+    },
+    "login-api": {
+     "branches": {
+      "app:login-api": {
+       "state": "live"
+      }
+     }
+    },
+    "login-sync": {
+     "branches": {
+      "app:login-sync": {
+       "state": "live"
+      },
+      "ops:login-sync": {
+       "state": "live"
+      }
+     }
+    },
+    "login-legacy": {
+     "branches": {
+      "app:login-legacy": {
+       "state": "live"
+      },
+      "ops:old-login-fix": {
+       "state": "live"
+      }
+     }
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-page": [
+      "live",
+      null
+     ]
+    },
+    "reqs": {
+     "shop-login": "live"
+    }
+   }
+  },
+  {
+   "why": "名下的步有一步只合了：需求还在开发中",
+   "facts": {
+    "login-page": {
+     "branches": {
+      "app:login-page": {
+       "state": "live"
+      }
+     }
+    },
+    "login-api": {
+     "branches": {
+      "app:login-api": {
+       "state": "merged"
+      }
+     }
+    },
+    "login-sync": {
+     "branches": {
+      "app:login-sync": {
+       "state": "live"
+      },
+      "ops:login-sync": {
+       "state": "live"
+      }
+     }
+    },
+    "login-legacy": {
+     "branches": {
+      "app:login-legacy": {
+       "state": "live"
+      },
+      "ops:old-login-fix": {
+       "state": "live"
+      }
+     }
+    }
+   },
+   "expect": {
+    "steps": {
+     "login-api": [
+      "merged",
+      null
+     ]
+    },
+    "reqs": {
+     "shop-login": "in-development"
+    }
+   }
+  },
+  {
+   "why": "未列入 Open 的需求，名下步骤仍按细节判定",
+   "facts": {},
+   "files": {
+    "PLAN.md": [
+     "## Open",
+     "1. `checkout`",
+     "2. `reports`"
+    ]
+   },
+   "expect": {
+    "steps": {
+     "login-page": [
+      "ready",
+      null
+     ],
+     "login-api": [
+      "needs-details",
+      null
+     ]
+    }
+   }
+  },
+  {
+   "why": "未确认且未列入 Open 的需求，名下步骤仍按细节判定",
+   "facts": {},
+   "files": {
+    "PLAN.md": ["## Open", "1. `shop-login`"],
+    "steps/checkout-review.md": ["---", "name: checkout-review", "title: 复核结账", "req: checkout", "---", "", "复核结账。"]
+   },
+   "expect": {
+    "steps": {
+     "checkout-cart": [
+      "ready",
+      null
+     ],
+     "checkout-review": [
+      "needs-details",
+      null
+     ]
+    }
+   }
+  },
+  {
+   "why": "调换需求顺序不改变名下步骤的格子",
+   "facts": {},
+   "files": {
+    "PLAN.md": [
+     "## Open",
+     "1. `shop-login`",
+     "2. `search`",
+     "3. `reports`"
+    ]
+   },
+   "expect": {
+    "steps": {
+     "search-index": [
+      "ready",
+      null
+     ],
+     "reports-export": [
+      "ready",
+      null
+     ]
+    }
+   }
+  },
+  {
+   "why": "已上线的步不看事实；还在开发中的候选也画记号",
+   "facts": {
+    "onboarding-copy": {
+     "claimed": true
+    },
+    "dark-mode": {
+     "claimed": true,
+     "session": "busy",
+     "branches": {
+      "app:dark-mode": {
+       "state": "open",
+       "head": "c1"
+      }
+     }
+    }
+   },
+   "expect": {
+    "steps": {
+     "onboarding-copy": [
+      "live",
+      null
+     ],
+     "dark-mode": [
+      "in-progress",
+      "developing"
+     ]
+    }
+   }
+  },
+  {
+   "why": "敲定了、名下还没有步：已敲定",
+   "facts": {},
+   "files": {
+    "steps/search-index.md": null
+   },
+   "expect": {
+    "steps": {},
+    "reqs": {
+     "search": "clarified"
+    }
+   }
+  }
+ ]
+}

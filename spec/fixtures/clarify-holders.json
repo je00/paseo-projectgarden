@@ -1,0 +1,21 @@
+[
+  {"why": "旧归类会话空闲，建需求也占用", "group": {"created_only": true}, "holder": "group"},
+  {"why": "同会话澄清，建需求就占用", "group": {"mode": "shared", "created_only": true}, "holder": "group"},
+  {"why": "分会话时只建了需求，归类会话还在跑", "group": {"mode": "per-requirement", "created_only": true, "status": "running"}, "holder": null},
+  {"why": "分会话时只建了需求，归类会话已空闲", "group": {"mode": "per-requirement", "created_only": true}, "holder": null},
+  {"why": "分会话的归类会话已写过需求正文或步骤", "group": {"mode": "per-requirement"}, "holder": "group", "hide_waiting": true},
+  {"why": "其他需求的澄清会话不占这条", "group": {"mode": "per-requirement", "created_only": true}, "dedicated": {"req": "elsewhere"}, "holder": null},
+  {"why": "空闲的专门澄清会话优先于在跑的归类会话", "group": {"mode": "shared", "status": "running"}, "dedicated": {}, "holder": "dedicated"},
+  {"why": "分会话时专门的澄清会话接手", "group": {"mode": "per-requirement", "created_only": true}, "dedicated": {}, "holder": "dedicated", "hide_waiting": true},
+  {"why": "分会话时专门的会话优先于已有的写入关联", "group": {"mode": "per-requirement", "created_only": true}, "dedicated": {}, "manual": true, "holder": "dedicated", "hide_waiting": true},
+  {"why": "专门的会话关闭后回到曾澄清过的归类会话", "group": {"mode": "per-requirement"}, "dedicated": {"status": "closed"}, "holder": "group", "hide_waiting": true},
+  {"why": "归类会话归档后释放占用", "group": {"mode": "per-requirement", "archived": true}, "holder": null},
+  {"why": "无关联的立项会话照想法来源认", "promotion": true, "holder": "promotion"},
+  {"why": "无标签的会话照计划仓的关联认", "manual": true, "holder": "manual"},
+  {"why": "讨论会话改过需求页不占澄清", "other": {"kind": "discuss"}, "holder": null},
+  {"why": "消化会话改过需求页不占澄清", "other": {"kind": "digest"}, "holder": null},
+  {"why": "复盘会话改过需求页不占澄清", "other": {"kind": "review"}, "holder": null},
+  {"why": "讨论会话改过需求页时无标签的写入会话照占", "other": {"kind": "discuss"}, "manual": true, "holder": "manual"},
+  {"why": "讨论会话建了这条需求就占澄清", "other": {"kind": "discuss", "created": true}, "holder": "other"},
+  {"why": "规划会话改过需求页就占澄清", "other": {"kind": "plan"}, "holder": "other"}
+]

@@ -1,0 +1,296 @@
+{
+  "project": "测试项目",
+  "default": {
+    "note": "留下原来的键",
+    "rows": {
+      "*/medium": {"provider": "codex", "model": "m-a", "effort": "medium"},
+      "backend/hard": {"provider": "claude", "model": "old-id", "effort": "high"},
+      "frontend/*": {"provider": "antigravity", "model": "agy-high"},
+      "dispatch": {"provider": "claude", "model": "sample-opus-1", "effort": "high"},
+      "review/medium": {"provider": "codex", "model": "m-a", "effort": "medium"},
+      "fallback": {"provider": "antigravity", "model": "agy-high"}
+    }
+  },
+  "list": {"providers": {
+    "claude": {"ts": 1, "models": [{"id": "sample-opus-1", "full": "sample-opus-1", "name": "Opus", "efforts": ["low", "high"]}]},
+    "codex": {"ts": 1, "models": [{"id": "m-a", "full": "m-a", "name": "m-a", "efforts": ["medium"]}]},
+    "antigravity": {"ts": 1, "models": [{"id": "agy-high", "full": "agy-high", "name": "agy-high", "efforts": []}]}
+  }},
+  "cases": [
+    {
+      "why": "默认表读出通配行，名单里没了的格仍显示原设置，开工用兜底",
+      "args": ["show"],
+      "expect": {
+        "project": null,
+        "cells": {
+          "backend/hard": {"here": {"provider": "claude", "model": "old-id", "effort": "high"}, "gone": true, "used": {"provider": "antigravity", "model": "agy-high"}, "from": null},
+          "frontend/medium": {"here": null, "gone": false, "used": {"provider": "codex", "model": "m-a", "effort": "medium"}, "from": "wild"},
+          "promote": {"here": null, "gone": false, "used": {"provider": "claude", "model": "sample-opus-1", "effort": "high"}, "from": "dispatch"},
+          "detail": {"here": null, "gone": false, "used": {"provider": "claude", "model": "sample-opus-1", "effort": "high"}, "from": "dispatch"},
+          "retro": {"here": null, "gone": false, "used": {"provider": "claude", "model": "sample-opus-1", "effort": "high"}, "from": "dispatch"},
+          "deploy": {"here": null, "gone": false, "used": {"provider": "antigravity", "model": "agy-high"}, "from": "fallback"}
+        }
+      }
+    },
+    {
+      "why": "后一格的档不受支持，前一格虽合格也不写",
+      "args": ["set"],
+      "changes": {
+        "backend/hard": {"provider": "claude", "model": "sample-opus-1", "effort": "high"},
+        "review/hard": {"provider": "claude", "model": "sample-opus-1", "effort": "max"}
+      },
+      "code": 2,
+      "stderr": ["review/hard", "只能选这个模型支持的"]
+    },
+    {
+      "why": "不能写旧模型别名",
+      "args": ["set"],
+      "changes": {
+        "backend/hard": {"provider": "claude", "model": "opus", "effort": "high"}
+      },
+      "code": 2,
+      "stderr": ["backend/hard", "名单里没有这个模型"]
+    },
+    {
+      "why": "模型名自带档的不能另给档",
+      "args": ["set"],
+      "changes": {
+        "review/hard": {"provider": "antigravity", "model": "agy-high", "effort": "high"}
+      },
+      "code": 2,
+      "stderr": ["review/hard", "不另选档"]
+    },
+    {
+      "why": "只读通配行，不能用命令修改",
+      "args": ["set"],
+      "changes": {
+        "*/medium": {"provider": "claude", "model": "sample-opus-1", "effort": "low"}
+      },
+      "code": 2,
+      "stderr": ["*/medium", "没有这一格"]
+    },
+    {
+      "why": "本机默认表不能清空一格",
+      "args": ["set"],
+      "changes": {
+        "fallback": null
+      },
+      "code": 2,
+      "stderr": ["fallback", "不能清空"]
+    },
+    {
+      "why": "未知项目不建覆盖表",
+      "args": ["set", "--project", "未登记项目"],
+      "changes": {
+        "fallback": null
+      },
+      "code": 2,
+      "stderr": ["未登记项目", "没有这个项目"]
+    },
+    {
+      "why": "一批改两格，只存完整模型名并为两格分别留记录",
+      "args": ["set"],
+      "changes": {
+        "backend/hard": {"provider": "claude", "model": "sample-opus-1", "effort": "high"},
+        "review/hard": {"provider": "antigravity", "model": "agy-high"}
+      },
+      "log": [
+        {"row": "backend/hard", "from": {"provider": "claude", "model": "old-id", "effort": "high"}, "to": {"provider": "claude", "model": "sample-opus-1", "effort": "high"}},
+        {"row": "review/hard", "from": null, "to": {"provider": "antigravity", "model": "agy-high"}}
+      ]
+    },
+    {
+      "why": "重复设置同一值不写表也不记一笔",
+      "args": ["set"],
+      "changes": {
+        "backend/hard": {"provider": "claude", "model": "sample-opus-1", "effort": "high"}
+      }
+    },
+    {
+      "why": "本机默认表可单独设置四个会话格",
+      "args": ["set"],
+      "changes": {
+        "promote": {"provider": "codex", "model": "m-a", "effort": "medium"},
+        "detail": {"provider": "claude", "model": "sample-opus-1", "effort": "low"},
+        "retro": {"provider": "codex", "model": "m-a", "effort": "medium"},
+        "deploy": {"provider": "claude", "model": "sample-opus-1", "effort": "low"}
+      },
+      "log": [
+        {"row": "promote", "from": null, "to": {"provider": "codex", "model": "m-a", "effort": "medium"}},
+        {"row": "detail", "from": null, "to": {"provider": "claude", "model": "sample-opus-1", "effort": "low"}},
+        {"row": "retro", "from": null, "to": {"provider": "codex", "model": "m-a", "effort": "medium"}},
+        {"row": "deploy", "from": null, "to": {"provider": "claude", "model": "sample-opus-1", "effort": "low"}}
+      ]
+    },
+    {
+      "why": "可单改项目的一格",
+      "args": ["set", "--project", "测试项目"],
+      "changes": {
+        "backend/hard": {"provider": "codex", "model": "m-a", "effort": "medium"}
+      },
+      "log": [
+        {"project": "测试项目", "row": "backend/hard", "from": null, "to": {"provider": "codex", "model": "m-a", "effort": "medium"}}
+      ]
+    },
+    {
+      "why": "项目表同时给自己的设置和继承来的默认值",
+      "args": ["show", "--project", "测试项目"],
+      "expect": {
+        "project": "测试项目",
+        "cells": {
+          "backend/hard": {"here": {"provider": "codex", "model": "m-a", "effort": "medium"}, "gone": false, "used": {"provider": "codex", "model": "m-a", "effort": "medium"}, "from": null},
+          "review/hard": {"here": null, "gone": false, "used": {"provider": "antigravity", "model": "agy-high"}, "from": "default"},
+          "dispatch": {"here": null, "gone": false, "used": {"provider": "claude", "model": "sample-opus-1", "effort": "high"}, "from": "default"},
+          "promote": {"here": null, "gone": false, "used": {"provider": "codex", "model": "m-a", "effort": "medium"}, "from": "default"},
+          "deploy": {"here": null, "gone": false, "used": {"provider": "claude", "model": "sample-opus-1", "effort": "low"}, "from": "default"}
+        }
+      }
+    },
+    {
+      "why": "子格可清空，保护规划格且拒绝整个混合批次",
+      "args": ["set"],
+      "changes": {"promote": null, "dispatch": null},
+      "lang": "en",
+      "code": 2,
+      "stderr": ["dispatch", "Replace a default table entry with a new value"]
+    },
+    {
+      "why": "清除本机默认表的子格，每格单独留一条记录",
+      "args": ["set"],
+      "changes": {"promote": null, "detail": null, "deploy": null},
+      "log": [
+        {"row": "promote", "from": {"provider": "codex", "model": "m-a", "effort": "medium"}, "to": null},
+        {"row": "detail", "from": {"provider": "claude", "model": "sample-opus-1", "effort": "low"}, "to": null},
+        {"row": "deploy", "from": {"provider": "claude", "model": "sample-opus-1", "effort": "low"}, "to": null}
+      ]
+    },
+    {
+      "why": "重复清除已跟随上级的默认格不写表也不记一笔",
+      "args": ["set"],
+      "changes": {"promote": null, "deploy": null}
+    },
+    {
+      "why": "清除后项目按规划或兜底格取值",
+      "args": ["show", "--project", "测试项目"],
+      "expect": {
+        "project": "测试项目",
+        "cells": {
+          "promote": {"here": null, "gone": false, "used": {"provider": "claude", "model": "sample-opus-1", "effort": "high"}, "from": "dispatch"},
+          "detail": {"here": null, "gone": false, "used": {"provider": "claude", "model": "sample-opus-1", "effort": "high"}, "from": "dispatch"},
+          "deploy": {"here": null, "gone": false, "used": {"provider": "antigravity", "model": "agy-high"}, "from": "fallback"}
+        }
+      }
+    },
+    {
+      "why": "完整快照标记不可用与缺失的提供方，加载中的兜底提供方保持原状",
+      "args": ["list-set", "--snapshot"],
+      "input": {"claude": {"available": false, "label": "Sample Claude"}, "antigravity": null}
+    },
+    {
+      "why": "普通格、派会话格、审查格和不可用的通配格直接回退，不改表",
+      "args": ["show"],
+      "expect": {
+        "project": null,
+        "unavailable": ["claude", "codex"],
+        "labels": {"claude": "Sample Claude"},
+        "cells": {
+          "backend/hard": {"here": {"provider": "claude", "model": "sample-opus-1", "effort": "high"}, "gone": true, "used": {"provider": "antigravity", "model": "agy-high"}, "from": "fallback"},
+          "dispatch": {"here": {"provider": "claude", "model": "sample-opus-1", "effort": "high"}, "gone": true, "used": {"provider": "antigravity", "model": "agy-high"}, "from": "fallback"},
+          "review/medium": {"here": {"provider": "codex", "model": "m-a", "effort": "medium"}, "gone": true, "used": {"provider": "antigravity", "model": "agy-high"}, "from": "fallback"},
+          "frontend/medium": {"here": null, "gone": false, "used": {"provider": "antigravity", "model": "agy-high"}, "from": "fallback"},
+          "detail": {"here": null, "gone": false, "used": {"provider": "antigravity", "model": "agy-high"}, "from": "fallback"},
+          "retro": {"here": {"provider": "codex", "model": "m-a", "effort": "medium"}, "gone": true, "used": {"provider": "antigravity", "model": "agy-high"}, "from": "fallback"}
+        }
+      }
+    },
+    {
+      "why": "不可用的项目覆盖格保留原设置，继承格仍只返回回退结果",
+      "args": ["show", "--project", "测试项目"],
+      "expect": {
+        "project": "测试项目",
+        "unavailable": ["claude", "codex"],
+        "labels": {"claude": "Sample Claude"},
+        "cells": {
+          "backend/hard": {"here": {"provider": "codex", "model": "m-a", "effort": "medium"}, "gone": true, "used": {"provider": "antigravity", "model": "agy-high"}, "from": "fallback"},
+          "dispatch": {"here": null, "gone": false, "used": {"provider": "antigravity", "model": "agy-high"}, "from": "fallback"},
+          "retro": {"here": null, "gone": false, "used": {"provider": "antigravity", "model": "agy-high"}, "from": "fallback"}
+        }
+      }
+    },
+    {
+      "why": "不能在本机默认表新写不可用提供方",
+      "args": ["set"],
+      "changes": {"backend/hard": {"provider": "codex", "model": "m-a", "effort": "medium"}},
+      "code": 2,
+      "stderr": ["backend/hard", "这家在 Paseo 里不可用"]
+    },
+    {
+      "why": "项目覆盖不能原样重存不可用格，前一格虽合格也不写",
+      "args": ["set", "--project", "测试项目"],
+      "changes": {
+        "dispatch": {"provider": "antigravity", "model": "agy-high"},
+        "backend/hard": {"provider": "codex", "model": "m-a", "effort": "medium"}
+      },
+      "code": 2,
+      "stderr": ["backend/hard", "这家在 Paseo 里不可用"]
+    },
+    {
+      "why": "不可用的项目格仍能填 null 撤回覆盖",
+      "args": ["set", "--project", "测试项目"],
+      "changes": {
+        "backend/hard": null
+      },
+      "log": [
+        {"project": "测试项目", "row": "backend/hard", "from": {"provider": "codex", "model": "m-a", "effort": "medium"}, "to": null}
+      ]
+    },
+    {
+      "why": "本机默认表还可清除不可用的子格",
+      "args": ["set"],
+      "changes": {"retro": null},
+      "log": [
+        {"row": "retro", "from": {"provider": "codex", "model": "m-a", "effort": "medium"}, "to": null}
+      ]
+    },
+    {
+      "why": "标记最后一家不可用",
+      "args": ["list-set"],
+      "input": {"antigravity": {"available": false}}
+    },
+    {
+      "why": "兜底也不可用时没有生效值",
+      "args": ["show"],
+      "expect": {
+        "project": null,
+        "unavailable": ["claude", "codex", "antigravity"],
+        "labels": {"claude": "Sample Claude"},
+        "cells": {
+          "backend/hard": {"here": {"provider": "claude", "model": "sample-opus-1", "effort": "high"}, "gone": true, "used": null, "from": "fallback"},
+          "fallback": {"here": {"provider": "antigravity", "model": "agy-high"}, "gone": true, "used": null, "from": null}
+        }
+      }
+    },
+    {
+      "why": "重新同步可用名单，原有格自动生效",
+      "args": ["list-set"],
+      "input": {"claude": [
+        {"id": "sample-opus-1", "model": "Opus", "thinkingOptionIds": ["low", "high"]}
+      ]}
+    },
+    {
+      "why": "项目撤回后随默认格一同恢复",
+      "args": ["show", "--project", "测试项目"],
+      "expect": {
+        "project": "测试项目",
+        "unavailable": ["codex", "antigravity"],
+        "labels": {"claude": "Sample Claude"},
+        "updated_models": {"claude": [
+          {"id": "sample-opus-1", "full": "sample-opus-1", "name": "Opus", "efforts": ["low", "high"], "default": null}
+        ]},
+        "cells": {
+          "backend/hard": {"here": null, "gone": false, "used": {"provider": "claude", "model": "sample-opus-1", "effort": "high"}, "from": "default"}
+        }
+      }
+    }
+  ]
+}

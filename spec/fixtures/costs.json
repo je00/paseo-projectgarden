@@ -1,0 +1,163 @@
+{
+ "prices": {
+  "table": {
+   "model-a": {"input": 2, "output": 10, "cache_read": 0.2, "cache_write_5m": 2.5, "cache_write_1h": 4},
+   "model-b": {"input": 1, "output": 5, "cache_read": 0.1, "cache_write_5m": 1.25, "cache_write_1h": 2,
+               "long": {"above": 100000, "input": 5, "output": 25, "cache_read": 0.5, "cache_write_5m": 6.25, "cache_write_1h": 10}}
+  },
+  "cases": [
+   {"why": "四样各按各的单价（每百万 token 的美元）：输入、输出、缓存读、缓存写分 5 分钟和 1 小时",
+    "model": "model-a",
+    "usage": {"input_tokens": 1000, "output_tokens": 2000, "cache_read_input_tokens": 1000000, "cache_creation_input_tokens": 100000,
+              "cache_creation": {"ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 100000}},
+    "expect": {"usd": 0.622}},
+   {"why": "缓存写没分 5 分钟、1 小时的（老记录），按 5 分钟的单价（接口默认的时长）",
+    "model": "model-a",
+    "usage": {"input_tokens": 0, "output_tokens": 0, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 100000},
+    "expect": {"usd": 0.25}},
+   {"why": "分了一部分的，剩下的按 5 分钟",
+    "model": "model-a",
+    "usage": {"input_tokens": 0, "output_tokens": 0, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 300000,
+              "cache_creation": {"ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 100000}},
+    "expect": {"usd": 0.9}},
+   {"why": "模型名后面带日期、带 [1m] 这类的照同一个价",
+    "model": "model-a-20260101[1m]",
+    "usage": {"input_tokens": 1000000, "output_tokens": 0},
+    "expect": {"usd": 2}},
+   {"why": "名字只是开头一样的是另一个模型：没价，单列 token 数（四样加起来），不估价",
+    "model": "model-a-5",
+    "usage": {"input_tokens": 10, "output_tokens": 20, "cache_read_input_tokens": 30, "cache_creation_input_tokens": 40},
+    "expect": {"unpriced": 100}},
+   {"why": "价目表里没有的模型：没价",
+    "model": "other-model",
+    "usage": {"input_tokens": 10, "output_tokens": 5},
+    "expect": {"unpriced": 15}},
+   {"why": "按提示长度分档的：一次调用的提示（输入加缓存读加缓存写）超过 long.above 的，整次按 long 的价",
+    "model": "model-b",
+    "usage": {"input_tokens": 10, "output_tokens": 1000, "cache_read_input_tokens": 150000, "cache_creation_input_tokens": 0},
+    "expect": {"usd": 0.10005}},
+   {"why": "没超过的按平常的价",
+    "model": "model-b",
+    "usage": {"input_tokens": 10, "output_tokens": 1000, "cache_read_input_tokens": 90000, "cache_creation_input_tokens": 0},
+    "expect": {"usd": 0.01401}},
+   {"why": "配置 prices 盖写：写了的模型整条换掉，没写的照工具包的",
+    "override": {"model-a": {"input": 1, "output": 1, "cache_read": 1, "cache_write_5m": 1, "cache_write_1h": 1}},
+    "model": "model-a",
+    "usage": {"input_tokens": 500000, "output_tokens": 500000},
+    "expect": {"usd": 1}},
+   {"why": "配置 prices 也能加价目表里没有的模型",
+    "override": {"model-c": {"input": 3, "output": 3, "cache_read": 3, "cache_write_5m": 3, "cache_write_1h": 3}},
+    "model": "model-c",
+    "usage": {"input_tokens": 1000000},
+    "expect": {"usd": 3}},
+   {"why": "代理自己造的（模型写 <synthetic>，没真调接口）不算",
+    "model": "<synthetic>",
+    "usage": {"input_tokens": 100, "output_tokens": 100},
+    "expect": {"skip": true}}
+  ]
+ },
+ "sessions": {
+  "dirs": {"project": ["/srv/shop", "/srv/shop/app"], "worktrees": ["/home/u/.cache/projectgarden/shop"]},
+  "cases": [
+   {"why": "开在 pg take、pg start 开的工作副本里的：做一步的",
+    "cwd": "/home/u/.cache/projectgarden/shop/app-login-style", "commands": [], "expect": "step"},
+   {"why": "开在项目里代理自己开的工作副本（.claude/worktrees/ 下）里的：做一步的",
+    "cwd": "/srv/shop/.claude/worktrees/brave-otter", "commands": [], "expect": "step"},
+   {"why": "开在项目根、跑过 pg take 的：做一步的（会话开在项目根、到工作副本里干活）",
+    "cwd": "/srv/shop", "commands": ["cd /srv/shop && pg next", "pg take 12"], "expect": "step"},
+   {"why": "开在项目根、没领过步的：协调（规划、上线、项目管理、老做法的主线）",
+    "cwd": "/srv/shop", "commands": ["pg next", "git -C /srv/shop/app log --oneline -5"], "expect": "coord"},
+   {"why": "开在某个仓库的共用检出里：协调",
+    "cwd": "/srv/shop/app/web", "commands": [], "expect": "coord"},
+   {"why": "老做法的 pg start 不算领步（主线也跑它派活）：会话照工作目录认",
+    "cwd": "/srv/shop", "commands": ["pg start login-style --effort medium"], "expect": "coord"},
+   {"why": "只是提到 pg take 的（写在字里、grep 它）不算跑过",
+    "cwd": "/srv/shop", "commands": ["grep -rn 'pg take' docs/", "echo 用 pg take 领"], "expect": "coord"},
+   {"why": "带环境变量、带路径跑的 pg take 也算",
+    "cwd": "/srv/shop", "commands": ["PG_CONFIG=/srv/shop/retired-config.json ~/.local/bin/pg take 3"], "expect": "step"},
+   {"why": "名字以项目目录开头、其实是别的目录的：不是本项目的会话",
+    "cwd": "/srv/shopping", "commands": ["pg take 1"], "expect": null},
+   {"why": "工作副本目录下别的项目的：不是本项目的",
+    "cwd": "/home/u/.cache/projectgarden/other/app-x", "commands": [], "expect": null}
+  ]
+ },
+ "calls": {
+  "cases": [
+   {"why": "读、改文件、跑测试：写和测",
+    "tools": [{"name": "Read", "input": {"file_path": "/srv/shop/a.py"}}, {"name": "Edit", "input": {}},
+              {"name": "Bash", "input": {"command": "python3 -m pytest tests/test_login.py"}}],
+    "expect": "build"},
+   {"why": "pg 的命令（领活、查、合并前检查、记审查）：流程活",
+    "tools": [{"name": "Bash", "input": {"command": "cd /srv/shop && pg check"}}], "expect": "process"},
+   {"why": "合并、推送、取远端、变基：流程活（git -C、-c 这类选项在子命令前面也认）",
+    "tools": [{"name": "Bash", "input": {"command": "git -C /srv/shop merge --no-ff review-cost && git push origin main"}}],
+    "expect": "process"},
+   {"why": "提交算写（小步提交是写的一部分）",
+    "tools": [{"name": "Bash", "input": {"command": "git add -A && git commit -m 'feat: 换样式'"}}], "expect": "build"},
+   {"why": "一次调用里有一样是流程活就算流程活",
+    "tools": [{"name": "Read", "input": {}}, {"name": "Bash", "input": {"command": "git fetch -q origin"}}], "expect": "process"},
+   {"why": "派审查子代理（描述或提示里写了审查、review）：流程活",
+    "tools": [{"name": "Agent", "input": {"description": "审查改动", "prompt": "只读，按方案页审"}}], "expect": "process"},
+   {"why": "派别的子代理：写和测",
+    "tools": [{"name": "Agent", "input": {"description": "找调用方", "prompt": "列出调用 login() 的地方"}}], "expect": "build"},
+   {"why": "给别的会话、给人发消息（传话）：流程活",
+    "tools": [{"name": "SendMessage", "input": {"to": "main", "message": "合了"}}], "expect": "process"},
+   {"why": "审查子代理里的调用（派它的提示写了审查）：全算流程活，读代码也算",
+    "review": true, "tools": [{"name": "Read", "input": {}}], "expect": "process"},
+   {"why": "没发工具的调用跟同一会话里上一次调用归一类",
+    "tools": [], "prev": "process", "expect": "process"},
+   {"why": "会话里头一次就没发工具：写和测",
+    "tools": [], "prev": null, "expect": "build"},
+   {"why": "只是字里提到 git push：不算",
+    "tools": [{"name": "Bash", "input": {"command": "grep -n 'git push' README.md"}}], "expect": "build"}
+  ]
+ },
+ "fixes": {
+  "steps": {
+   "3": {"refs": ["3", "登录页换新样式"], "branches": ["login-style"]},
+   "5": {"refs": ["5", "接支付回调"], "branches": ["pay-callback", "pay-callback-2"]},
+   "6": {"refs": ["6"], "branches": ["fix-flaky"]}
+  },
+  "cases": [
+   {"why": "同一周里先合了步 3，后来另一次合并带进写了 Step: 3 的 fix：算一个修补",
+    "landed": [
+     {"branch": "login-style", "commits": [{"subject": "feat: 换样式", "step": ["3"]}, {"subject": "fix: 补对齐", "step": ["3"]}]},
+     {"branch": "fix-flaky", "commits": [{"subject": "fix: 登录页按钮错位", "step": ["3"]}]}
+    ],
+    "expect": {"commits": 3, "fixes": 1, "no_step": 0}},
+   {"why": "步自己分支里的 fix（合并前的返工）不算：那是分支里的修补，见「按步耗时和返工」",
+    "landed": [
+     {"branch": "login-style", "commits": [{"subject": "feat: 换样式", "step": ["3"]}, {"subject": "fix: 照审查改", "step": ["3"]}]}
+    ],
+    "expect": {"commits": 2, "fixes": 0, "no_step": 0}},
+   {"why": "修的步不是这一周合的（这一周的落地里没有它的分支）：不算",
+    "landed": [
+     {"branch": "fix-flaky", "commits": [{"subject": "fix: 登录页按钮错位", "step": ["3"]}]}
+    ],
+    "expect": {"commits": 1, "fixes": 0, "no_step": 0}},
+   {"why": "fix 比那步的合并先落地：不算（修的不是合进去的那版）",
+    "landed": [
+     {"branch": "fix-flaky", "commits": [{"subject": "fix: 预先修", "step": ["3"]}]},
+     {"branch": "login-style", "commits": [{"subject": "feat: 换样式", "step": ["3"]}]}
+    ],
+    "expect": {"commits": 2, "fixes": 0, "no_step": 0}},
+   {"why": "一步几个分支的：第二个分支里修第一个分支合进去的东西，算修补；Step: 写别名也认；直接提交在主干上的也算落地",
+    "landed": [
+     {"branch": "pay-callback", "commits": [{"subject": "feat(pay): 接回调", "step": ["5"]}]},
+     {"branch": "pay-callback-2", "commits": [{"subject": "fix(pay): 回调重复", "step": ["接支付回调"]}]},
+     {"branch": null, "commits": [{"subject": "fix: 回调日志", "step": ["5"]}]}
+    ],
+    "expect": {"commits": 3, "fixes": 2, "no_step": 0}},
+   {"why": "类型不是 fix 的不算（test、refactor 也不算）；没写 Step: 的 fix 认不出修哪步，不算、单数出来",
+    "landed": [
+     {"branch": "login-style", "commits": [{"subject": "feat: 换样式", "step": ["3"]}]},
+     {"branch": "fix-flaky", "commits": [{"subject": "test: 补登录页测试", "step": ["3"]}, {"subject": "fix: 不知道修哪步", "step": []},
+                                         {"subject": "修一下", "step": ["3"]}]}
+    ],
+    "expect": {"commits": 4, "fixes": 0, "no_step": 1}},
+   {"why": "这一周什么都没落地：零个提交",
+    "landed": [],
+    "expect": {"commits": 0, "fixes": 0, "no_step": 0}}
+  ]
+ }
+}

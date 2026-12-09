@@ -1,0 +1,220 @@
+[
+  {
+    "why": "按北京时间取复盘日期和每天最后一个代码量采样点，七天合并补零，上线只列最近八条，提醒跟一周前的记录比，各组带对应仓库的主干，同类对账提醒归并到一项",
+    "project": {"id": "样例-应用", "name": "样例 应用"},
+    "groups": [
+      {"repo": "app", "name": "quality", "enabled": true},
+      {"repo": "worker", "name": "speed", "enabled": true}
+    ],
+    "data": {
+      "now": 1771122600,
+      "no_deploy": false,
+      "fetched_at": 1771122200,
+      "last_review_at": 1771005600,
+      "loc": [
+        {"ts": 1770984000, "code": 100, "test": 40, "doc": 8, "by": {}},
+        {"ts": 1771005600, "code": 110, "test": 40, "doc": 8, "by": {}},
+        {"ts": 1771070400, "code": 120, "test": 42, "doc": 9, "by": {}},
+        {"ts": 1771122600, "code": 130, "test": 42, "doc": 9, "by": {}}
+      ],
+      "days": [
+        ["2026-02-09", 0], ["2026-02-10", 1], ["2026-02-11", 0], ["2026-02-12", 0],
+        ["2026-02-13", 2], ["2026-02-14", 0], ["2026-02-15", 3]
+      ],
+      "deploys": [
+        [1771000000, "aaaaaaa1", "最早的一条"],
+        [1771001000, "aaaaaaa2", "旧记录"],
+        [1771002000, "aaaaaaa3", ""],
+        [1771003000, "aaaaaaa4", ""],
+        [1771004000, "aaaaaaa5", ""],
+        [1771005000, "aaaaaaa6", ""],
+        [1771006000, "aaaaaaa7", ""],
+        [1771007000, "aaaaaaa8", ""],
+        [1771008000, "aaaaaaa9", "上线说明"]
+      ],
+      "health": {
+        "app/quality": [
+          {"ts": 1770430000, "commit": "bbbbbbb1bbbbbbb1bbbbbbb1bbbbbbb1bbbbbbb1", "warn": {}},
+          {
+            "ts": 1770500000, "commit": "bbbbbbb2bbbbbbb2bbbbbbb2bbbbbbb2bbbbbbb2",
+            "warn": {"cleanup": ["old.py 10"], "size": ["app.py 70"]}
+          },
+          {
+            "ts": 1771122000, "commit": "bbbbbbb3bbbbbbb3bbbbbbb3bbbbbbb3bbbbbbb3",
+            "title": "质量", "red": ["超出架构界限"], "unmeasured": ["缺少实测值"], "tighten": ["缩小上限"],
+            "labels": {"cleanup": "待清项", "size": "大文件"},
+            "warn": {"size": ["app.py 80（上限 80）", "lib.py 50"], "extra": ["示例条目"]}
+          }
+        ],
+        "worker/speed": [
+          {"ts": 1771121900, "commit": "ccccccc3ccccccc3ccccccc3ccccccc3ccccccc3", "unmeasured": ["没量到时长"], "unsupported": ["不支持单跑"], "missing": ["unit"], "title": "速度", "warn": {"slow": ["SampleTest 5s"]}}
+        ]
+      },
+      "health_steps": {"health-app-quality-size": {"title": "大文件超了", "state": "candidate"}},
+      "test_health": "on",
+      "test_suites": [{"repo": "worker", "name": "unit", "key": "worker/unit", "ratio": 1.61}],
+      "test_points": {"worker/unit": {
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {"at": 1771005600, "cpu": 23.6, "ratio": 2, "run": "111111111111", "measured": 1771005510.1}
+      }},
+      "health_machines": {"worker/speed": {"reference": false, "base_commit": "1111111111111111111111111111111111111111",
+        "suites": {"unit": {"status": "ready", "ratio": 1.61, "at": "2026-11-30", "reason": null}}}},
+      "health_heads": {
+        "app": {"head": "bbbbbbb4bbbbbbb4bbbbbbb4bbbbbbb4bbbbbbb4", "head_at": 1771122100},
+        "worker": {"head": "ccccccc3ccccccc3ccccccc3ccccccc3ccccccc3", "head_at": 1771100000}
+      },
+      "reminder_facts": [
+        ["remote-branch", "样例补丁"],
+        ["step-unknown", "样例甲"],
+        ["step-unknown", "样例乙"],
+        ["plan-format", "示例需求"],
+        ["plan-format", "示例步骤"],
+        ["who-gone", "示例需求"],
+        ["finished-doc", "示例记录.md"],
+        ["merged-branch-commits", "sample-change"]
+      ]
+    },
+    "hook_problems": [
+      ["app", "commit-msg", "missing"],
+      ["app", "pre-commit", "outdated"],
+      ["worker", "pre-merge-commit", "foreign"],
+      ["worker", "pre-push", "unreadable"],
+      ["app", "core.hooksPath", "bypassed"],
+      ["worker", ".worktreeinclude", "missing"]
+    ],
+    "expect": {
+      "project": {"id": "样例-应用", "name": "样例 应用"},
+      "no_deploy": false,
+      "fetched_at": 1771122200,
+      "last_review_date": "2026-02-14",
+      "health_at": 1771121900,
+      "loc": [
+        {"date": "2026-02-13", "code": 100, "test": 40, "doc": 8},
+        {"date": "2026-02-14", "code": 120, "test": 42, "doc": 9},
+        {"date": "2026-02-15", "code": 130, "test": 42, "doc": 9}
+      ],
+      "days": [
+        {"date": "2026-02-09", "step_merges": 0},
+        {"date": "2026-02-10", "step_merges": 1},
+        {"date": "2026-02-11", "step_merges": 0},
+        {"date": "2026-02-12", "step_merges": 0},
+        {"date": "2026-02-13", "step_merges": 2},
+        {"date": "2026-02-14", "step_merges": 0},
+        {"date": "2026-02-15", "step_merges": 3}
+      ],
+      "deploys": [
+        {"ts": 1771008000, "commit": "aaaaaaa9", "note": "上线说明"},
+        {"ts": 1771007000, "commit": "aaaaaaa8", "note": ""},
+        {"ts": 1771006000, "commit": "aaaaaaa7", "note": ""},
+        {"ts": 1771005000, "commit": "aaaaaaa6", "note": ""},
+        {"ts": 1771004000, "commit": "aaaaaaa5", "note": ""},
+        {"ts": 1771003000, "commit": "aaaaaaa4", "note": ""},
+        {"ts": 1771002000, "commit": "aaaaaaa3", "note": ""},
+        {"ts": 1771001000, "commit": "aaaaaaa2", "note": "旧记录"}
+      ],
+      "test_health": "on",
+      "test_duration": {"status": "ok", "suites": [{"repo": "worker", "name": "unit"}], "days": [
+        {"date": "2026-02-14", "seconds": [11.8]}, {"date": "2026-02-15", "seconds": [11.8]}
+      ]},
+      "health": [
+        {
+          "repo": "app", "name": "quality", "title": "质量", "enabled": true,
+          "head": "bbbbbbb4bbbbbbb4bbbbbbb4bbbbbbb4bbbbbbb4",
+          "head_at": 1771122100,
+          "latest": {
+            "ts": 1771122000, "commit": "bbbbbbb3bbbbbbb3bbbbbbb3bbbbbbb3bbbbbbb3", "status": "red",
+            "red": ["超出架构界限"], "unmeasured": ["缺少实测值"], "tighten": ["缩小上限"], "unsupported": [], "missing": []
+          },
+          "compared_at": 1770500000,
+          "warn": [
+            {"metric": "cleanup", "step": null, "label": "待清项", "count": 0, "delta": -1, "items": []},
+            {"metric": "size", "step": null, "label": "大文件", "count": 2, "delta": 1, "items": [
+              {"text": "app.py 80（上限 80）", "new": false},
+              {"text": "lib.py 50", "new": true}
+            ]},
+            {"metric": "extra", "step": null, "label": "extra", "count": 1, "delta": 1, "items": [
+              {"text": "示例条目", "new": true}
+            ]}
+          ]
+        },
+        {
+          "repo": "worker", "name": "speed", "title": "速度", "enabled": true,
+          "machine": {"reference": false, "base_commit": "1111111111111111111111111111111111111111",
+            "suites": {"unit": {"status": "ready", "ratio": 1.61, "at": "2026-11-30", "reason": null}}},
+          "head": "ccccccc3ccccccc3ccccccc3ccccccc3ccccccc3",
+          "head_at": 1771100000,
+          "latest": {
+            "ts": 1771121900, "commit": "ccccccc3ccccccc3ccccccc3ccccccc3ccccccc3", "status": "unmeasured",
+            "red": [], "unmeasured": ["没量到时长"], "tighten": [], "unsupported": ["不支持单跑"], "missing": ["unit"]
+          },
+          "compared_at": null,
+          "warn": [
+            {"metric": "slow", "step": null, "label": "slow", "count": 1, "delta": 0, "items": [
+              {"text": "SampleTest 5s", "new": false}
+            ]}
+          ]
+        }
+      ],
+      "reminder_details": [
+        {"kind": "remote-branch", "names": ["样例补丁"], "limit": null},
+        {"kind": "step-unknown", "names": ["样例甲", "样例乙"], "limit": null},
+        {"kind": "plan-format", "names": ["示例需求", "示例步骤"], "limit": null},
+        {"kind": "who-gone", "names": ["示例需求"], "limit": null},
+        {"kind": "finished-doc", "names": ["示例记录.md"], "limit": null},
+        {"kind": "merged-branch-commits", "names": ["sample-change"], "limit": null},
+        {"kind": "hook-git", "names": [
+          {"repo": "app", "hook": "commit-msg"},
+          {"repo": "app", "hook": "pre-commit"},
+          {"repo": "worker", "hook": "pre-merge-commit"},
+          {"repo": "worker", "hook": "pre-push"}
+        ], "limit": null},
+        {"kind": "hook-bypassed", "names": ["app"], "limit": null},
+        {"kind": "hook-worktree", "names": ["worker"], "limit": null}
+      ]
+    }
+  },
+  {
+    "why": "没有主干历史、整个项目不上线、这组指标还没跑、还未复盘，各种空值保留约定的类型",
+    "project": {"id": "样例空项目", "name": "样例空项目"},
+    "groups": [{"repo": "app", "name": "quality", "enabled": true}, {"repo": "app", "name": "test", "enabled": false}],
+    "data": {
+      "now": 1771122600,
+      "no_deploy": true,
+      "fetched_at": null,
+      "last_review_at": null,
+      "loc": [],
+      "days": [
+        ["2026-02-09", 0], ["2026-02-10", 0], ["2026-02-11", 0], ["2026-02-12", 0],
+        ["2026-02-13", 0], ["2026-02-14", 0], ["2026-02-15", 0]
+      ],
+      "deploys": [],
+      "health": {},
+      "health_heads": {},
+      "reminder_facts": []
+    },
+    "expect": {
+      "project": {"id": "样例空项目", "name": "样例空项目"},
+      "no_deploy": true,
+      "fetched_at": null,
+      "last_review_date": null,
+      "health_at": null,
+      "loc": [],
+      "days": [
+        {"date": "2026-02-09", "step_merges": 0},
+        {"date": "2026-02-10", "step_merges": 0},
+        {"date": "2026-02-11", "step_merges": 0},
+        {"date": "2026-02-12", "step_merges": 0},
+        {"date": "2026-02-13", "step_merges": 0},
+        {"date": "2026-02-14", "step_merges": 0},
+        {"date": "2026-02-15", "step_merges": 0}
+      ],
+      "deploys": [],
+      "test_health": "unset",
+      "test_duration": null,
+      "health": [
+        {"repo": "app", "name": "quality", "title": "quality", "enabled": true, "head": null, "head_at": null, "latest": null, "compared_at": null, "warn": []},
+        {"repo": "app", "name": "test", "title": "test", "enabled": false, "head": null, "head_at": null, "latest": null, "compared_at": null, "warn": []}
+      ],
+      "reminder_details": []
+    }
+  }
+]

@@ -1,0 +1,28 @@
+[
+  {
+    "step": "survey",
+    "title": "梳理方案",
+    "scope": ["steps/follow-up.md"],
+    "before_no_deploy": true,
+    "state": "live",
+    "no_deploy": true
+  },
+  {
+    "step": "plan-scope",
+    "title": "整理需求",
+    "scope": ["requirements/example.md"],
+    "file": "source.py",
+    "before_no_deploy": true,
+    "state": "merged",
+    "no_deploy": false
+  },
+  {
+    "step": "edit-guide",
+    "title": "更新代码仓说明",
+    "scope": ["skills/guide.md"],
+    "file": "skills/guide.md",
+    "before_no_deploy": false,
+    "state": "merged",
+    "no_deploy": false
+  }
+]

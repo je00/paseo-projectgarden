@@ -1,0 +1,61 @@
+{
+  "config": {"groups": [{"name": "arch", "title": "架构健康", "baseline": "b.json", "metrics": [
+    {"id": "size", "title": "文件大小", "count": {"lines": {"files": ["a.py"]}}, "worse": "bigger", "new_max": 1, "hint": "Split the file"}
+  ]}]},
+  "files": {"a.py": "a = 1\nb = 2\n", "b.json": "{}\n"},
+  "group_fields": ["name", "title", "enabled", "baseline", "red", "warn", "tighten", "unmeasured", "unsupported", "missing", "notes", "metrics"],
+  "windows_class_time": {
+    "runners": ["unittest", "pytest", "node", "go"],
+    "en": "Windows cannot attribute whole-suite CPU time to individual test classes",
+    "zh": "Windows 无法将整套测试的 CPU 时长归到单个测试类"
+  },
+  "timing_cases": [
+    {"metric": "total-time", "seconds": 328.04, "limit": 402, "status": "warn",
+     "zh": "unit 耗时已达时长上限的 81%（累计 328/402 CPU 秒，实跑约 2.1 分钟，满 80% 预警）。排查慢测试",
+     "en": "unit reached 81% of its time limit (328/402 CPU s, ~2.1 min elapsed, warning at 80%). Trim slow or duplicate tests"},
+    {"metric": "class-time", "seconds": 10.01, "limit": 10, "status": "red",
+     "zh": "unit Case 超过时长上限（累计 10.01/10 CPU 秒）。",
+     "en": "unit Case exceeded its time limit (10.01/10 CPU s). "},
+    {"metric": "total-time", "seconds": 220, "limit": 100, "ratio": 2, "status": "warn",
+     "zh": "换算余量内，仅提醒",
+     "en": "within the conversion margin, so this is a warning"},
+    {"metric": "total-time", "seconds": 421, "limit": 402, "busy": true, "status": "warn",
+     "zh": "机器忙，耗时可能偏高，本次不拦截",
+     "en": "Machine load may have inflated the timing, so this run does not block"}
+  ],
+  "runtime_cases": [
+    {"metric": "class-time", "suites": ["node"], "runs": {"node": {"times": {"node": {"test.js": 0.1}}}},
+     "status": "unsupported", "reasons": ["node 无法测量单项测试的 CPU 时长（Node 需要独立进程和 node:ffi）"]},
+    {"metric": "slow-count", "suites": ["node"], "runs": {"node": {"times": {"node": {"(suite)": 0.1}}}},
+     "status": "unsupported", "reasons": ["node 的 Node 测试共用进程，无法按文件统计子进程"]},
+    {"metric": "alone", "suites": ["node"], "runs": {"node": {"times": {"node": {"(suite)": 0.1}}}},
+     "status": "unsupported", "reasons": ["node 无法单独运行测试文件。请配置 one"]},
+    {"metric": "alone", "suites": ["node"], "runs": {"node": {"times": {"node": {"test.js": 0.1}}}},
+     "status": "ok", "reasons": [], "now": 0},
+    {"metric": "class-time", "suites": ["plain"], "runs": {},
+     "status": "unsupported", "reasons": ["没有支持此指标的测试套"]},
+    {"metric": "slow-count", "suites": ["unittest", "node"],
+     "runs": {"node": {"times": {"node": {"(suite)": 0.1}}}, "unittest": {"spawns": {"unittest": {}}}},
+     "status": "ok", "reasons": ["node 的 Node 测试共用进程，无法按文件统计子进程"], "now": 0},
+    {"metric": "slow-count", "suites": ["unittest", "node"], "runs": {"unittest": {"spawns": {"unittest": {}}}},
+     "status": "unmeasured", "reasons": [], "now": 0, "missing": ["node"]}
+  ],
+  "cases": [
+    {"policy": {"arch": {"enabled": true, "levels": {"size": "block"}}}, "code": 1,
+     "lines": ["red: arch/size a.py 为 2，超过新项上限 1。Split the file", "arch：拦截 1 处，提醒 0 条"],
+     "json": {"version": 2, "exit": 1, "groups": [{"name": "arch", "title": "架构健康", "enabled": true,
+       "red": ["arch/size a.py 为 2，超过新项上限 1。Split the file"], "warn": [], "metrics": [{"id": "size", "title": "文件大小", "level": "block", "measured": true}]}]}},
+    {"policy": {"arch": {"enabled": true, "levels": {"size": "warn"}}}, "code": 0,
+     "lines": ["warn: arch/size a.py 为 2，超过新项上限 1。Split the file", "arch：拦截 0 处，提醒 1 条"],
+     "json": {"version": 2, "exit": 0, "groups": [{"name": "arch", "title": "架构健康", "enabled": true,
+       "red": [], "warn": ["arch/size a.py 为 2，超过新项上限 1。Split the file"], "metrics": [{"id": "size", "title": "文件大小", "level": "warn", "measured": true}]}]}},
+    {"lang": "en", "policy": {"arch": {"enabled": true, "levels": {"size": "warn"}}}, "code": 0,
+     "lines": ["warn: arch/size a.py is 2, above the new-entry limit of 1. Split the file", "arch: 0 blocking issues, 1 warnings"],
+     "json": {"groups": [{"name": "arch", "title": "Architecture", "warn": ["arch/size a.py is 2, above the new-entry limit of 1. Split the file"],
+       "metrics": [{"id": "size", "title": "文件大小"}]}]}},
+    {"policy": {"arch": {"enabled": true, "levels": {"size": "off"}}}, "code": 0, "lines": []},
+    {"policy": {"arch": {"enabled": true}}, "code": 0, "lines": []},
+    {"policy": {"arch": {"levels": {"size": "block"}}}, "code": 0, "lines": []},
+    {"policy": {}, "code": 0, "lines": []}
+  ]
+}

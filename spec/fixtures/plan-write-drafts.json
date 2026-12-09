@@ -1,0 +1,32 @@
+{
+  "staged": {"requirements/other.md": "\n别人暂存的补充。\n"},
+  "edits": {
+    "requirements/other.md": "\n别人还在写的补充。\n",
+    "requirements/notes.md": "\n别人改了一半。\n",
+    "requirements/draft.md": "还没写文件头。\n"
+  },
+  "remaining": [" M requirements/notes.md", "MM requirements/other.md", "?? requirements/draft.md"],
+  "commands": [
+    {"args": ["req", "add", "mine", "自己的需求", "--original", "测试原话"], "committed": ["PLAN.md", "requirements/mine.md"]},
+    {"args": ["req", "add", "promoted", "立出来的需求", "--from-idea", "{idea}"], "committed": ["PLAN.md", "ideas/{idea}.md", "requirements/promoted.md"]},
+    {"args": ["req", "confirm", "mine"], "committed": ["requirements/mine.md"]},
+    {"args": ["step", "add", "mine-step", "自己的步", "--req", "mine", "--difficulty", "medium", "--type", "backend", "--hit", "0"], "committed": ["steps/mine-step.md"]},
+    {"args": ["step", "scope", "mine-step", "src/"], "committed": ["steps/mine-step.md"]},
+    {"args": ["req", "body", "mine"], "input": "{req_body}", "committed": ["requirements/mine.md"]},
+    {"args": ["step", "body", "mine-step"], "input": "补上步的做法。\n", "committed": ["steps/mine-step.md"]},
+    {"args": ["idea", "add", "记一个想法"], "committed": ["ideas/{output}.md"]},
+    {"args": ["idea", "edit", "{spare}", "改一个想法"], "committed": ["ideas/{spare}.md"]},
+    {"args": ["idea", "order"], "input": "{added}\n{spare}\n", "committed": ["ideas/order.txt"]},
+    {"args": ["idea", "rm", "{spare}"], "committed": ["ideas/{spare}.md"]},
+    {"args": ["inbox", "add", "verify", "--kind", "todo"], "input": "请确认验收。\n", "committed": ["inbox/verify.md"]},
+    {"args": ["review", "--mark"], "committed": []},
+    {"args": ["deploy", "mode", "set", "auto", "--command", "true"], "committed": ["config.json"]},
+    {"args": ["health", "set", "test/sleep", "--level", "warn"], "committed": ["config.json"]}
+  ],
+  "blocked": [
+    {"args": ["req", "confirm", "notes"], "path": "requirements/notes.md"},
+    {"args": ["req", "rename", "other", "另外的需求"], "path": "requirements/other.md"},
+    {"args": ["req", "add", "draft", "点名草稿", "--original", "测试原话"], "path": "requirements/draft.md"},
+    {"args": ["step", "add", "ignored", "被忽略的步", "--fix", "--difficulty", "medium", "--type", "backend", "--hit", "0"], "path": "steps/ignored.md"}
+  ]
+}

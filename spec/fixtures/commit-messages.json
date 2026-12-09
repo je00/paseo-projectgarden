@@ -1,0 +1,21 @@
+[
+  {"message": "feat(board): 看板认新的合并写法\n\n为什么改。\n\nStep: A1\nRequested-by: Owner「原话」\n", "ok": true, "why": "标题、空行、正文、trailer"},
+  {"message": "refactor!: 改名\n\nBREAKING CHANGE: 旧名不认了\n", "ok": true, "why": "不兼容的改动"},
+  {"message": "fix: 没有范围也行\n", "ok": true, "why": "范围可省"},
+  {"message": "docs(x): 只有标题\n\nStep: A1\nRefs: #12\n", "ok": true, "why": "已知的 trailer 键"},
+  {"message": "Merge branch 'feat-x'\n", "ok": true, "why": "git 写的合并说明不查"},
+  {"message": "Revert \"feat(x): 某事\"\n\nThis reverts commit abc.\n", "ok": true, "why": "git 写的回退说明不查"},
+  {"message": "fixup! feat(x): 某事\n", "ok": true, "why": "fixup!、squash!、amend! 不查"},
+  {"message": "# 注释\nfix(x): 修好\n# ------------------------ >8 ------------------------\n乱写\n", "ok": true, "why": "注释和剪刀线以下不算"},
+  {"message": "改(x): 旧写法\n", "ok": false, "why": "类型不在列表里"},
+  {"message": "Feat: 大写类型\n", "ok": false, "why": "类型要小写"},
+  {"message": "feat：全角冒号\n", "ok": false, "why": "冒号要半角加一个空格"},
+  {"message": "feat(x): 标题\n正文没空行\n", "ok": false, "why": "标题和正文之间空一行"},
+  {"message": "feat(x): 好标题\n\nstep: A1\n", "ok": false, "why": "已知 trailer 键的大小写要对"},
+  {"message": "chore(release): alpha 0.4.10, beta 0.25.6 and 10 more\n\n- alpha 0.4.9 -> 0.4.10\n- beta 0.25.5 -> 0.25.6\n\nBranches: a, b\n", "ok": true, "why": "一次发几个包：标题放得下几个写几个，其余写剩几个，各包版本在正文"},
+  {"message": "chore(release): alpha 0.4.10, beta 0.25.6, gamma 1.2.3, delta 0.9.1, epsilon 0.3.2, zeta 0.2.0\n\nBranches: a\n", "ok": false, "why": "把包全列进标题，超了 72 字"},
+  {"message": "feat(login): 登录页换新样式\n\n为什么改。\n\nStep: 12\n", "ok": true, "why": "新格式的计划：Step 写工具发的号，只写数字"},
+  {"message": "feat(login): 登录页换新样式\n\nStep: #12\n", "ok": false, "why": "号不带 #：挂不上那一步，在 Gitea、GitHub 上还会自动链到同号的单子"},
+  {"message": "feat(login): 登录页换新样式\n\nStep: L6b, #12\n", "ok": false, "why": "几个值里有一个带 # 也不行"},
+  {"message": "fix(login): 修登录偶发红\n\nStep: 12, L6b\n", "ok": true, "why": "号和旧编号（别名）都能写，逗号分开"}
+]

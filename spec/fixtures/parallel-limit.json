@@ -1,0 +1,27 @@
+{
+  "resolution": [
+    {"default": null, "override": null, "effective": 4},
+    {"default": 6, "override": null, "effective": 6},
+    {"default": null, "override": 2, "effective": 2},
+    {"default": 6, "override": 2, "effective": 2}
+  ],
+  "set_values": {
+    "1": 1,
+    "123": 123,
+    "default": null,
+    "0": false,
+    "-1": false,
+    "1.5": false,
+    "abc": false,
+    "03": false,
+    "３": false
+  },
+  "show": {
+    "initial": 4,
+    "default": 6,
+    "projects": [
+      {"id": "sample", "key": "local:sample", "name": "sample", "override": 1, "effective": 1, "used": 2},
+      {"id": "follow", "key": "local:follow", "name": "follow", "override": null, "effective": 6, "used": 0}
+    ]
+  }
+}

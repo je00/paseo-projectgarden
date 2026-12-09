@@ -1,0 +1,27 @@
+MESSAGES = {
+    'Invalid toolchain manifest: {path}': '工具链清单无效：{path}',
+    'Missing core skill: {path}': '缺少核心技能：{path}',
+    'Install the toolchain before changing its skill directories': '请先安装工具链，再调整技能目录',
+    'Project Garden was removed from Paseo. Run pg uninstall --yes to clean up remaining files.':
+        'Project Garden 已从 Paseo 移除。可运行 pg uninstall --yes 清理其余残留。',
+    'Project Garden is unavailable. Git will continue and the hooks will stay in place.':
+        '暂时无法确认 Paseo 中 Project Garden 的插件状态。本次 Git 操作放行，钩子保留。',
+    'Toolchain: {state}': '工具链：{state}',
+    '  Runtime: {path}': '  运行期目录：{path}',
+    '  Data: {path}  {state}': '  数据位置：{path}  {state}',
+    '  Legacy session hooks: {path}': '  旧会话钩子：{path}',
+    'absent': '未安装',
+    'installed': '已安装',
+    'needs-repair': '待修复',
+    'external': '外部已有',
+    'ok': '正常',
+    'dangling': '中转指针已断开',
+    'missing': '缺失',
+    'present': '存在',
+    'managed': '托管',
+    'managed-copy': '托管副本',
+    'stale': '待刷新',
+    'broken': '已断开',
+    'on': '启用',
+    'off': '关闭',
+}

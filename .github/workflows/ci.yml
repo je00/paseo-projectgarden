@@ -1,0 +1,54 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.12"]
+        include:
+          - os: ubuntu-latest
+            python: "3.9"
+          - os: macos-latest
+            python: "3.9"
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHON: python
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        if: matrix.os != 'macos-latest' || matrix.python != '3.9'
+        with:
+          python-version: ${{ matrix.python }}
+      # Use an ARM64 distribution for the Python 3.9 compatibility job on macOS.
+      - uses: astral-sh/setup-uv@v7
+        if: matrix.os == 'macos-latest' && matrix.python == '3.9'
+      - name: Set up Python 3.9 on macOS
+        if: matrix.os == 'macos-latest' && matrix.python == '3.9'
+        run: |
+          uv python install --no-bin 3.9
+          python39=$(uv python find --managed-python 3.9)
+          dirname "$python39" >> "$GITHUB_PATH"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - name: Install plugin dependencies
+        working-directory: tools/paseo-plugin
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: Lint, run core tests, and verify the plugin
+        run: bash scripts/check --ci
+      - name: Verify the standalone package and Git hooks
+        run: python scripts/check-plugin-package.py

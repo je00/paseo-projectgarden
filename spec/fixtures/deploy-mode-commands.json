@@ -1,0 +1,27 @@
+{
+  "config": {"name": "样例项目", "agents": [], "repos": [{"name": "app", "path": ".", "check": "true"}, {"name": "web", "path": "web", "label": "网页"}]},
+  "template": "# 上线说明\n\n## 上线前查什么\n\n## 怎么上\n\n## 怎么验证\n\n## 怎么回退\n",
+  "template_en": "# Deployment instructions\n\n## Pre-deployment checks\n\n## Deployment procedure\n\n## Verification\n\n## Rollback\n",
+  "cases": [
+    {"why": "查看没有配置的老项目", "args": ["show"], "code": 0, "output": ["app：没选", "web：没选"]},
+    {"why": "自动需要命令", "args": ["set", "auto", "--repo", "app"], "code": 2, "output": ["--command"]},
+    {"why": "空白命令写不进去", "args": ["set", "auto", "--repo", "app", "--command", "  "], "code": 2, "output": ["不能为空"]},
+    {"why": "项目默认多个仓库要指明跑命令的仓库", "args": ["set", "auto", "--command", "make release"], "code": 2, "output": ["--with"]},
+    {"why": "项目默认可选不上线", "args": ["set", "none"], "code": 0, "deploy": true, "output": ["项目默认", "不上线"]},
+    {"why": "跟着的仓库还没有上线命令", "args": ["set", "auto", "--repo", "网页", "--with", "app"], "code": 2, "output": ["app", "上线命令"]},
+    {"why": "仓库标签可用来选自动并给命令", "args": ["set", "auto", "--repo", "网页", "--command", "touch ran-deploy"], "code": 0, "deploy": "touch ran-deploy", "output": ["web", "自动"]},
+    {"why": "项目默认可跟着已有命令的仓库，可用标签", "args": ["set", "auto", "--with", "网页"], "code": 0, "deploy": {"with": "网页"}, "output": ["项目默认", "自动"]},
+    {"why": "自动查看说清哪个仓库跑命令，哪些跟随", "args": ["show"], "code": 0, "output": ["app：自动（跟着 web）", "web：自动"]},
+    {"why": "默认所用的命令不能改掉", "args": ["set", "none", "--repo", "网页"], "code": 2, "output": ["项目默认", "上线命令"]},
+    {"why": "上线说明必须放在仓库根", "args": ["set", "manual", "--repo", "app"], "code": 2, "output": ["app", "仓库根", "DEPLOY.md"], "manuals": {"docs/DEPLOY.md": "# 上线说明\n\n## 上线前查什么\n\n检查当前版本。\n\n## 怎么上\n\n```sh\nmake release\n```\n\n## 怎么验证\n\n核对版本。\n\n## 怎么回退\n\n恢复上一版。\n"}},
+    {"why": "手工报出缺少的标题和空节", "args": ["set", "manual", "--repo", "app"], "code": 2, "output": ["app", "「怎么上」没有正文", "缺少「怎么回退」"], "manuals": {"DEPLOY.md": "## 上线前查什么\n检查版本。\n## 怎么上\n<!-- 待填写 -->\n## 怎么验证\n```sh\n## 怎么回退\n```\n"}},
+    {"why": "有完整说明时仓库可以从自动改为手工", "args": ["set", "manual", "--repo", "app"], "code": 0, "deploy": {"manual": true}, "output": ["app", "手工"], "manuals": {"DEPLOY.md": "# 上线说明\n\n## 上线前查什么\n\n检查当前版本。\n\n## 怎么上\n\n```sh\nmake release\n```\n\n## 怎么验证\n\n核对版本。\n\n## 怎么回退\n\n恢复上一版。\n"}},
+    {"why": "默认手工时，只查继承项目默认的仓库", "args": ["set", "manual"], "code": 0, "deploy": {"manual": true}, "output": ["项目默认", "手工"]},
+    {"why": "设置默认上线命令时可以同时给指定仓库写命令", "args": ["set", "auto", "--with", "网页", "--command", "touch ran-new-deploy"], "code": 0, "deploy": {"with": "网页"}, "command_repo": ["web", "touch ran-new-deploy"], "output": ["项目默认", "自动"]},
+    {"why": "单独设置的手工盖过新默认", "args": ["show"], "code": 0, "output": ["app：手工", "web：自动"]},
+    {"why": "只读查看也报出手工说明缺失的节", "args": ["show"], "code": 2, "output": ["app：没选", "缺少「怎么回退」"], "manuals": {"DEPLOY.md": "## 上线前查什么\n检查版本。\n## 怎么上\n<!-- 待填写 -->\n## 怎么验证\n```sh\n## 怎么回退\n```\n"}},
+    {"why": "其他仓库已有的手工说明问题不妨碍更新上线命令", "args": ["set", "auto", "--repo", "web", "--command", "touch ran-deploy"], "code": 0, "deploy": "touch ran-deploy", "output": ["web", "自动"]},
+    {"why": "仓库可以跟着另一个已配命令的仓库", "args": ["set", "auto", "--repo", "app", "--with", "网页"], "code": 0, "deploy": {"with": "网页"}, "output": ["app", "自动"]},
+    {"why": "单独的仓库不能跟着自己", "args": ["set", "auto", "--repo", "网页", "--with", "web"], "code": 2, "output": ["不能跟着自己"]}
+  ]
+}

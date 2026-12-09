@@ -1,0 +1,5 @@
+# Store Inbox Question Cards with Their Requests and Replies
+
+**Needs Response** uses the same question and reply structure as a planning **Question Card**. In the managed plan, the existing inbox Markdown file holds a `pg-questions` fenced JSON block and, once resolved, a `pg-answers` block. A single file keeps the request and reply together when moving between pending and resolved in Git. The request digest covers the normalized source, including the question fence, so a concurrent request edit can still invalidate a response after a clean merge. Plain-text items keep their existing Markdown.
+
+`pg` exposes the validated card and reply to the board and renders readable question and answer text in the file's language. This lets the terminal and follow-up sessions quote the complete exchange while the board can reopen the original card and prefill the selected answers and notes. See [Inbox Files and Commands](../../spec/README.md#inbox-files-and-commands) and [ADR 0009](0009-inbox-reply-and-digest-flow.md).

@@ -1,0 +1,583 @@
+{
+  "files": {
+    "PLAN.md": [
+      "# PLAN",
+      "",
+      "## Open",
+      "1. `editor` 编辑内容",
+      "2. `charts` Charts"
+    ],
+    "requirements/editor.md": [
+      "---",
+      "name: editor",
+      "title: 编辑内容",
+      "from: owner",
+      "confirmed: 2026-11-27",
+      "confirmed_with: grilling",
+      "from_idea: i20261202-034542",
+      "aliases: [Editing]",
+      "---",
+      "",
+      "## Original",
+      "A sample request.",
+      "",
+      "## Goal",
+      "Make editing easier.",
+      "",
+      "## Non-Goals",
+      "None.",
+      "",
+      "## Acceptance Criteria",
+      "Editing works.",
+      "",
+      "## Approach",
+      "Update the editor."
+    ],
+    "requirements/charts.md": [
+      "---",
+      "name: charts",
+      "title: Charts",
+      "from: owner",
+      "confirmed: 2026-11-27",
+      "confirmed_with: grilling",
+      "---",
+      "",
+      "## Original",
+      "A sample request.",
+      "",
+      "## Goal",
+      "Make editing easier.",
+      "",
+      "## Non-Goals",
+      "None.",
+      "",
+      "## Acceptance Criteria",
+      "Editing works.",
+      "",
+      "## Approach",
+      "Update the editor."
+    ],
+    "requirements/done/retired.md": [
+      "---",
+      "name: retired",
+      "title: Retired requirement",
+      "from: owner",
+      "confirmed: 2026-11-27",
+      "confirmed_with: grilling",
+      "---",
+      "",
+      "## Original",
+      "A sample request.",
+      "",
+      "## Goal",
+      "Make editing easier.",
+      "",
+      "## Non-Goals",
+      "None.",
+      "",
+      "## Acceptance Criteria",
+      "Editing works.",
+      "",
+      "## Approach",
+      "Update the editor."
+    ],
+    "steps/part-one.md": [
+      "---",
+      "name: part-one",
+      "title: Editor form",
+      "req: editor",
+      "aliases: [A1]",
+      "---",
+      "",
+      "Editor form."
+    ],
+    "steps/part-two.md": [
+      "---",
+      "name: part-two",
+      "title: Editor preview",
+      "req: editor",
+      "after: [part-one]",
+      "---",
+      "",
+      "Editor preview."
+    ],
+    "steps/charts-view.md": [
+      "---",
+      "name: charts-view",
+      "title: Chart display",
+      "kind: fix",
+      "---",
+      "",
+      "Chart display."
+    ],
+    "inbox/only-req.md": [
+      "---",
+      "name: only-req",
+      "kind: ask",
+      "blocks: [editor]",
+      "created: 2026-11-28",
+      "---",
+      "",
+      "## Request",
+      "",
+      "Keep autosave?"
+    ],
+    "inbox/resolved/only-steps.md": [
+      "---",
+      "name: only-steps",
+      "kind: todo",
+      "blocks: [part-two, part-one]",
+      "created: 2026-11-28",
+      "resolved_at: \"2026-12-01T14:03:22+08:00\"",
+      "prompt_sha: \"8b857983fe71\"",
+      "---",
+      "",
+      "## Request",
+      "",
+      "Check the example.",
+      "",
+      "## Response",
+      "",
+      "Checked."
+    ],
+    "inbox/shared-pending.md": [
+      "---",
+      "name: shared-pending",
+      "kind: todo",
+      "blocks: [part-one, charts]",
+      "created: 2026-11-28",
+      "---",
+      "",
+      "## Request",
+      "",
+      "Share the sample."
+    ],
+    "inbox/resolved/shared-resolved.md": [
+      "---",
+      "name: shared-resolved",
+      "kind: ask",
+      "blocks: [editor, charts-view, part-two, charts]",
+      "created: 2026-11-28",
+      "resolved_at: \"2026-12-01T14:03:22+08:00\"",
+      "prompt_sha: \"c33a91a16d58\"",
+      "---",
+      "",
+      "## Request",
+      "",
+      "Which format?",
+      "",
+      "Use the example.",
+      "",
+      "## Response",
+      "",
+      "Keep the current format."
+    ],
+    "inbox/unlinked.md": [
+      "---",
+      "name: unlinked",
+      "kind: todo",
+      "created: 2026-11-28",
+      "---",
+      "",
+      "## Request",
+      "",
+      "Read this later."
+    ]
+  },
+  "cases": [
+    {
+      "why": "Internal prerequisites travel with both steps. Include pending and resolved items in each applicable list.",
+      "requirement": "Editing",
+      "expect": {
+        "req": "editor",
+        "name": "编辑内容",
+        "ok": true,
+        "blockers": [],
+        "steps": [
+          {
+            "step": "part-one",
+            "name": "Editor form"
+          },
+          {
+            "step": "part-two",
+            "name": "Editor preview"
+          }
+        ],
+        "inbox_delete": [
+          {
+            "id": "only-req",
+            "kind": "ask",
+            "resolved": false,
+            "prompt": "Keep autosave?"
+          },
+          {
+            "id": "only-steps",
+            "kind": "todo",
+            "resolved": true,
+            "prompt": "Check the example."
+          }
+        ],
+        "inbox_unlink": [
+          {
+            "id": "shared-pending",
+            "kind": "todo",
+            "resolved": false,
+            "prompt": "Share the sample.",
+            "blocks": [
+              "charts"
+            ]
+          },
+          {
+            "id": "shared-resolved",
+            "kind": "ask",
+            "resolved": true,
+            "prompt": "Which format?\n\nUse the example.",
+            "blocks": [
+              "charts-view",
+              "charts"
+            ]
+          }
+        ],
+        "rev": "3ef6a7bcb8af"
+      }
+    },
+    {
+      "why": "An archived requirement has its own blocker even if an archived step still belongs to it.",
+      "requirement": "retired",
+      "files": {
+        "steps/done/old-note.md": [
+          "---",
+          "name: old-note",
+          "title: Old note",
+          "req: retired",
+          "done: 2026-11-28",
+          "---",
+          "",
+          "Old note."
+        ]
+      },
+      "expect": {
+        "req": "retired",
+        "name": "Retired requirement",
+        "ok": false,
+        "blockers": [
+          {
+            "code": "archived",
+            "steps": []
+          }
+        ],
+        "steps": [],
+        "inbox_delete": [],
+        "inbox_unlink": [],
+        "rev": "d24d8ae0565e"
+      }
+    },
+    {
+      "why": "An archived step blocks removal and alive and archived external dependents are listed together.",
+      "requirement": "editor",
+      "started": [
+        "part-two"
+      ],
+      "files": {
+        "steps/done/old-note.md": [
+          "---",
+          "name: old-note",
+          "title: Old note",
+          "req: editor",
+          "done: 2026-11-28",
+          "---",
+          "",
+          "Old note."
+        ],
+        "steps/ext-live.md": [
+          "---",
+          "name: ext-live",
+          "title: Live follow-up",
+          "kind: fix",
+          "after: [part-two, A1]",
+          "---",
+          "",
+          "Live follow-up."
+        ],
+        "steps/done/ext-done.md": [
+          "---",
+          "name: ext-done",
+          "title: Historical follow-up",
+          "kind: fix",
+          "after: [part-two]",
+          "done: 2026-11-28",
+          "---",
+          "",
+          "Historical follow-up."
+        ]
+      },
+      "expect": {
+        "req": "editor",
+        "name": "编辑内容",
+        "ok": false,
+        "blockers": [
+          {
+            "code": "started-steps",
+            "steps": [
+              {
+                "step": "old-note",
+                "name": "Old note"
+              },
+              {
+                "step": "part-two",
+                "name": "Editor preview"
+              }
+            ]
+          },
+          {
+            "code": "external-dependents",
+            "steps": [
+              {
+                "step": "ext-done",
+                "name": "Historical follow-up",
+                "after": [
+                  "part-two"
+                ]
+              },
+              {
+                "step": "ext-live",
+                "name": "Live follow-up",
+                "after": [
+                  "part-one",
+                  "part-two"
+                ]
+              }
+            ]
+          }
+        ],
+        "steps": [],
+        "inbox_delete": [],
+        "inbox_unlink": [],
+        "rev": "91f07dfec115"
+      }
+    },
+    {
+      "why": "An archived external dependent blocks removal even when no live dependent or started step exists.",
+      "requirement": "editor",
+      "files": {
+        "steps/done/ext-done.md": [
+          "---",
+          "name: ext-done",
+          "title: Historical follow-up",
+          "kind: fix",
+          "after: [part-two]",
+          "done: 2026-11-28",
+          "---",
+          "",
+          "Historical follow-up."
+        ]
+      },
+      "expect": {
+        "req": "editor",
+        "name": "编辑内容",
+        "ok": false,
+        "blockers": [
+          {
+            "code": "external-dependents",
+            "steps": [
+              {
+                "step": "ext-done",
+                "name": "Historical follow-up",
+                "after": [
+                  "part-two"
+                ]
+              }
+            ]
+          }
+        ],
+        "steps": [],
+        "inbox_delete": [],
+        "inbox_unlink": [],
+        "rev": "20b32cbe5de9"
+      }
+    },
+    {
+      "why": "A surviving same-named step or requirement preserves that slug for inbox blocks.",
+      "requirement": "editor",
+      "files": {
+        "steps/editor.md": [
+          "---",
+          "name: editor",
+          "title: Other editor",
+          "kind: fix",
+          "---",
+          "",
+          "Other editor."
+        ],
+        "steps/charts.md": [
+          "---",
+          "name: charts",
+          "title: Editor charts",
+          "req: editor",
+          "---",
+          "",
+          "Editor charts."
+        ],
+        "inbox/same-step.md": [
+          "---",
+          "name: same-step",
+          "kind: ask",
+          "blocks: [charts]",
+          "created: 2026-11-28",
+          "---",
+          "",
+          "## Request",
+          "",
+          "Which charts?"
+        ],
+        "inbox/resolved/only-steps.md": [
+          "---",
+          "name: only-steps",
+          "kind: ask",
+          "blocks: [part-one, part-two]",
+          "created: 2026-11-28",
+          "resolved_at: 2026-12-01T06:03:22Z",
+          "prompt_sha: cfe82a2da5d1",
+          "---",
+          "",
+          "## Request",
+          "",
+          "```pg-questions",
+          "{\"title\":\"Keep the preview?\",\"questions\":[{\"id\":\"preview\",\"title\":\"What can we remove?\",\"kind\":\"text\"}]}",
+          "```",
+          "",
+          "## Response",
+          "",
+          "```pg-answers",
+          "{\"answers\":[],\"note\":\"Keep the example.\"}",
+          "```"
+        ]
+      },
+      "expect": {
+        "req": "editor",
+        "name": "编辑内容",
+        "ok": true,
+        "blockers": [],
+        "steps": [
+          {
+            "step": "charts",
+            "name": "Editor charts"
+          },
+          {
+            "step": "part-one",
+            "name": "Editor form"
+          },
+          {
+            "step": "part-two",
+            "name": "Editor preview"
+          }
+        ],
+        "inbox_delete": [
+          {
+            "id": "only-steps",
+            "kind": "ask",
+            "resolved": true,
+            "prompt": "### Keep the preview?\n\nQ1. What can we remove? [Open]"
+          }
+        ],
+        "inbox_unlink": [
+          {
+            "id": "shared-pending",
+            "kind": "todo",
+            "resolved": false,
+            "prompt": "Share the sample.",
+            "blocks": [
+              "charts"
+            ]
+          },
+          {
+            "id": "shared-resolved",
+            "kind": "ask",
+            "resolved": true,
+            "prompt": "Which format?\n\nUse the example.",
+            "blocks": [
+              "editor",
+              "charts-view",
+              "charts"
+            ]
+          }
+        ],
+        "rev": "1c66fa4a17d8"
+      }
+    },
+    {
+      "why": "A requirement with no steps can be removed directly when its only block slug also names a surviving step.",
+      "requirement": "charts",
+      "files": {
+        "steps/charts.md": [
+          "---",
+          "name: charts",
+          "title: Other charts",
+          "kind: fix",
+          "---",
+          "",
+          "Other charts."
+        ]
+      },
+      "expect": {
+        "req": "charts",
+        "name": "Charts",
+        "ok": true,
+        "blockers": [],
+        "steps": [],
+        "inbox_delete": [],
+        "inbox_unlink": [],
+        "rev": "8ca45dcc47dd"
+      }
+    }
+  ],
+  "write": {
+    "drafts": [
+      "PLAN.md",
+      "requirements/editor.md",
+      "steps/part-one.md",
+      "inbox/only-req.md",
+      "inbox/resolved/only-steps.md",
+      "inbox/shared-pending.md",
+      "inbox/resolved/shared-resolved.md"
+    ],
+    "unrelated_draft": "requirements/charts.md",
+    "unlink": {
+      "inbox/shared-pending.md": [
+        "blocks: [part-one, charts]",
+        "blocks: [charts]"
+      ],
+      "inbox/resolved/shared-resolved.md": [
+        "blocks: [editor, charts-view, part-two, charts]",
+        "blocks: [charts-view, charts]"
+      ]
+    },
+    "crlf": "inbox/resolved/shared-resolved.md",
+    "sessions": {
+      "version": 2,
+      "reqs": {
+        "editor": {
+          "editor-session": {
+            "at": 101,
+            "created": true
+          }
+        },
+        "charts": {
+          "charts-session": {
+            "at": 102
+          }
+        }
+      }
+    },
+    "changes": [
+      "M\tPLAN.md",
+      "D\tinbox/only-req.md",
+      "D\tinbox/resolved/only-steps.md",
+      "M\tinbox/resolved/shared-resolved.md",
+      "M\tinbox/shared-pending.md",
+      "D\trequirements/editor.md",
+      "D\tsteps/part-one.md",
+      "D\tsteps/part-two.md"
+    ]
+  }
+}

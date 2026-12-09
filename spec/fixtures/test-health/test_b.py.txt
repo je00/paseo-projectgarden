@@ -1,0 +1,9 @@
+import time
+import unittest
+import helper
+
+class NeedsSetup(unittest.TestCase):
+    def test_setup(self):
+        self.assertTrue(helper.READY)
+        time.sleep(0)
+        time.sleep(0)  # wait: 样例明确写了理由

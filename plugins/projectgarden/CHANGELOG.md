@@ -1,0 +1,10 @@
+# Project Garden plugin changes
+
+## 6.9.0
+
+First public release. Earlier versions were developed in a private repository and are not published.
+
+- `projectgarden-rules`: manage a project's requirements and steps in a managed plan repository kept outside the code repository. The plan records intent; status comes from Git history, branches, worktrees and agent sessions. Covers taking steps with `pg take`, merging with `pg land`, deploying with `pg deploy`, architecture and test baselines that may only improve, path-triggered review, cleanup of working files and branches, and session naming. `references/` describes the plan format, code health, agent integration, pushing to main and Git hooks, reconciliation and review, onboarding, and the Projects page in Paseo.
+- `dev-workflow`: one step, one session. Covers questioning new requirements until they are clear, splitting them into steps, picking models from the model table, taking a step through to merge, deploying and setting the deploy method, path-triggered review, and what to do on an undecided question. `references/` covers planning, the model table, deployment, module boundaries and testing.
+- `commit-style`: how to write commit, merge and release messages, and which fixed strings the board and `pg` read from commits.
+- The skills are written in English. Sessions reply in the user's language and write plans in the project's language (English or Simplified Chinese).

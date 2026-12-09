@@ -1,0 +1,19 @@
+{
+  "name": "projectgarden",
+  "description": "Project Garden takes AI-built software from idea to delivery. Install skills for planning, development, commit messages, and writing instructions for agents.",
+  "owner": {
+    "name": "Project Garden maintainers"
+  },
+  "plugins": [
+    {
+      "name": "projectgarden",
+      "source": "./plugins/projectgarden",
+      "description": "Project Garden skills for planning, building, checking, and shipping software with AI agents."
+    },
+    {
+      "name": "write-docs",
+      "source": "./plugins/write-docs",
+      "description": "Use when writing or editing rules, skills and prompts for AI sessions (CLAUDE.md, AGENTS.md, SKILL.md, scheduled-task prompts, shared rules, repository docs), and when turning corrections from a conversation into rules or new skills."
+    }
+  ]
+}

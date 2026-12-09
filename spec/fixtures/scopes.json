@@ -1,0 +1,23 @@
+{
+  "defaults": {"labels": {"app": "app", "app-private": "私域"}, "primary": "app"},
+  "parse": [
+    {"why": "未指定仓库标签的路径归主仓库，机器有自己的范围",
+     "items": ["tools/pgtool/", "spec/", "machine:测试机"], "scope": [["app", "tools/pgtool"], ["app", "spec"], [null, "测试机"]]},
+    {"why": "路径可以指定另一个仓库的标签", "items": ["api/pay/", "私域:pay/"],
+     "scope": [["app", "api/pay"], ["app-private", "pay"]]},
+    {"why": "路径按段归一化，一点表示整个仓库", "items": ["./a//b/", "私域:."],
+     "scope": [["app", "a/b"], ["app-private", ""]]},
+    {"why": "同一个路径重复写了只算一项", "items": ["a/", "a"], "scope": [["app", "a"]]},
+    {"why": "没写范围时没有项", "items": [], "scope": []}
+  ],
+  "overlap": [
+    {"why": "同一个路径重叠", "a": ["api/login/"], "b": ["api/login"], "overlap": [["app", "api/login"], ["app", "api/login"]]},
+    {"why": "一个是另一个的前缀（按路径段）重叠，报两边各自的那一项", "a": ["web/", "api/login/"], "b": ["api/login/tests/x.py"],
+     "overlap": [["app", "api/login"], ["app", "api/login/tests/x.py"]]},
+    {"why": "按路径段比：a/b 和 a/bc 不重叠", "a": ["a/b"], "b": ["a/bc/"], "overlap": null},
+    {"why": "机器项名字相同重叠", "a": ["web/", "机器:测试机"], "b": ["api/", "machine:测试机"], "overlap": [[null, "测试机"], [null, "测试机"]]},
+    {"why": "机器项名字不同不重叠；机器项跟同名的路径不算重叠", "a": ["机器:测试机"], "b": ["机器:预发机", "测试机"], "overlap": null},
+    {"why": "不同仓库的路径不重叠", "a": ["pay/"], "b": ["私域:pay/"], "overlap": null},
+    {"why": "整个仓库和这个仓库里的任一路径重叠", "a": ["私域:."], "b": ["web/", "私域:pay/x.go"], "overlap": [["app-private", ""], ["app-private", "pay/x.go"]]}
+  ]
+}

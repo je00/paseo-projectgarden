@@ -1,0 +1,71 @@
+{
+  "import": {
+    "repo": "app",
+    "main": [["rollback", {"unit": "tree-a"}, 310], ["second", {"unit": "tree-b", "web": "web-b"}, 220], ["first", {"unit": "tree-a"}, 100]],
+    "ratios": {"unit": 2, "web": 1, "no-ratio": null},
+    "previous": {
+      "app/unit": {
+        "first": {"at": 100, "cpu": 21, "ratio": 1.5, "run": "first-run", "measured": 95},
+        "overlapped": {"at": 55, "cpu": 14, "ratio": 1.5, "run": "late-overlap", "measured": 58},
+        "pruned": {"at": 30, "cpu": 15, "ratio": 1.5, "run": "pruned-run", "measured": 25}
+      },
+      "app/removed": {"first": {"at": 100, "cpu": 15, "ratio": 1, "run": "removed-run", "measured": 95}}
+    },
+    "runs": [
+      {"id": "first-run", "version": 2, "at": 95, "suite_tree": {"unit": "tree-a"}, "cpu_totals": {"unit": 21}},
+      {"id": "web-run", "version": 2, "at": 200, "suite_tree": {"web": "web-b"}, "cpu_totals": {"web": 11}},
+      {"id": "earlier", "version": 2, "at": 210, "suite_tree": {"unit": "tree-b"}, "cpu_totals": {"unit": 24}},
+      {"id": "unit-run", "version": 2, "ancestor": false, "at": 215, "suite_tree": {"unit": "tree-b"}, "cpu_totals": {"unit": 41.5}},
+      {"id": "rollback-run", "version": 2, "at": 305, "suite_tree": {"unit": "tree-a"}, "cpu_totals": {"unit": 43}},
+      {"id": "dirty", "version": 2, "at": 216, "suite_tree": {"unit": "tree-b"}, "dirty": true, "cpu_totals": {"unit": 999}},
+      {"id": "busy", "version": 2, "at": 217, "suite_tree": {"unit": "tree-b"}, "others": 4, "cpus": 1, "cpu_totals": {"unit": 999}},
+      {"id": "late-overlap", "version": 2, "at": 218, "suite_tree": {}, "overlap": true, "cpu_totals": {"unit": 999}},
+      {"id": "no-tree", "version": 2, "at": 219, "suite_tree": {}, "cpu_totals": {"unit": 999}},
+      {"id": "no-main-tree", "version": 2, "at": 219, "suite_tree": {"unit": "side-tree"}, "cpu_totals": {"unit": 999}},
+      {"id": "legacy", "version": 1, "at": 219, "suite_tree": {"unit": "tree-b"}, "cpu_totals": {"classes": 999}},
+      {"id": "inactive", "version": 2, "at": 219, "suite_tree": {"unit": "tree-b"}, "cpu_totals": {"removed": 999, "no-ratio": 999}}
+    ],
+    "expect": {
+      "app/unit": {
+        "first": {"at": 100, "cpu": 21, "ratio": 1.5, "run": "first-run", "measured": 95},
+        "pruned": {"at": 30, "cpu": 15, "ratio": 1.5, "run": "pruned-run", "measured": 25},
+        "second": {"at": 220, "cpu": 41.5, "ratio": 2, "run": "unit-run", "measured": 215},
+        "rollback": {"at": 310, "cpu": 43, "ratio": 2, "run": "rollback-run", "measured": 305}
+      },
+      "app/removed": {"first": {"at": 100, "cpu": 15, "ratio": 1, "run": "removed-run", "measured": 95}},
+      "app/web": {"second": {"at": 220, "cpu": 11, "ratio": 1, "run": "web-run", "measured": 200}}
+    }
+  },
+  "series": {
+    "zone": "Asia/Shanghai",
+    "now": 1771295400,
+    "suites": [
+      {"repo": "app-code", "name": "unit", "key": "app/unit", "ratio": 4},
+      {"repo": "worker", "name": "web", "key": "worker/web", "ratio": null}
+    ],
+    "points": {
+      "app/unit": {
+        "a3": {"at": 1771070400, "cpu": 87, "ratio": 2.1, "run": "later-commit", "measured": 1771070401},
+        "a1": {"at": 1770984000, "cpu": 80, "ratio": 2, "run": "first-commit", "measured": 1770984001},
+        "a2": {"at": 1771005600, "cpu": 122, "ratio": 2, "run": "earlier-commit", "measured": 1771070402}
+      },
+      "worker/web": {
+        "b1": {"at": 1771209000, "cpu": 12, "ratio": 1, "run": "first-web", "measured": 1771209001}
+      },
+      "app/old": {
+        "a0": {"at": 1770897600, "cpu": 5, "ratio": 1, "run": "old-suite", "measured": 1770897601}
+      }
+    },
+    "expect": {
+      "status": "ok",
+      "suites": [{"repo": "app-code", "name": "unit"}, {"repo": "worker", "name": "web"}],
+      "days": [
+        {"date": "2026-02-13", "seconds": [40, null]},
+        {"date": "2026-02-14", "seconds": [41.4, null]},
+        {"date": "2026-02-15", "seconds": [41.4, null]},
+        {"date": "2026-02-16", "seconds": [41.4, 12]},
+        {"date": "2026-02-17", "seconds": [41.4, 12]}
+      ]
+    }
+  }
+}

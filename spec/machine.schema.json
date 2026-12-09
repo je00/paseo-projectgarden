@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "machine.schema.json",
+  "title": "Project Garden machine settings",
+  "type": "object",
+  "properties": {
+    "quota": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Shared test parallelism quota across projects on this machine. When omitted, defaults to performance cores, then physical cores, then logical cores."
+    }
+  },
+  "additionalProperties": true
+}

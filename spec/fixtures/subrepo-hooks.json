@@ -1,0 +1,5 @@
+{
+  "repositories": ["source", "assets"],
+  "primaryInclude": ["CLAUDE.local.md"],
+  "gitHooks": ["commit-msg", "pre-commit", "pre-merge-commit", "pre-push"]
+}

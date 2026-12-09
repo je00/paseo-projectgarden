@@ -1,0 +1,198 @@
+{
+  "why": "The graph preserves hard prerequisites, all non-ancestor overlaps, and project placement when filtered.",
+  "files": {
+    "PLAN.md": ["# PLAN", "", "## Open", "1. `delivery` Delivery", "2. `foundation` Foundation", "3. `draft` Draft"],
+    "requirements/delivery.md": ["---", "name: delivery", "title: Delivery", "from: owner", "confirmed: 2030-01-01", "confirmed_with: grilling", "---", "## Original", "Delivery", "## Goal", "Delivery", "## Non-Goals", "None.", "## Acceptance Criteria", "Delivery", "## Approach", "Delivery"],
+    "requirements/foundation.md": ["---", "name: foundation", "title: Foundation", "from: owner", "confirmed: 2030-01-01", "confirmed_with: grilling", "aliases: [Base Work]", "---", "## Original", "Foundation", "## Goal", "Foundation", "## Non-Goals", "None.", "## Acceptance Criteria", "Foundation", "## Approach", "Foundation"],
+    "requirements/draft.md": ["---", "name: draft", "title: Draft", "from: owner", "---", "## Original", "Draft", "## Goal", "Draft", "## Non-Goals", "None.", "## Acceptance Criteria", "Draft", "## Approach", "Draft"],
+    "steps/build.md": ["---", "name: build", "title: Build", "req: foundation", "scope: [src/core/, src/core/tests/, ops:deploy/, machine:build-box]", "difficulty: medium", "types: [backend]", "hits: []", "---", "Build"],
+    "steps/implementation.md": ["---", "name: implementation", "title: Implementation", "req: foundation", "scope: [src/core/impl.py]", "difficulty: medium", "types: [backend]", "hits: []", "after: [build]", "---", "Implementation"],
+    "steps/publish.md": ["---", "name: publish", "title: Publish", "req: delivery", "scope: [src/publish/]", "difficulty: medium", "types: [backend]", "hits: []", "after: [build, implementation, draft-api, candidate]", "---", "Publish"],
+    "steps/verify.md": ["---", "name: verify", "title: Verify", "req: delivery", "scope: [src/publish/report.md]", "difficulty: medium", "types: [backend]", "hits: []", "---", "Verify"],
+    "steps/side.md": ["---", "name: side", "title: Side task", "kind: fix", "scope: [src/core/tests/smoke.py, ops:deploy/stage.yml, ops:deploy/verify.yml, machine:build-box]", "difficulty: medium", "types: [backend]", "hits: []", "---", "Side task"],
+    "steps/probe.md": ["---", "name: probe", "title: Probe", "req: delivery", "scope: [steps/detail.md]", "difficulty: medium", "types: [backend]", "hits: []", "---", "Probe"],
+    "steps/detail.md": ["---", "name: detail", "title: Detail", "req: delivery", "after: [probe]", "---", "Detail"],
+    "steps/later.md": ["---", "name: later", "title: Later", "req: delivery", "scope: [src/core/support.py]", "difficulty: medium", "types: [backend]", "hits: []", "after: [probe]", "---", "Later"],
+    "steps/a-check.md": ["---", "name: a-check", "title: Check A", "req: delivery", "scope: [checks/]", "difficulty: medium", "types: [backend]", "hits: []", "after: [probe]", "---", "Check A"],
+    "steps/z-check.md": ["---", "name: z-check", "title: Check Z", "req: delivery", "scope: [checks/final.py]", "difficulty: medium", "types: [backend]", "hits: []", "after: [probe]", "---", "Check Z"],
+    "steps/draft-design.md": ["---", "name: draft-design", "title: Draft design", "req: draft", "scope: [src/design/]", "difficulty: medium", "types: [backend]", "hits: []", "---", "Draft design"],
+    "steps/draft-api.md": ["---", "name: draft-api", "title: Draft API", "req: draft", "scope: [src/draft/]", "difficulty: medium", "types: [backend]", "hits: []", "after: [draft-design]", "---", "Draft API"],
+    "steps/draft-copy.md": ["---", "name: draft-copy", "title: Draft copy", "req: draft", "scope: [src/copy/]", "difficulty: medium", "types: [backend]", "hits: []", "---", "Draft copy"],
+    "steps/candidate.md": ["---", "name: candidate", "title: Candidate", "kind: candidate", "scope: [src/candidate/]", "difficulty: medium", "types: [backend]", "hits: []", "---", "Candidate"],
+    "steps/candidate-unused.md": ["---", "name: candidate-unused", "title: Unused candidate", "kind: candidate", "scope: [src/unused/]", "difficulty: medium", "types: [backend]", "hits: []", "---", "Unused candidate"],
+    "steps/merged-prep.md": ["---", "name: merged-prep", "title: Merged preparation", "req: foundation", "scope: [src/core/]", "difficulty: medium", "types: [backend]", "hits: []", "---", "Merged preparation"],
+    "steps/completed.md": ["---", "name: completed", "title: Completed work", "req: foundation", "scope: [src/completed/]", "difficulty: medium", "types: [backend]", "hits: []", "---", "Completed work"],
+    "steps/reuse.md": ["---", "name: reuse", "title: Reuse", "req: foundation", "scope: [docs/reuse.md]", "difficulty: medium", "types: [backend]", "hits: []", "after: [merged-prep, completed, archived]", "---", "Reuse"],
+    "steps/done/archived.md": ["---", "name: archived", "title: Archived work", "kind: fix", "scope: [docs/archived.md]", "difficulty: medium", "types: [backend]", "hits: []", "done: 2030-01-01", "---", "Archived work"],
+    "ideas/i20300101-110000.md": ["---", "name: i20300101-110000", "created_at: 2030-01-01T11:00:00Z", "---", "An idea for later"]
+  },
+  "facts": {
+    "build": {
+      "claimed": true
+    }
+  },
+  "steps": {
+    "build": ["in-progress", "action-needed"],
+    "merged-prep": ["merged", null],
+    "completed": ["live", null]
+  },
+  "line_limit": 4,
+  "expect": {
+    "seats": {
+      "used": 1,
+      "limit": 4
+    },
+    "requirements": [
+      {"req": "delivery", "title": "Delivery", "confirmed": true},
+      {"req": "foundation", "title": "Foundation", "confirmed": true},
+      {"req": "draft", "title": "Draft", "confirmed": false}
+    ],
+    "independent": ["verify", "reuse"],
+    "waves": [
+      {"wave": 1, "steps": ["build", "probe", "draft-design", "candidate", "side"]},
+      {"wave": 2, "steps": ["a-check", "z-check", "detail", "later", "implementation", "draft-api"]},
+      {"wave": 3, "steps": ["publish"]}
+    ],
+    "cycle": [],
+    "nodes": [
+      {"step": "verify", "name": "Verify", "req": "delivery", "req_confirmed": true, "state": "ready", "mark": null, "startable": true, "blocker_codes": [], "wave": 1},
+      {"step": "reuse", "name": "Reuse", "req": "foundation", "req_confirmed": true, "state": "ready", "mark": null, "startable": true, "blocker_codes": [], "wave": 1},
+      {"step": "build", "name": "Build", "req": "foundation", "req_confirmed": true, "state": "in-progress", "mark": "action-needed", "startable": false, "blocker_codes": [], "wave": 1},
+      {"step": "probe", "name": "Probe", "req": "delivery", "req_confirmed": true, "state": "ready", "mark": null, "startable": true, "blocker_codes": [], "wave": 1},
+      {"step": "draft-design", "name": "Draft design", "req": "draft", "req_confirmed": false, "state": "ready", "mark": null, "startable": false, "blocker_codes": ["clarify"], "wave": 1},
+      {"step": "candidate", "name": "Candidate", "req": null, "req_confirmed": true, "state": "candidate", "mark": null, "startable": false, "blocker_codes": [], "wave": 1},
+      {"step": "side", "name": "Side task", "req": null, "req_confirmed": true, "state": "ready", "mark": null, "startable": false, "blocker_codes": ["overlap"], "wave": 1},
+      {"step": "a-check", "name": "Check A", "req": "delivery", "req_confirmed": true, "state": "ready", "mark": null, "startable": false, "blocker_codes": ["after"], "wave": 2},
+      {"step": "z-check", "name": "Check Z", "req": "delivery", "req_confirmed": true, "state": "ready", "mark": null, "startable": false, "blocker_codes": ["after"], "wave": 2},
+      {"step": "detail", "name": "Detail", "req": "delivery", "req_confirmed": true, "state": "needs-details", "mark": null, "startable": false, "blocker_codes": [], "wave": 2},
+      {"step": "later", "name": "Later", "req": "delivery", "req_confirmed": true, "state": "ready", "mark": null, "startable": false, "blocker_codes": ["after", "overlap"], "wave": 2},
+      {"step": "implementation", "name": "Implementation", "req": "foundation", "req_confirmed": true, "state": "ready", "mark": null, "startable": false, "blocker_codes": ["after", "overlap"], "wave": 2},
+      {"step": "draft-api", "name": "Draft API", "req": "draft", "req_confirmed": false, "state": "ready", "mark": null, "startable": false, "blocker_codes": ["clarify", "after"], "wave": 2},
+      {"step": "publish", "name": "Publish", "req": "delivery", "req_confirmed": true, "state": "ready", "mark": null, "startable": false, "blocker_codes": ["after"], "wave": 3}
+    ],
+    "edges": [
+      {"from": "probe", "to": "a-check", "kind": "after"},
+      {"from": "probe", "to": "z-check", "kind": "after"},
+      {"from": "probe", "to": "detail", "kind": "detailed-by"},
+      {"from": "probe", "to": "later", "kind": "after"},
+      {"from": "build", "to": "implementation", "kind": "after"},
+      {"from": "draft-design", "to": "draft-api", "kind": "after"},
+      {"from": "candidate", "to": "publish", "kind": "after"},
+      {"from": "implementation", "to": "publish", "kind": "after"},
+      {"from": "draft-api", "to": "publish", "kind": "after"}
+    ],
+    "overlaps": [
+      {"steps": ["a-check", "z-check"], "same_wave": true, "live_blocking": false, "items": [{"repo": "main", "path": "checks/final.py"}]},
+      {"steps": ["build", "later"], "same_wave": false, "live_blocking": false, "items": [{"repo": "main", "path": "src/core/support.py"}]},
+      {"steps": ["build", "side"], "same_wave": true, "live_blocking": true, "items": [{"repo": "main", "path": "src/core/tests/smoke.py"},{"repo": "ops", "path": "deploy/stage.yml"},{"repo": "ops", "path": "deploy/verify.yml"},{"machine": "build-box"}]},
+      {"steps": ["publish", "verify"], "same_wave": false, "live_blocking": false, "items": [{"repo": "main", "path": "src/publish/report.md"}]}
+    ]
+  },
+  "filtered": {
+    "delivery": {
+      "seats": {
+        "used": 1,
+        "limit": 4
+      },
+      "requirements": [
+        {"req": "delivery", "title": "Delivery", "confirmed": true},
+        {"req": "foundation", "title": "Foundation", "confirmed": true},
+        {"req": "draft", "title": "Draft", "confirmed": false}
+      ],
+      "independent": ["verify"],
+      "waves": [
+        {"wave": 1, "steps": ["build", "probe", "draft-design", "candidate"]},
+        {"wave": 2, "steps": ["a-check", "z-check", "detail", "later", "implementation", "draft-api"]},
+        {"wave": 3, "steps": ["publish"]}
+      ],
+      "cycle": [],
+      "nodes": [
+        {"step": "verify", "name": "Verify", "req": "delivery", "req_confirmed": true, "state": "ready", "mark": null, "startable": true, "blocker_codes": [], "wave": 1},
+        {"step": "build", "name": "Build", "req": "foundation", "req_confirmed": true, "state": "in-progress", "mark": "action-needed", "startable": false, "blocker_codes": [], "wave": 1},
+        {"step": "probe", "name": "Probe", "req": "delivery", "req_confirmed": true, "state": "ready", "mark": null, "startable": true, "blocker_codes": [], "wave": 1},
+        {"step": "draft-design", "name": "Draft design", "req": "draft", "req_confirmed": false, "state": "ready", "mark": null, "startable": false, "blocker_codes": ["clarify"], "wave": 1},
+        {"step": "candidate", "name": "Candidate", "req": null, "req_confirmed": true, "state": "candidate", "mark": null, "startable": false, "blocker_codes": [], "wave": 1},
+        {"step": "a-check", "name": "Check A", "req": "delivery", "req_confirmed": true, "state": "ready", "mark": null, "startable": false, "blocker_codes": ["after"], "wave": 2},
+        {"step": "z-check", "name": "Check Z", "req": "delivery", "req_confirmed": true, "state": "ready", "mark": null, "startable": false, "blocker_codes": ["after"], "wave": 2},
+        {"step": "detail", "name": "Detail", "req": "delivery", "req_confirmed": true, "state": "needs-details", "mark": null, "startable": false, "blocker_codes": [], "wave": 2},
+        {"step": "later", "name": "Later", "req": "delivery", "req_confirmed": true, "state": "ready", "mark": null, "startable": false, "blocker_codes": ["after", "overlap"], "wave": 2},
+        {"step": "implementation", "name": "Implementation", "req": "foundation", "req_confirmed": true, "state": "ready", "mark": null, "startable": false, "blocker_codes": ["after", "overlap"], "wave": 2},
+        {"step": "draft-api", "name": "Draft API", "req": "draft", "req_confirmed": false, "state": "ready", "mark": null, "startable": false, "blocker_codes": ["clarify", "after"], "wave": 2},
+        {"step": "publish", "name": "Publish", "req": "delivery", "req_confirmed": true, "state": "ready", "mark": null, "startable": false, "blocker_codes": ["after"], "wave": 3}
+      ],
+      "edges": [
+        {"from": "probe", "to": "a-check", "kind": "after"},
+        {"from": "probe", "to": "z-check", "kind": "after"},
+        {"from": "probe", "to": "detail", "kind": "detailed-by"},
+        {"from": "probe", "to": "later", "kind": "after"},
+        {"from": "build", "to": "implementation", "kind": "after"},
+        {"from": "draft-design", "to": "draft-api", "kind": "after"},
+        {"from": "candidate", "to": "publish", "kind": "after"},
+        {"from": "implementation", "to": "publish", "kind": "after"},
+        {"from": "draft-api", "to": "publish", "kind": "after"}
+      ],
+      "overlaps": [
+        {"steps": ["a-check", "z-check"], "same_wave": true, "live_blocking": false, "items": [{"repo": "main", "path": "checks/final.py"}]},
+        {"steps": ["build", "later"], "same_wave": false, "live_blocking": false, "items": [{"repo": "main", "path": "src/core/support.py"}]},
+        {"steps": ["publish", "verify"], "same_wave": false, "live_blocking": false, "items": [{"repo": "main", "path": "src/publish/report.md"}]}
+      ]
+    },
+    "foundation": {
+      "seats": {
+        "used": 1,
+        "limit": 4
+      },
+      "requirements": [
+        {"req": "foundation", "title": "Foundation", "confirmed": true}
+      ],
+      "independent": ["reuse"],
+      "waves": [
+        {"wave": 1, "steps": ["build"]},
+        {"wave": 2, "steps": ["implementation"]}
+      ],
+      "cycle": [],
+      "nodes": [
+        {"step": "reuse", "name": "Reuse", "req": "foundation", "req_confirmed": true, "state": "ready", "mark": null, "startable": true, "blocker_codes": [], "wave": 1},
+        {"step": "build", "name": "Build", "req": "foundation", "req_confirmed": true, "state": "in-progress", "mark": "action-needed", "startable": false, "blocker_codes": [], "wave": 1},
+        {"step": "implementation", "name": "Implementation", "req": "foundation", "req_confirmed": true, "state": "ready", "mark": null, "startable": false, "blocker_codes": ["after", "overlap"], "wave": 2}
+      ],
+      "edges": [
+        {"from": "build", "to": "implementation", "kind": "after"}
+      ],
+      "overlaps": []
+    }
+  },
+  "cycles": {
+    "why": "An after cycle and a detailing cycle leave all their downstream steps unscheduled.",
+    "files": {
+      "steps/loop-left.md": ["---", "name: loop-left", "title: Loop left", "kind: fix", "scope: [cycle/]", "difficulty: medium", "types: [backend]", "hits: []", "after: [loop-right]", "---", "Loop left"],
+      "steps/loop-right.md": ["---", "name: loop-right", "title: Loop right", "kind: fix", "scope: [cycle/]", "difficulty: medium", "types: [backend]", "hits: []", "after: [loop-left]", "---", "Loop right"],
+      "steps/trapped.md": ["---", "name: trapped", "title: Trapped", "kind: fix", "scope: [cycle/]", "difficulty: medium", "types: [backend]", "hits: []", "after: [loop-left]", "---", "Trapped"],
+      "steps/pending.md": ["---", "name: pending", "title: Pending details", "kind: fix", "---", "Pending details"],
+      "steps/scout.md": ["---", "name: scout", "title: Scout", "kind: fix", "scope: [steps/pending.md, cycle/]", "difficulty: medium", "types: [backend]", "hits: []", "after: [pending]", "---", "Scout"],
+      "steps/flow-root.md": ["---", "name: flow-root", "title: Flow root", "kind: fix", "scope: [flow/root]", "difficulty: medium", "types: [backend]", "hits: []", "---", "Flow root"],
+      "steps/flow-tail.md": ["---", "name: flow-tail", "title: Flow tail", "kind: fix", "scope: [flow/tail]", "difficulty: medium", "types: [backend]", "hits: []", "after: [flow-root]", "---", "Flow tail"]
+    },
+    "expect": {
+      "independent": [],
+      "waves": [
+        {"wave": 1, "steps": ["flow-root"]},
+        {"wave": 2, "steps": ["flow-tail"]}
+      ],
+      "cycle": ["loop-left", "loop-right", "pending", "scout", "trapped"],
+      "edges": [
+        {"from": "flow-root", "to": "flow-tail", "kind": "after"},
+        {"from": "loop-right", "to": "loop-left", "kind": "after"},
+        {"from": "loop-left", "to": "loop-right", "kind": "after"},
+        {"from": "scout", "to": "pending", "kind": "detailed-by"},
+        {"from": "pending", "to": "scout", "kind": "after"},
+        {"from": "loop-left", "to": "trapped", "kind": "after"}
+      ],
+      "overlaps": [
+        {"steps": ["loop-left", "scout"], "same_wave": false, "live_blocking": false, "items": [{"repo": "main", "path": "cycle"}]},
+        {"steps": ["loop-right", "scout"], "same_wave": false, "live_blocking": false, "items": [{"repo": "main", "path": "cycle"}]},
+        {"steps": ["scout", "trapped"], "same_wave": false, "live_blocking": false, "items": [{"repo": "main", "path": "cycle"}]}
+      ]
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "why": "去掉空树、同仓同分支取最新非空合并、多仓步骤齐合后取最后非空合并",
+  "now": 1796126400,
+  "zone": "UTC",
+  "repos": {
+    "app": [
+      {"sha": "a7", "stamp": 1796212800, "branch": "future", "empty": false, "tip": "t7"},
+      {"sha": "a6", "stamp": 1796036400, "branch": "empty-only", "empty": true, "tip": "t6"},
+      {"sha": "a5", "stamp": 1796032800, "branch": "repeat", "empty": true, "tip": "t5"},
+      {"sha": "a4", "stamp": 1796029200, "branch": "repeat", "empty": false, "tip": "t4"},
+      {"sha": "a3", "stamp": 1795946400, "branch": "half", "empty": false, "tip": "t3"},
+      {"sha": "a8", "stamp": 1795942800, "branch": "multi-empty", "empty": false, "tip": "t8"},
+      {"sha": "a2", "stamp": 1795860000, "branch": "repeat", "empty": false, "tip": "t2"},
+      {"sha": "a1", "stamp": 1795773600, "branch": "pair", "empty": false, "tip": "t1"},
+      {"sha": "a0", "stamp": 1795255200, "branch": "archived", "empty": false, "tip": "t0"}
+    ],
+    "worker": [
+      {"sha": "b5", "stamp": 1796124600, "branch": "multi-empty", "empty": true, "tip": "u5"},
+      {"sha": "b4", "stamp": 1796122800, "branch": "pair", "empty": true, "tip": "u4"},
+      {"sha": "b3", "stamp": 1796036400, "branch": "extra", "empty": false, "tip": "u3"},
+      {"sha": "b2", "stamp": 1795860000, "branch": "repeat", "empty": false, "tip": "u2"},
+      {"sha": "b1", "stamp": 1795860000, "branch": "pair", "empty": false, "tip": "u1"}
+    ]
+  },
+  "steps": [
+    ["empty-only", [["app", "empty-only"]]],
+    ["repeat", [["app", "repeat"]]],
+    ["half", [["app", "half"], ["worker", "half"]]],
+    ["pair", [["app", "pair"], ["worker", "pair"]]],
+    ["multi-empty", [["app", "multi-empty"], ["worker", "multi-empty"]]],
+    ["archived", [["app", "archived"]]]
+  ],
+  "expect": {
+    "steps": [
+      [1796029200, "app", "repeat", "a4", "t4", "repeat"],
+      [1795860000, "worker", "pair", "b1", "u1", "pair"],
+      [1795942800, "app", "multi-empty", "a8", "t8", "multi-empty"],
+      [1795255200, "app", "archived", "a0", "t0", "archived"]
+    ],
+    "days": [
+      ["2026-11-25", 0], ["2026-11-26", 0], ["2026-11-27", 0],
+      ["2026-11-28", 1], ["2026-11-29", 1], ["2026-11-30", 1], ["2026-12-01", 0]
+    ],
+    "weeks": {"week": 3, "prev": 1}
+  }
+}

@@ -1,0 +1,4 @@
+CLAUDE.local.md
+# 测试健康在临时检出量 Node 基准比例时复用已装的依赖。
+# Paseo 开副本时把 node_modules/.bin 里的链接复制成普通文件，用不了；package.json 的脚本别经 .bin 调命令。
+tools/paseo-plugin/node_modules

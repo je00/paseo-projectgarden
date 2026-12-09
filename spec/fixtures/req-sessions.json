@@ -1,0 +1,79 @@
+{
+  "bound": "working-step",
+  "creator": "planner-a",
+  "writes": [
+    {"args": ["req", "add", "sample", "样例需求", "--original", "请登记样例"], "session": "planner-a",
+     "expect": {"first": ["old"], "sample": ["planner-a"]}, "created_only": ["planner-a"]},
+    {"args": ["req", "body", "sample"], "session": "planner-b", "body": "sample",
+     "expect": {"first": ["old"], "sample": ["planner-a", "planner-b"]}, "created_only": ["planner-a"]},
+    {"args": ["req", "rename", "sample", "修改标题"], "session": "planner-c",
+     "expect": {"first": ["old"], "sample": ["planner-a", "planner-b", "planner-c"]}, "created_only": ["planner-a"]},
+    {"args": ["req", "add", "terminal", "终端需求", "--original", "从终端登记"],
+     "expect": {"first": ["old"], "sample": ["planner-a", "planner-b", "planner-c"]}, "created_only": ["planner-a"]},
+    {"args": ["req", "add", "step-note", "登记需求", "--original", "从做一步的会话登记"], "session": "working-step",
+     "expect": {"first": ["old"], "sample": ["planner-a", "planner-b", "planner-c"]}, "created_only": ["planner-a"]},
+    {"args": ["plan", "push", "requirements/sample.md"], "session": "selected",
+     "drafts": ["requirements/sample.md", "requirements/terminal.md", "requirements/step-note.md"],
+     "expect": {"first": ["old"], "sample": ["planner-a", "planner-b", "planner-c", "selected"]}, "created_only": ["planner-a"]},
+    {"args": ["plan", "push"], "session": "all-drafts",
+     "expect": {"first": ["old"], "sample": ["planner-a", "planner-b", "planner-c", "selected"],
+                "step-note": ["all-drafts"], "terminal": ["all-drafts"]}, "created_only": ["planner-a"]},
+    {"args": ["req", "confirm", "sample", "--skill", "grilling"], "session": "planner-a",
+     "expect": {"first": ["old"], "sample": ["planner-a", "planner-b", "planner-c", "selected"],
+                "step-note": ["all-drafts"], "terminal": ["all-drafts"]}},
+    {"args": ["step", "add", "sample-step", "样例步", "--req", "sample", "--difficulty", "medium", "--type", "backend", "--hit", "0"],
+     "session": "planner-d",
+     "expect": {"first": ["old"], "sample": ["planner-a", "planner-b", "planner-c", "planner-d", "selected"],
+                "step-note": ["all-drafts"], "terminal": ["all-drafts"]}},
+    {"args": ["step", "body", "sample-step"], "session": "planner-e", "input": "改过的样例步正文。\n",
+     "expect": {"first": ["old"], "sample": ["planner-a", "planner-b", "planner-c", "planner-d", "planner-e", "selected"],
+                "step-note": ["all-drafts"], "terminal": ["all-drafts"]}},
+    {"args": ["step", "add", "loose-fix", "零碎修补", "--fix", "--difficulty", "medium", "--type", "backend", "--hit", "0"],
+     "session": "planner-f",
+     "expect": {"first": ["old"], "sample": ["planner-a", "planner-b", "planner-c", "planner-d", "planner-e", "selected"],
+                "step-note": ["all-drafts"], "terminal": ["all-drafts"]}},
+    {"args": ["plan", "push"], "session": "step-draft", "drafts": ["steps/feat-y.md"],
+     "expect": {"first": ["old", "step-draft"], "sample": ["planner-a", "planner-b", "planner-c", "planner-d", "planner-e", "selected"],
+                "step-note": ["all-drafts"], "terminal": ["all-drafts"]}}
+  ],
+  "stale": {"first": {"old": 1}, "archived": {"old": 1}, "removed": {"old": 1}},
+  "board": {
+    "states": {"sample": "to-clarify", "planned": "clarified", "first": "in-development"},
+    "records": {"sample": {"absent": {"at": 4, "created_only": true}, "b": {"at": 2},
+                           "a": {"at": 2, "created_only": true}, "latest": {"at": 3, "created": true}, "closed": {"at": 1}},
+                "planned": {"a": {"at": 5}, "absent": {"at": 6}}, "first": {"b": {"at": 7}}},
+    "snapshot": [
+      {"id": "a", "provider": "codex/sample", "name": "当面开的会话", "status": "idle"},
+      {"id": "b", "provider": "claude/sample", "name": "正在运行", "status": "running"},
+      {"id": "latest", "provider": "codex/sample", "name": "正在等批准", "status": "running"},
+      {"id": "closed", "provider": "codex/sample", "name": "已经关闭", "status": "closed"}
+    ],
+    "permissions": [{"agentId": "latest", "description": "核对需求正文"}],
+    "expect": {
+      "sample": [
+        {"id": "latest", "provider": "codex", "name": "正在等批准", "status": "wait", "at": 3, "created": true},
+        {"id": "a", "provider": "codex", "name": "当面开的会话", "status": "idle", "at": 2, "created": true, "created_only": true},
+        {"id": "b", "provider": "claude", "name": "正在运行", "status": "busy", "at": 2},
+        {"id": "closed", "provider": "codex", "name": "已经关闭", "status": "closed", "at": 1}
+      ],
+      "planned": [
+        {"id": "a", "provider": "codex", "name": "当面开的会话", "status": "idle", "at": 5}
+      ],
+      "first": []
+    },
+    "unreadable": {
+      "sample": [
+        {"id": "absent", "provider": null, "name": null, "status": "unknown", "at": 4, "created": true, "created_only": true},
+        {"id": "latest", "provider": null, "name": null, "status": "unknown", "at": 3, "created": true},
+        {"id": "a", "provider": null, "name": null, "status": "unknown", "at": 2, "created": true, "created_only": true},
+        {"id": "b", "provider": null, "name": null, "status": "unknown", "at": 2},
+        {"id": "closed", "provider": null, "name": null, "status": "unknown", "at": 1}
+      ],
+      "planned": [
+        {"id": "absent", "provider": null, "name": null, "status": "unknown", "at": 6},
+        {"id": "a", "provider": null, "name": null, "status": "unknown", "at": 5}
+      ],
+      "first": []
+    }
+  }
+}

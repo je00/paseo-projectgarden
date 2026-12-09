@@ -1,0 +1,91 @@
+[
+  {
+    "why": "待接手压过待开工和进行中，保留第一条进行中底行",
+    "req": "sample",
+    "steps": [
+      {"step": "a-running", "name": "正在写", "state": "in-progress", "mark": "developing", "running": true, "action": null},
+      {"step": "b-start", "name": "写文档", "state": "ready", "mark": null, "running": false, "action": {"id": "start", "step": "b-start", "mode": "take", "model": null}},
+      {"step": "c-resume", "name": "补校验", "state": "in-progress", "mark": "paused", "running": false, "action": {"id": "resume", "step": "c-resume", "model": null, "branches": [{"repo": "app", "branch": "c-resume"}], "resume_kind": "orphan"}},
+      {"step": "d-running", "name": "正在合并", "state": "in-progress", "mark": "merging", "running": true, "action": null}
+    ],
+    "expect": {"status_code": "ready-to-resume", "action_step": "c-resume", "running_step": {"step": "a-running", "name": "正在写"}}
+  },
+  {
+    "why": "可开工压过进行中，保留进行中底行",
+    "req": "sample",
+    "steps": [
+      {"step": "a-running", "name": "正在写", "state": "in-progress", "mark": "developing", "running": true, "action": null},
+      {"step": "b-start", "name": "写文档", "state": "ready", "mark": null, "running": false, "action": {"id": "start", "step": "b-start", "mode": "take", "model": null}}
+    ],
+    "expect": {"status_code": "ready", "action_step": "b-start", "running_step": {"step": "a-running", "name": "正在写"}}
+  },
+  {
+    "why": "任何在跑的步都可做底行，进行中压过会话空闲",
+    "req": "sample",
+    "steps": [
+      {"step": "idle", "name": "会话停了", "state": "in-progress", "mark": "session-idle", "running": false, "action": null},
+      {"step": "run", "name": "正在审查", "state": "in-progress", "mark": "in-review", "running": true, "action": null}
+    ],
+    "expect": {"status_code": "running", "action_step": null, "running_step": {"step": "run", "name": "正在审查"}}
+  },
+  {
+    "why": "有空闲会话，且无人接管的步受阻",
+    "req": "sample",
+    "steps": [
+      {"step": "idle", "name": "会话停了", "state": "in-progress", "mark": "session-idle", "running": false, "action": null},
+      {"step": "pause", "name": "暂停中", "state": "in-progress", "mark": "paused", "running": false, "action": null}
+    ],
+    "expect": {"status_code": "session-idle", "action_step": null, "running_step": null}
+  },
+  {
+    "why": "受阻的暂停压过受阻的已细化",
+    "req": "sample",
+    "steps": [
+      {"step": "pause", "name": "暂停中", "state": "in-progress", "mark": "paused", "running": false, "action": null},
+      {"step": "ready", "name": "已备好", "state": "ready", "mark": null, "running": false, "action": null}
+    ],
+    "expect": {"status_code": "paused", "action_step": null, "running_step": null}
+  },
+  {
+    "why": "受阻的已细化压过可细化",
+    "req": "sample",
+    "steps": [
+      {"step": "ready", "name": "已备好", "state": "ready", "mark": null, "running": false, "action": null},
+      {"step": "detail", "name": "写范围", "state": "needs-details", "mark": null, "running": false, "action": {"id": "detail", "step": "detail"}}
+    ],
+    "expect": {"status_code": "ready", "action_step": null, "running_step": null}
+  },
+  {
+    "why": "需要细化压过已合并，动作取第一条可以细化的步",
+    "req": "sample",
+    "steps": [
+      {"step": "a-merged", "name": "已合并", "state": "merged", "mark": null, "running": false, "action": null},
+      {"step": "b-blocked", "name": "等前置", "state": "needs-details", "mark": null, "running": false, "action": null},
+      {"step": "c-detail", "name": "补范围", "state": "needs-details", "mark": null, "running": false, "action": {"id": "detail", "step": "c-detail"}},
+      {"step": "d-detail", "name": "写做法", "state": "needs-details", "mark": null, "running": false, "action": {"id": "detail", "step": "d-detail"}}
+    ],
+    "expect": {"status_code": "needs-details", "action_step": "c-detail", "running_step": null}
+  },
+  {
+    "why": "待细化的步全受阻时没有动作",
+    "req": "sample",
+    "steps": [
+      {"step": "blocked", "name": "等前置", "state": "needs-details", "mark": null, "running": false, "action": null}
+    ],
+    "expect": {"status_code": "needs-details", "action_step": null, "running_step": null}
+  },
+  {
+    "why": "仅余已合并未上线的步",
+    "req": "sample",
+    "steps": [
+      {"step": "merged", "name": "已合并", "state": "merged", "mark": null, "running": false, "action": null}
+    ],
+    "expect": {"status_code": "merged", "action_step": null, "running_step": null}
+  },
+  {
+    "why": "已澄清的需求还没有步",
+    "req": "sample",
+    "steps": [],
+    "expect": {"status_code": "needs-details", "action_step": null, "running_step": null, "action_req": "sample"}
+  }
+]

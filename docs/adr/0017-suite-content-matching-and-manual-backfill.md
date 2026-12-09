@@ -1,0 +1,10 @@
+# Match test observations by suite content and backfill on request
+
+An unrelated commit can change the repository tree without affecting a **Test Suite**. A frequently run suite can also crowd another suite's observations out of repository-wide history. Match and retain observations per suite, and let the user request a measurement when one is missing.
+
+- Fingerprint each suite from its normalized definition and the Git tree entries for its code and test paths. The entries provide the paths, modes, and blob hashes, so computing the fingerprint requires only Git tree metadata. Prefer the latest clean observation on main's ancestry that matches the fingerprint. Fall back to the latest clean local match so squash merges and rebases can reuse the observation.
+- Apply history limits independently to each suite so one suite's run frequency cannot evict another suite's observations.
+- Keep background refresh read-only for test observations. A user-triggered **Measure** runs the missing suites in a clean temporary checkout of main and calibrates any missing machine ratios. Scheduled ratio calibration continues on its existing schedule. The Paseo plugin RPC returns after starting the job, and the UI polls for progress and the result. A suite may run longer than the plugin RPC's 60-second deadline.
+- Use **Unsupported** for framework or runtime limits and **Not measured** for missing observations or ratios. Rank unsupported below passing when aggregating a metric across suites. The unsupported state prevents setting the metric to blocking when all applicable suites are unsupported.
+- Let `pg` report which suites need measurements. The UI uses that list to decide whether to show **Measure**.
+- Make a hard cutover from legacy custom timing metrics and manual timing submission to built-in test health. This leaves one evaluation path. Projects using the retired configuration migrate with `pg health init`. Custom frameworks can still write timing artifacts through the `times` runner.

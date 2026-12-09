@@ -1,0 +1,7 @@
+[
+  {"hits": [3], "expect": [3]},
+  {"hits": [4, "方案未定", 3, "跨仓库或协议变更", 2], "expect": [1, 2, 3, 4]},
+  {"hits": [0, 5, true, 2.0, "3", "规划或审查"], "expect": []},
+  {"hits": [], "expect": []},
+  {"hits": null, "expect": null}
+]

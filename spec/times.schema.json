@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "times.schema.json",
+  "title": "Built-in test health timing observations",
+  "description": "Timing JSON for built-in test health. A suite with runner: times writes this format or JUnit XML to the path supplied as {out}. After a passing run, pg imports per-item timings and the overlap flag, measures whole-suite CPU and machine load itself, and records the run locally.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["times"],
+  "properties": {
+    "version": {"enum": [1, 2], "description": "Format version, currently 2. Version 1 and unversioned files contain timing fields only."},
+    "times": {"$ref": "#/$defs/groups", "description": "Wall-clock seconds per item, grouped as {group: {item: seconds}}. A custom suite uses its suite name, classes, or the only group present."},
+    "totals": {"$ref": "#/$defs/sums", "description": "Serial total seconds per group; defaults to the sum of items in that group."},
+    "cpu": {"$ref": "#/$defs/groups", "description": "Optional CPU seconds (user+sys for the process and its reaped children), using the same groups and items as times."},
+    "cpu_totals": {"$ref": "#/$defs/sums", "description": "Optional CPU total seconds per group; when cpu is present and a group is omitted here, defaults to the sum of its cpu items."},
+    "spawns": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}, "description": "Subprocess spawn counts per suite and item."},
+    "seed": {"type": "integer", "minimum": 1, "maximum": 9223372036854775807, "description": "Random seed used to shuffle test order."},
+    "flaky": {"$ref": "#/$defs/items", "description": "Items per suite that failed when reordered and passed on rerun."},
+    "alone": {"$ref": "#/$defs/items", "description": "Test files per suite that failed when run in isolation."},
+    "twice": {"$ref": "#/$defs/items", "description": "Test definitions per suite executed more than once."},
+    "jobs": {"type": "integer", "minimum": 1, "description": "Parallel quota slots acquired by this suite run."},
+    "quota": {"type": "integer", "minimum": 1, "description": "Local machine parallel quota at the time slots were acquired."},
+    "over": {"type": "boolean", "description": "Whether the run acquired an over-quota slot after waiting; treated as a busy machine."},
+    "cpus": {"type": "integer", "minimum": 1, "description": "Core count used for busy detection; normally omitted so the engine uses this machine's performance cores (hw.perflevel0.physicalcpu on macOS, falling back to total cores). On hybrid chips, total cores hide contention on efficiency cores."},
+    "load": {"type": "array", "minItems": 1, "items": {"type": "number", "minimum": 0},
+             "description": "1-minute load averages sampled at start, between sections, and at end. Fallback when others is absent: (average sample - 1) > 1.5 * cpus counts as busy. If omitted, the engine takes one sample on read."},
+    "others": {"type": "number", "description": "Average cores consumed by other processes outside this run's process tree: (system busy CPU time minus this run's CPU time including reaped children) divided by wall time. Preferred busy signal: values > 0.75 * cpus count as busy because load average includes concurrent check sections and lags. System counters come from host_statistics(HOST_CPU_LOAD_INFO) user+system+nice (32-bit unsigned diffs mod 2^32) on macOS or line 1 of /proc/stat on Linux; slightly negative values clamp to 0. Falls back to load when omitted."},
+    "overlap": {"type": "boolean", "description": "True if this run overlapped with another check run (excluded from medians). Detected by the runner, e.g. via pid markers checked at start, between sections, and at end. Defaults to false."},
+    "start": {"type": "number", "description": "Run start timestamp in Unix seconds. When paired with end, the engine also marks runs in the same project with overlapping intervals as overlapping."},
+    "end": {"type": "number", "description": "Run end timestamp in Unix seconds."},
+    "wall": {"type": "number", "minimum": 0, "description": "Whole-run wall-clock seconds, recorded for reference only."}
+  },
+  "allOf": [{
+    "if": {"required": ["version"], "properties": {"version": {"enum": [2]}}},
+    "else": {"not": {"anyOf": [{"required": ["spawns"]}, {"required": ["seed"]}, {"required": ["flaky"]}, {"required": ["alone"]}, {"required": ["twice"]},
+                            {"required": ["jobs"]}, {"required": ["quota"]}, {"required": ["over"]}]}}
+  }],
+  "$defs": {
+    "items": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
+    "groups": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": {"type": "number", "minimum": 0}}},
+    "sums": {"type": "object", "additionalProperties": {"type": "number", "minimum": 0}}
+  }
+}

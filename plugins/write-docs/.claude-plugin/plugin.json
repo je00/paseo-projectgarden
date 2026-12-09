@@ -1,0 +1,15 @@
+{
+  "name": "write-docs",
+  "version": "1.2.1",
+  "description": "Write or edit rules, skills and prompts for AI sessions; includes the read-only review subagent docs-reviewer.",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Project Garden maintainers"
+  },
+  "keywords": [
+    "prompts",
+    "skills",
+    "rules",
+    "review"
+  ]
+}

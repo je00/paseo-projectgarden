@@ -1,0 +1,592 @@
+{
+ "main_repo": "app",
+ "dir": "sample",
+ "sample": {
+  "reqs": {
+   "checkout": {
+    "title": "结账流程",
+    "confirmed": null,
+    "in_done": false
+   },
+   "onboarding": {
+    "title": "新手引导",
+    "confirmed": "2026-11-01",
+    "in_done": true
+   },
+   "reports": {
+    "title": "报表",
+    "from": "session",
+    "confirmed_with": "session",
+    "in_done": false
+   },
+   "search": {
+    "who": "搜索线",
+    "in_done": false
+   },
+   "shop-login": {
+    "title": "登录改版",
+    "from": "owner",
+    "confirmed": "2026-11-20",
+    "confirmed_with": "grill-with-docs",
+    "in_done": false
+   }
+  },
+  "steps": {
+   "checkout-cart": {
+    "req": "checkout",
+    "branches": [
+     [
+      "app",
+      "checkout-cart"
+     ]
+    ]
+   },
+   "dark-mode": {
+    "kind": "candidate",
+    "req": null,
+    "difficulty": null,
+    "intent": "想到了：夜里看着刺眼，可能加夜间模式。"
+   },
+   "login-api": {
+    "req": "shop-login",
+    "scope": [
+     "api/auth/"
+    ],
+    "difficulty": null,
+    "types": [],
+    "branches": [
+     [
+      "app",
+      "login-api"
+     ]
+    ]
+   },
+   "login-legacy": {
+    "aliases": [
+     "9",
+     "登录旧文档"
+    ],
+    "branches": [
+     [
+      "app",
+      "login-legacy"
+     ],
+     [
+      "ops",
+      "old-login-fix"
+     ]
+    ]
+   },
+   "login-page": {
+    "title": "登录页拆开",
+    "aliases": [
+     "12"
+    ],
+    "hits": [],
+    "intent": "把登录页拆成手机号和邮箱两个入口。",
+    "branches": [
+     [
+      "app",
+      "login-page"
+     ]
+    ]
+   },
+   "login-sync": {
+    "repos": [
+     "app",
+     "ops"
+    ],
+    "hits": [
+     3
+    ],
+    "branches": [
+     [
+      "app",
+      "login-sync"
+     ],
+     [
+      "ops",
+      "login-sync"
+     ]
+    ]
+   },
+   "onboarding-copy": {
+    "done": "2026-11-10",
+    "in_done": true,
+    "branches": [
+     [
+      "app",
+      "onboarding-copy"
+     ]
+    ]
+   },
+   "reports-export": {
+    "req": "reports"
+   },
+   "search-index": {
+    "hits": [
+     1,
+     4
+    ],
+    "difficulty": "hard"
+   },
+   "typo-fix": {
+    "kind": "fix",
+    "req": null,
+    "in_done": false
+   }
+  },
+  "plan": {
+   "open": [
+    "shop-login",
+    "checkout",
+    "reports"
+   ]
+  },
+  "ideas": [
+   {"id": "i20261202-034542", "text": "给看板加一个只看今天的开关", "created_at": "2026-12-02T11:45:42+08:00"}
+  ],
+  "inbox": {
+   "pending": [
+    {"id": "enable-sms", "kind": "todo", "prompt": "给测试账号开短信权限", "blocks": ["login-api"], "created": "2026-11-28"},
+    {"id": "guest-checkout", "kind": "ask", "prompt": "定结账要不要游客模式", "blocks": ["checkout"], "created": "2026-11-28"},
+    {"id": "renew-domain", "kind": "todo", "prompt": "续域名", "blocks": [], "created": "2026-11-28"}
+   ],
+   "resolved": [
+    {"id": "export-format", "kind": "ask", "prompt": "旧的导出接口要不要一起关掉？\n\n- 关掉：旧脚本要调整\n- 留着：多一份维护", "blocks": ["reports-export"], "created": "2026-11-28", "response": "关掉。\n\n## 另一个细节\n\n| 值 |\n```text\n保留原话"}
+   ]
+  },
+  "problems": []
+ },
+ "cases": [
+  {
+   "why": "样例项目合格",
+   "files": {},
+   "expect": []
+  },
+  {
+   "why": "前置步按声明顺序认跨需求、零碎修补、已收口步和旧别名，空列表算没写",
+   "files": {
+    "steps/x.md": ["---", "name: x", "title: 更新流程", "req: shop-login", "after: [5, typo-fix, search-index, 登录旧文档, 12]", "---", "做一件事。"],
+    "steps/y.md": ["---", "name: y", "title: 更新配置", "kind: fix", "after: []", "---", "做一件事。"]
+   },
+   "expect": [],
+   "after": {"x": ["onboarding-copy", "typo-fix", "search-index", "login-legacy", "login-page"], "y": [], "typo-fix": []}
+  },
+  {
+   "why": "非列表、空项、非法短名、经别名指到同一步的重复项都算 bad-after",
+   "files": {
+    "steps/w.md": ["---", "name: w", "title: 更新流程", "kind: fix", "after: login-page", "---", "做一件事。"],
+    "steps/x.md": ["---", "name: x", "title: 更新资料", "kind: fix", "after: [login-page, ]", "---", "做一件事。"],
+    "steps/y.md": ["---", "name: y", "title: 更新配置", "kind: fix", "after: [../outside]", "---", "做一件事。"],
+    "steps/z.md": ["---", "name: z", "title: 更新样例", "kind: fix", "after: [12, login-page]", "---", "做一件事。"]
+   },
+   "expect": [["bad-after", "steps/w.md"], ["bad-after", "steps/x.md"], ["bad-after", "steps/y.md"], ["bad-after", "steps/z.md"]]
+  },
+  {
+   "why": "步或旧号不存在、只有同名需求都算悬空，旧别名指回自己算自依赖",
+   "files": {
+    "steps/x.md": ["---", "name: x", "title: 更新流程", "kind: fix", "after: [absent-step, shop-login, 13]", "---", "做一件事。"],
+    "steps/y.md": ["---", "name: y", "title: 更新配置", "kind: fix", "aliases: [旧配置]", "after: [旧配置]", "---", "做一件事。"]
+   },
+   "expect": [["after-missing", "steps/x.md"], ["after-missing", "steps/x.md"], ["after-missing", "steps/x.md"], ["after-self", "steps/y.md"]]
+  },
+  {
+   "why": "交叠的依赖环报全环上的步，环前后无回路的步不报",
+   "files": {
+    "steps/w.md": ["---", "name: w", "title: 更新资料", "kind: fix", "after: [x]", "---", "做一件事。"],
+    "steps/x.md": ["---", "name: x", "title: 更新流程", "kind: fix", "after: [y, z, typo-fix]", "---", "做一件事。"],
+    "steps/y.md": ["---", "name: y", "title: 更新配置", "req: shop-login", "after: [x]", "---", "做一件事。"],
+    "steps/done/z.md": ["---", "name: z", "title: 更新样例", "kind: fix", "done: 2026-11-28", "after: [y]", "---", "做一件事。"]
+   },
+   "expect": [["after-cycle", "steps/done/z.md"], ["after-cycle", "steps/x.md"], ["after-cycle", "steps/y.md"]]
+  },
+  {
+   "why": "没有 PLAN.md 算空的",
+   "files": {
+    "PLAN.md": null
+   },
+   "expect": []
+  },
+  {
+   "why": "各文件自己的不合格带上路径",
+   "files": {
+    "steps/typo-fix.md": [
+     "---",
+     "name: typo-fix",
+     "title: 改首页错字",
+     "kind: chore",
+     "---",
+     "",
+     "做一件事。"
+    ]
+   },
+   "expect": [
+    [
+     "bad-kind",
+     "steps/typo-fix.md"
+    ]
+   ]
+  },
+  {
+   "why": "步挂的需求没有页",
+   "files": {
+    "steps/x.md": [
+     "---",
+     "name: x",
+     "title: 做一件事x",
+     "req: payments",
+     "---",
+     "",
+     "做一件事。"
+    ]
+   },
+   "expect": [
+    [
+     "no-req",
+     "steps/x.md"
+    ]
+   ]
+  },
+  {
+   "why": "挂在已收走的需求下的步也认（往收走的需求下登记新步的，pg 把需求页挪回来）",
+   "files": {
+    "steps/x.md": [
+     "---",
+     "name: x",
+     "title: 做一件事x",
+     "req: onboarding",
+     "---",
+     "",
+     "做一件事。"
+    ]
+   },
+   "expect": []
+  },
+  {
+   "why": "步的短名在 steps/ 和 steps/done/ 合起来重了：两处都报",
+   "files": {
+    "steps/done/login-page.md": [
+     "---",
+     "name: login-page",
+     "title: 登录页拆开二",
+     "req: shop-login",
+     "done: 2026-11-01",
+     "difficulty: easy",
+     "hits: []",
+     "---",
+     "",
+     "做一件事。"
+    ]
+   },
+   "expect": [
+    [
+     "dup-name",
+     "steps/done/login-page.md"
+    ],
+    [
+     "dup-name",
+     "steps/login-page.md"
+    ]
+   ]
+  },
+  {
+   "why": "别名撞上别的步的别名",
+   "files": {
+    "steps/x.md": [
+     "---",
+     "name: x",
+     "title: 做一件事x",
+     "req: shop-login",
+     "aliases: [\"12\"]",
+     "---",
+     "",
+     "做一件事。"
+    ]
+   },
+   "expect": [
+    [
+     "name-clash",
+     "steps/login-page.md"
+    ],
+    [
+     "name-clash",
+     "steps/x.md"
+    ]
+   ]
+  },
+  {
+   "why": "别名写成了别的步的短名",
+   "files": {
+    "steps/x.md": [
+     "---",
+     "name: x",
+     "title: 做一件事x",
+     "req: shop-login",
+     "aliases: [typo-fix]",
+     "---",
+     "",
+     "做一件事。"
+    ]
+   },
+   "expect": [
+    [
+     "name-clash",
+     "steps/typo-fix.md"
+    ],
+    [
+     "name-clash",
+     "steps/x.md"
+    ]
+   ]
+  },
+  {
+   "why": "迁移来的分支撞上别的步的短名",
+   "files": {
+    "steps/x.md": [
+     "---",
+     "name: x",
+     "title: 做一件事x",
+     "req: shop-login",
+     "branches: [\"ops:login-sync\"]",
+     "---",
+     "",
+     "做一件事。"
+    ]
+   },
+   "expect": [
+    [
+     "name-clash",
+     "steps/login-sync.md"
+    ],
+    [
+     "name-clash",
+     "steps/x.md"
+    ]
+   ]
+  },
+  {
+   "why": "迁移来的分支撞上别的步迁移来的分支",
+   "files": {
+    "steps/x.md": [
+     "---",
+     "name: x",
+     "title: 做一件事x",
+     "req: shop-login",
+     "branches: [\"ops:old-login-fix\"]",
+     "---",
+     "",
+     "做一件事。"
+    ]
+   },
+   "expect": [
+    [
+     "name-clash",
+     "steps/login-legacy.md"
+    ],
+    [
+     "name-clash",
+     "steps/x.md"
+    ]
+   ]
+  },
+  {
+   "why": "步的中文名撞上别的步的中文名",
+   "files": {
+    "steps/x.md": [
+     "---",
+     "name: x",
+     "title: 登录页拆开",
+     "req: shop-login",
+     "---",
+     "",
+     "做一件事。"
+    ]
+   },
+   "expect": [
+    [
+     "title-clash",
+     "steps/login-page.md"
+    ],
+    [
+     "title-clash",
+     "steps/x.md"
+    ]
+   ]
+  },
+  {
+   "why": "步的中文名撞上别的步的别名",
+   "files": {
+    "steps/x.md": [
+     "---",
+     "name: x",
+     "title: 登录旧文档",
+     "req: shop-login",
+     "---",
+     "",
+     "做一件事。"
+    ]
+   },
+   "expect": [
+    [
+     "title-clash",
+     "steps/login-legacy.md"
+    ],
+    [
+     "title-clash",
+     "steps/x.md"
+    ]
+   ]
+  },
+  {
+   "why": "需求的短名在 requirements/ 和 done/ 合起来重了",
+   "files": {
+    "requirements/done/search.md": [
+     "---",
+     "name: search",
+     "title: 旧搜索",
+     "from: owner",
+     "---",
+     "",
+     "## 原始需求",
+     "一句。",
+     "",
+     "## 需求目标",
+     "一句。",
+     "",
+     "## 不做范围",
+     "没有。",
+     "",
+     "## 验收标准",
+     "一句。",
+     "",
+     "## 技术路线",
+     "没有。"
+    ]
+   },
+   "expect": [
+    [
+     "dup-name",
+     "requirements/done/search.md"
+    ],
+    [
+     "dup-name",
+     "requirements/search.md"
+    ]
+   ]
+  },
+  {
+   "why": "需求的中文名重了",
+   "files": {
+    "requirements/x.md": [
+     "---",
+     "name: x",
+     "title: 报表",
+     "from: owner",
+     "---",
+     "",
+     "## 原始需求",
+     "一句。",
+     "",
+     "## 需求目标",
+     "一句。",
+     "",
+     "## 不做范围",
+     "没有。",
+     "",
+     "## 验收标准",
+     "一句。",
+     "",
+     "## 技术路线",
+     "没有。"
+    ]
+   },
+   "expect": [
+    [
+     "title-clash",
+     "requirements/reports.md"
+    ],
+    [
+     "title-clash",
+     "requirements/x.md"
+    ]
+   ]
+  },
+  {
+   "why": "需求和步的短名一样不算撞（单步需求常这样）",
+   "files": {
+    "requirements/typo-fix.md": [
+     "---",
+     "name: typo-fix",
+     "title: 首页错字",
+     "from: owner",
+     "---",
+     "",
+     "## 原始需求",
+     "一句。",
+     "",
+     "## 需求目标",
+     "一句。",
+     "",
+     "## 不做范围",
+     "没有。",
+     "",
+     "## 验收标准",
+     "一句。",
+     "",
+     "## 技术路线",
+     "没有。"
+    ]
+   },
+   "expect": []
+  },
+  {
+   "why": "PLAN.md 点的需求没有页，或者已收进 done/",
+   "files": {
+    "PLAN.md": [
+     "## Open",
+     "1. `payments`",
+     "2. `onboarding`"
+    ]
+   },
+   "expect": [
+    [
+     "plan-no-req",
+     "PLAN.md"
+    ],
+    [
+     "plan-no-req",
+     "PLAN.md"
+    ]
+   ]
+  },
+  {
+   "why": "An inbox item can reference archived steps, but cannot reference a missing short name.",
+   "files": {
+    "inbox/missing.md": ["---", "name: missing", "kind: todo", "blocks: [nowhere]", "created: 2026-11-28", "---", "", "## Request", "", "Check the sample"],
+    "inbox/archived.md": ["---", "name: archived", "kind: todo", "blocks: [onboarding-copy, search]", "created: 2026-11-28", "---", "", "## Request", "", "Review the guide"]
+   },
+   "expect": [["inbox-blocks", "inbox/missing.md"]]
+  },
+  {
+   "why": "A pending and a resolved item cannot share a short name.",
+   "files": {
+    "inbox/duplicate.md": ["---", "name: duplicate", "kind: todo", "created: 2026-11-28", "---", "", "## Request", "", "Duplicate request"],
+    "inbox/resolved/duplicate.md": ["---", "name: duplicate", "kind: todo", "created: 2026-11-28", "resolved_at: 2026-12-01T06:03:22Z", "prompt_sha: 8e3bb337b9fd", "---", "", "## Request", "", "Duplicate request"]
+   },
+   "expect": [["dup-name", "inbox/duplicate.md"], ["dup-name", "inbox/resolved/duplicate.md"]]
+  },
+  {
+   "why": "需求页、步文件以外的不读：done/ 外的子目录、不是 .md 的",
+   "files": {
+    "steps/notes.txt": [
+     "随手记"
+    ],
+    "steps/old/x.md": [
+     "不读"
+    ]
+   },
+   "expect": []
+  }
+ ]
+}

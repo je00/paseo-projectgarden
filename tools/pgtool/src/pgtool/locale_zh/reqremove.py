@@ -1,0 +1,28 @@
+"""Simplified Chinese messages for reqremove.py."""
+
+MESSAGES = {
+    'Attachments to delete:': '要删除的附件：',
+    'Attachments kept because other active pages refer to them:': '仍被其他活跃页面引用的附件会保留：',
+    '  {path} ({pages})': '  {path}（{pages}）',
+    'Archived pages to update with removal placeholders:': '要改写为「已清理」占位的归档页面：',
+    'Resolved': '待消化',
+    'Pending': '待处理',
+    '  {id} ({state})': '  {id}（{state}）',
+    '    Still linked to {targets}': '    保留关联 {targets}',
+    'Requirement "{name}" ({req})': '需求「{name}」（{req}）',
+    'This requirement has been archived.': '该需求已收口。',
+    'Steps already started or archived:': '已开工或已收口的步骤：',
+    'Steps outside this requirement that depend on its steps:': '依赖待删步骤的需求外步骤：',
+    '  {name} ({step})': '  「{name}」（{step}）',
+    '  {name} ({step}) depends on {targets}': '  「{name}」（{step}）依赖 {targets}',
+    'Steps to delete:': '将删除的步骤：',
+    'Inbox items to delete:': '将删除的收件箱事项：',
+    'Shared inbox items to unlink:': '将解除关联的共享收件箱事项：',
+    'No linked steps or inbox items to change.': '无须连带删除步骤或改动收件箱事项。',
+    ', ': '、',
+    'The removal preview changed. Refresh it before removing the requirement.': '预览清单有变化，刷新后再删除需求。',
+    'Repeat with --cascade to confirm these changes.': '确认清单后，加 --cascade 重新执行。',
+    'Remove requirement "{title}"': '删除需求「{title}」',
+    'Remove requirement {slug}': '删除需求 {slug}',
+    'Requirement title "{title}"': '需求原名「{title}」',
+}

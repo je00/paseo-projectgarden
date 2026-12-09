@@ -1,0 +1,15 @@
+{
+  "name": "projectgarden",
+  "version": "6.9.0",
+  "description": "Project Garden skills for requirements, plans, and code health (projectgarden-rules), one step per session (dev-workflow), and commit messages (commit-style).",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Project Garden maintainers"
+  },
+  "keywords": [
+    "delivery",
+    "planning",
+    "multi-agent",
+    "commits"
+  ]
+}

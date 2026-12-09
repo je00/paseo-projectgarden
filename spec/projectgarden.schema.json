@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "projectgarden.schema.json",
+  "title": "Project Garden configuration",
+  "description": "Schema for config.json in the managed plan store. Local index and local state use #/$defs/plan_projects and #/$defs/plan_local.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["repos"],
+  "properties": {
+    "$schema": {"type": "string"},
+    "name": {"type": "string", "description": "Project name used on the board and in session names; defaults to the project root directory name."},
+    "language": {"enum": ["en", "zh"], "description": "Language of project plan templates."},
+    "project_dir": {"type": "string", "pattern": "^(?![/~]|[A-Za-z]:).+$", "description": "Project root relative to the primary repository checkout; defaults to '.'. repos[].path remains relative to the primary checkout."},
+    "grill_skill": {"type": "string", "minLength": 1, "description": "Questioning skill recorded when a requirement is confirmed; defaults to grill-with-docs and can be overridden with pg req confirm --skill."},
+    "shiplog": {"type": "string", "description": "Deploy log file path relative to the project root (optional)."},
+    "repos": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Git repositories in the project. The first entry is the onboarded primary repository with path '.'.",
+      "items": {"$ref": "#/$defs/repo"}
+    },
+    "deploy": {"anyOf": [{"type": "boolean", "enum": [true]}, {"$ref": "#/$defs/deploy_manual"}, {"$ref": "#/$defs/deploy_with"}], "description": "Project-wide default deploy mode for repositories without an explicit deploy setting. pg init sets true (no deploy); change with pg deploy mode set. manual requires a complete DEPLOY.md at the repository root; with follows the named repository's deploy command. See spec/README.md \"Deploying\"."},
+    "agents": {"type": "array", "items": {"type": "string"}, "description": "Agent runtimes whose sessions are read, such as claude or codex; defaults to those installed locally."},
+    "workdocs": {"type": "array", "items": {"type": "string"}, "description": "Directories containing working files checked by the board for files not attached to a step."},
+    "doc_refs": {"type": "array", "items": {"type": "string"}, "description": "Formal documentation files or directories; a working file referenced here counts as attached. Defaults to the plan only."},
+    "roles": {"type": "array", "items": {"type": "string"}, "default": ["planning", "deploy", "project management", "规划", "上线", "项目管理"], "description": "Standing session roles not listed in the plan (shown as lines on the board and excluded from archive candidates in reviews)."},
+    "land_wait_minutes": {"type": "number", "exclusiveMinimum": 0, "description": "Maximum minutes pg land waits for a repository's merge lock (prints the current holder every minute while queued, then stops on timeout). Fractions allowed; defaults to 30."},
+    "read_first": {"type": "object", "additionalProperties": false, "properties": {"plan": {"$ref": "#/$defs/read_list"}, "step": {"$ref": "#/$defs/read_list"}, "deploy": {"$ref": "#/$defs/read_list"}}, "description": "Files to read before starting, grouped by session kind (plan, step, deploy) as paths relative to the project root. Shown in Paseo dispatch prompts and pg brief for matching sessions. See spec/README.md \"Read First\"."},
+    "gated": {"type": "array", "items": {"type": "string"}, "description": "Branches that require check stamps on push. The first is the project's main branch. Defaults to [\"main\"]. Onboarding sets this when the detected main branch differs."},
+    "commit_msg": {"$ref": "#/$defs/commit_msg"},
+    "prices": {"type": "object", "additionalProperties": {"type": "object", "required": ["input", "output", "cache_read", "cache_write_5m", "cache_write_1h"], "properties": {"input": {"type": "number", "minimum": 0}, "output": {"type": "number", "minimum": 0}, "cache_read": {"type": "number", "minimum": 0}, "cache_write_5m": {"type": "number", "minimum": 0}, "cache_write_1h": {"type": "number", "minimum": 0}, "long": {"type": "object", "required": ["above"], "properties": {"above": {"type": "integer", "minimum": 0}}, "description": "Long-prompt pricing tier applied to the whole call when prompt tokens (input + cache_read + cache_write) exceed above; unit price fields match the parent object."}}}, "description": "Model pricing table for review cost estimates (USD per million tokens). Entries override matching built-in models or add new ones. See spec/README.md \"Costs\"."}
+  },
+  "$defs": {
+    "plan_projects": {
+      "type": "object",
+      "required": ["version", "projects"],
+      "properties": {
+        "version": {"enum": [1]},
+        "sync_private_default": {"type": "boolean"},
+        "line_limit": {"type": "integer", "minimum": 1, "description": "Machine default parallel step limit per project. Defaults to 4."},
+        "timezone": {"type": "string", "default": "", "description": "IANA time zone, or an empty string to follow the system."},
+        "ssh_fallback": {"type": "string", "description": "SSH jump host used to fetch remotes when direct connection fails."},
+        "hook_repos": {"type": "array", "items": {"$ref": "#/$defs/hook_repo"}},
+        "auto_adopt_git": {"type": "boolean", "default": false, "description": "Allow the Paseo client to automatically onboard newly added Git projects."},
+        "ignored_projects": {"type": "array", "default": [], "items": {"$ref": "#/$defs/ignored_project"}},
+        "projects": {"type": "object", "additionalProperties": {
+          "type": "object",
+          "required": ["dir", "root", "repos"],
+          "properties": {
+            "dir": {"$ref": "#/$defs/plan_dir_name"},
+            "root": {"type": "string", "description": "Absolute path to the primary Git checkout."},
+            "repos": {"type": "object", "additionalProperties": {"type": "string"}}
+          }
+        }}
+      }
+    },
+    "plan_dir_name": {"type": "string", "pattern": "^[A-Za-z0-9.-]+-[a-f0-9]{10}$"},
+    "ignored_project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root"],
+      "properties": {
+        "root": {"type": "string", "pattern": "^(/|[A-Za-z]:[/\\\\]|\\\\\\\\)", "description": "Canonical absolute path of the ignored project."},
+        "key": {"type": "string", "pattern": "^remote:[^/]+/.+$", "description": "Normalized remote project key, when available."},
+        "dir": {"$ref": "#/$defs/plan_dir_name", "description": "Directory of the retained local plan, when available."}
+      }
+    },
+    "hook_repo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path"],
+      "properties": {
+        "path": {"type": "string", "description": "Repository path; supports ~ expansion."},
+        "commit_msg": {"$ref": "#/$defs/commit_msg"},
+        "big_file_limit": {"$ref": "#/$defs/big_file_limit"},
+        "big_file_allow": {"$ref": "#/$defs/big_file_allow"}
+      }
+    },
+    "plan_sync_status": {
+      "type": "object",
+      "properties": {
+        "mode": {"enum": ["local", "origin", "custom"]},
+        "ref": {"type": ["string", "null"]},
+        "url": {"type": ["string", "null"], "description": "Custom remote URL with credentials stripped when reporting status."},
+        "visibility": {"enum": ["public", "private", "unknown"]},
+        "visibility_confirmed": {"type": "boolean"},
+        "private_default": {"type": "boolean"},
+        "pending_commits": {"type": "integer", "minimum": 0},
+        "remote_head": {"type": ["string", "null"]},
+        "conflict": {"type": "boolean"},
+        "conflict_files": {"type": "array", "items": {"type": "string"}},
+        "last_synced_at": {"type": ["number", "null"]},
+        "last_error": {"type": ["string", "null"]}
+      }
+    },
+    "plan_local": {
+      "description": "Local-only state in state/<dir>/local.json; pending_commits is computed from Git on read.",
+      "allOf": [
+        {"$ref": "#/$defs/plan_sync_status"},
+        {"properties": {
+          "pending_commits": false,
+          "url": {"type": "string"},
+          "target": {"type": "string", "description": "SHA-256 of the sync mode, exact target URL, and ref."},
+          "tracking_target": {"type": "string"},
+          "synced_head": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$", "description": "Most recent remote head incorporated into the validated local plan, for this sync target."},
+          "compact_gc_pending": {"type": "boolean", "description": "Retry local object reclamation after installing compacted plan history."},
+          "last_error_target": {"type": ["string", "null"]},
+          "last_error_kind": {"type": ["string", "null"]},
+          "visibility_at": {"type": "number"},
+          "real_info": {"type": "object", "additionalProperties": {"type": "string"}},
+          "worktrees": {"type": "string"},
+          "ssh_fallback": {"type": "string"},
+          "line_limit": {"type": "integer", "minimum": 1, "description": "Project override for the parallel step limit. When omitted, uses this machine's default."},
+          "pending_install": {"type": "object", "description": "Recovery record for local commits."},
+          "secret_override": {"type": "object", "description": "Local scan override record for a custom private remote."}
+        }}
+      ]
+    },
+    "commit_msg": {"enum": ["warn", "block", "off"], "description": "commit-msg hook mode: warn reports issues without blocking (default), block rejects non-compliant messages, off installs no hook."},
+    "big_file_limit": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)? ?([KkMmGg]?[Bb])$", "description": "Maximum file size enforced on commits and pushes to main (pre-commit, pre-merge-commit, pre-push installed by pg hooks). Added or modified files exceeding this limit are rejected. Defaults to 1 MB; units are required (base 1024 for KB, MB, GB)."},
+    "big_file_allow": {"type": "array", "items": {"type": "string", "pattern": "\\S"}, "description": "Files allowed to exceed big_file_limit, using .gitignore syntax: patterns without / match filenames at any depth, patterns with / match full repository-relative paths, * does not cross /, ** crosses directories, trailing / matches an entire directory."},
+    "read_list": {"type": "array", "items": {"type": "string", "pattern": "\\S"}, "description": "Paths relative to the project root to read before starting."},
+    "check_stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "run"],
+      "properties": {
+        "name": {"type": "string", "pattern": "\\S", "description": "Section name reported by pg check; must be unique within a repository."},
+        "run": {"type": "string", "pattern": "\\S", "description": "Shell command run at the repository root. {root} expands to the project root; {real_info} expands to the quoted local real-information list path."},
+        "paths": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^!?(?![/:!])(?!(.*/)?\\.\\.(/|$))[^\\\\]+$"}, "description": "Path patterns that trigger this section, using the same syntax as review_paths (plain paths match the path or its descendants; globs match the full path). Prefix ! excludes matching paths; exclusion-only lists match everything else. Omit to run on every check."}
+      }
+    },
+    "deploy_manual": {"type": "object", "additionalProperties": false, "required": ["manual"], "properties": {"manual": {"type": "boolean", "enum": [true]}}},
+    "deploy_with": {"type": "object", "additionalProperties": false, "required": ["with"], "properties": {"with": {"type": "string", "pattern": "\\S"}}},
+    "repo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "path"],
+      "properties": {
+        "name": {"type": "string"},
+        "path": {"type": "string", "pattern": "^(?![/~]|[A-Za-z]:).+$", "description": "Path relative to the primary repository checkout."},
+        "label": {"type": "string", "description": "Short label used before branch names in plan files for non-primary repositories; defaults to name."},
+        "check": {"anyOf": [{"type": "string"}, {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/check_stage"}}], "description": "Checks required before pushing to main (run by pg check, leaving check stamps on success). Either a single shell command (run at the repository root with {root} expanded, treated as one unconditional section) or a list of check_stage objects run serially in order (all selected sections run even if an earlier one fails; sections with paths run only when matching files changed). Omit for no check gate. See spec/README.md \"Check Sections\"."},
+        "merge_runs_check": {"type": "boolean", "description": "For repositories with a custom merge command: set true when the merge command runs checks at least as strict as check, so pg land skips running pg check first (review records and merge verification still run). Defaults to false."},
+        "merge": {"type": "string", "pattern": "\\S", "description": "Custom merge command in remote mode. pg land pushes the branch, then runs this shell command in the shared checkout ({branch} and {root} expand to quoted values). Succeeds only when exit code is 0 and the branch head is an ancestor of remote main after fetch. Local mode uses the built-in merge."},
+        "deploy": {"anyOf": [{"type": "string", "pattern": "\\S"}, {"type": "boolean"}, {"$ref": "#/$defs/deploy_manual"}, {"$ref": "#/$defs/deploy_with"}], "description": "Per-repository deploy mode override, managed by pg deploy mode set. A non-empty command string or with object configures auto deploy, manual requires a complete DEPLOY.md at the repository root, and true disables deploys. Omit to inherit the project default. Legacy false opts out of inheritance (counts as manual if a complete DEPLOY.md exists, otherwise unset). See spec/README.md \"Deploying\"."},
+        "depends_on": {"type": "string", "pattern": "\\S", "description": "Name or label of another repository whose latest main is needed by check and merge commands. pg take creates a detached checkout of its main beside the worktree and exposes its path via {dep} and PG_MAIN_<UPPERCASE_REPO_NAME>. pg land updates it before checking. Landing or pausing cleans it up. See spec/README.md \"Check Sections\", \"Scopes and Claiming\", and \"Merging\"."},
+        "check_stamps": {"type": "array", "items": {"type": "string"}, "description": "Directories where a repository's own merge script writes tree-hash stamp files after passing checks."},
+        "review_paths": {"type": "array", "items": {"type": "string", "pattern": "^(?![/:])(?!(.*/)?\\.\\.(/|$))[^\\\\]+$"}, "description": "Security-sensitive paths (credentials, outbound/spending/account guards, isolation and privilege boundaries, signature trust, public interfaces). Commits touching them require a matching review record (refs/reviews/<patch-id> written by pg reviewed, local or remote) before pushing to gated branches. Uses repository-root Git glob syntax: plain paths match themselves and descendants (pay/, README.md); globs match full paths (* does not cross /, ** crosses levels); absolute paths, .., leading :, and backslashes are rejected. Omit to disable review gating. See spec/README.md \"Review Records\"."},
+        "commit_msg": {"$ref": "#/$defs/commit_msg"},
+        "big_file_limit": {"$ref": "#/$defs/big_file_limit"},
+        "big_file_allow": {"$ref": "#/$defs/big_file_allow"},
+        "health": {"$ref": "#/$defs/health_policy"}
+      }
+    },
+    "health_policy": {
+      "type": "object",
+      "description": "Code-health policy per metric group, keyed by group name. Unlisted groups and metrics are off.",
+      "propertyNames": {"pattern": "^(?!(set|show|init|run|ratio|base)$)[a-z][a-z0-9-]*$"},
+      "additionalProperties": {"$ref": "#/$defs/health_group_policy"}
+    },
+    "health_group_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {"type": "boolean", "description": "Group master switch; metrics with configured levels run only when true."},
+        "levels": {"type": "object", "propertyNames": {"pattern": "^[a-z][a-z0-9-]*$"},
+                   "additionalProperties": {"enum": ["off", "warn", "block"]}},
+        "budget": {"$ref": "#/$defs/health_budget"}
+      }
+    },
+    "health_budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "class": {"type": "number", "exclusiveMinimum": 0, "description": "Per-class time budget in reference-machine CPU seconds; defaults to 10."},
+        "total": {"type": "object", "additionalProperties": {"type": "number", "exclusiveMinimum": 0}, "description": "Whole-suite time budgets per suite in reference-machine CPU seconds."},
+        "machine": {"type": "string", "minLength": 1, "description": "Local random identifier of the reference machine."},
+        "class_suites": {"$ref": "#/$defs/health_cpu_by_suite", "description": "Per-suite per-class limits used after switching reference machines, overriding class."},
+        "class_units": {"$ref": "#/$defs/health_cpu_by_suite", "description": "Ratio of each suite's current reference-machine CPU seconds to its initial budgeting unit."},
+        "base": {"$ref": "#/$defs/health_budget_base"}
+      },
+      "dependentRequired": {"base": ["machine"]}
+    },
+    "health_cpu_by_suite": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[a-z][a-z0-9-]*$"},
+      "additionalProperties": {"type": "number", "exclusiveMinimum": 0}
+    },
+    "health_budget_base": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commit", "total", "at"],
+      "properties": {
+        "commit": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+        "total": {"type": "object", "minProperties": 1, "propertyNames": {"pattern": "^[a-z][a-z0-9-]*$"},
+                  "additionalProperties": {"type": "number", "exclusiveMinimum": 0}},
+        "at": {"type": "string", "format": "date", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}
+      }
+    }
+  }
+}

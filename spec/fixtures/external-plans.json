@@ -1,0 +1,14 @@
+[
+  {"why": "SCP 写法保留路径大小写", "origin": "git@Example.com:Owner/Repo.git", "key": "remote:example.com/Owner/Repo"},
+  {"why": "SSH 默认端口与 SCP 写法同键", "origin": "ssh://git@example.com:22/Owner/Repo.git", "key": "remote:example.com/Owner/Repo"},
+  {"why": "显式 SSH 端口", "origin": "ssh://git@example.com:2222/Owner/Repo", "key": "remote:example.com:2222/Owner/Repo"},
+  {"why": "HTTPS 地址去除凭据和尾部斜杠", "origin": "https://reader:example@example.com/Owner/Repo.git/", "key": "remote:example.com/Owner/Repo"},
+  {"why": "HTTPS 端口和多层项目名", "origin": "https://example.com:8443/g/sub/repo.git", "key": "remote:example.com:8443/g/sub/repo"},
+  {"why": "HTTP 默认端口和主机尾点", "origin": "http://Example.com.:80/g/repo", "key": "remote:example.com/g/repo"},
+  {"why": "GitHub HTTPS 路径按小写", "origin": "https://github.com/Owner/Repo.git", "key": "remote:github.com/owner/repo"},
+  {"why": "GitHub SSH 与 HTTPS 同键", "origin": "git@github.com:Owner/Repo", "key": "remote:github.com/owner/repo"},
+  {"why": "本机裸仓使用本机键", "origin": "/srv/git/repo.git", "key": null},
+  {"why": "file 协议使用本机键", "origin": "file:///srv/git/repo.git", "key": null},
+  {"why": "git 协议不在归一化范围", "origin": "git://example.com/a/b.git", "key": null},
+  {"why": "没有远端", "origin": "", "key": null}
+]

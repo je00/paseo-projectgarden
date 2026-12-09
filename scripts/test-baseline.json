@@ -1,0 +1,21 @@
+{
+  "class-time": {
+    "pgtool/tools/pgtool/tests/test_cleanup.py::RunCheck": 10.161,
+    "pgtool/tools/pgtool/tests/test_reviews.py::ReviewPaths": 14.076
+  },
+  "file-lines": {},
+  "ratio": {
+    "paseo-plugin": 0.3268925539990339,
+    "pgtool": 0.5134630765129299
+  },
+  "ratio:tests": {
+    "paseo-plugin": 4737,
+    "pgtool": 13482
+  },
+  "sleep": 11,
+  "slow-count": {
+    "paseo-plugin": 6,
+    "pgtool": 122
+  },
+  "twice": 0
+}

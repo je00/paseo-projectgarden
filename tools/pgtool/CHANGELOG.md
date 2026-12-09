@@ -1,0 +1,15 @@
+# pgtool changes
+
+## 28.2.0
+
+First public release. Earlier versions were developed in a private repository and are not published.
+
+- `pg`, the Project Garden command line, implements convention version 137 in `spec/`. It uses only the Python standard library and runs on Python 3.9 or later on Windows, Linux and macOS, with messages in English or Simplified Chinese.
+- Onboarding: `pg init` and `pg plan init` register a project and create its managed plan repository outside the code repository. `pg plan` locates, checks, tidies, pushes, pulls and optionally syncs the plan with a Git remote. `pg detach` and the ignore list remove a project and keep its local data by default.
+- Plans: `pg req`, `pg step`, `pg idea`, `pg inbox` and `pg attach` edit requirements, steps, ideas, inbox items with question cards, and attachments in plan commits.
+- Status: `pg status`, `pg next`, `pg graph` and `pg brief` derive progress from Git history, branches, worktrees, deploy tags and Paseo sessions, with model suggestions from the model table (`pg models`) and a local parallel step limit (`pg limit`).
+- Steps through to deployment: `pg take` claims a step and opens a branch and worktree, `pg pause` and `pg start` hand work over, `pg land` merges main in, runs the project's checks, merges, pushes and cleans up, and `pg deploy` runs the configured deploy method, tags `deploy/*` and closes out deployed steps.
+- Checks and code health: `pg check` records check stamps, `pg reviewed` records reviews of security paths, `pg health` measures architecture and test health against baselines that may only improve, `pg quota` shares local CPU slots, `pg real-info` scans tracked files for forbidden terms, and `pg review` reports time, rework and cost per step.
+- Git hooks: `pg hooks` installs and checks the `commit-msg`, `pre-commit`, `pre-merge-commit` and `pre-push` hooks, with a per-project commit message policy (warn, block or off).
+- Paseo integration: `pg groups`, `pg project-data`, `pg step-data` and `pg refresh` supply the Projects page. `pg toolchain` manages the launcher and skills installed by the Paseo plugin, and `pg uninstall` previews and applies cleanup.
+- Windows: file locks, managed path traversal, atomic writes and process trees go through a standard-library OS adapter. Test health collects full-suite CPU time through Job Objects and host load through `GetSystemTimes`; per-class CPU time is reported as unsupported. The managed toolchain installs `pg` and `pg.cmd` launchers and marked copies of the skills, and hooks run under Git for Windows.

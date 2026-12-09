@@ -1,0 +1,6 @@
+[
+  {"config": {}, "roles": ["planning", "deploy", "project management", "规划", "上线", "项目管理"]},
+  {"config": {"language": "zh"}, "roles": ["planning", "deploy", "project management", "规划", "上线", "项目管理"]},
+  {"config": {"roles": ["coordination"]}, "roles": ["coordination"]},
+  {"config": {"roles": []}, "roles": []}
+]

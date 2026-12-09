@@ -1,0 +1,12 @@
+{
+  "paths": ["requirements/new.md", "{plan}/inbox/verify.md"],
+  "staged": {"requirements/other.md": "\n别人暂存的补充。\n"},
+  "edits": {
+    "inbox/verify.md": "---\nname: verify\nkind: todo\ncreated: 2026-11-28\n---\n\n## Request\n\n自己的待办\n",
+    "requirements/new.md": "\n自己的补充。\n",
+    "requirements/other.md": "\n别人还在写的补充。\n",
+    "requirements/broken.md": "还没写文件头。\n"
+  },
+  "committed": ["inbox/verify.md", "requirements/new.md"],
+  "remaining": ["MM requirements/other.md", "?? requirements/broken.md"]
+}

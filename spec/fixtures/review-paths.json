@@ -1,0 +1,20 @@
+[
+  {"why": "目录写 pay/：下面各层的文件都算；名字只是开头一样的 paying/ 不算（按路径段认）",
+   "patterns": ["pay/"], "changed": ["pay/a.py", "pay/sub/b.py", "paying/c.py", "README.md"], "expect": ["pay/a.py", "pay/sub/b.py"]},
+  {"why": "不带斜杠也认：等于它，或在它下面",
+   "patterns": ["pay"], "changed": ["pay/a.py", "pay/sub/b.py", "paying/c.py"], "expect": ["pay/a.py", "pay/sub/b.py"]},
+  {"why": "文件写原名：别的目录下同名的不算",
+   "patterns": ["README.md"], "changed": ["README.md", "docs/README.md"], "expect": ["README.md"]},
+  {"why": "开头的 ./、连着的 / 不算",
+   "patterns": ["./pay//sub/"], "changed": ["pay/a.py", "pay/sub/b.py"], "expect": ["pay/sub/b.py"]},
+  {"why": "带通配的要对上整条路径：* 不跨 /，*.key 只认仓库根上的",
+   "patterns": ["*.key"], "changed": ["x.key", "docs/x.key"], "expect": ["x.key"]},
+  {"why": "** 跨几层",
+   "patterns": ["**/*.key"], "changed": ["x.key", "docs/x.key", "docs/a/y.key", "docs/y.txt"], "expect": ["docs/a/y.key", "docs/x.key", "x.key"]},
+  {"why": "带通配的不按目录前缀认：整个目录写 <目录>/**",
+   "patterns": ["pa?", "deploy/*/**"], "changed": ["pay/a.py", "deploy/up.sh", "deploy/prod/up.sh"], "expect": ["deploy/prod/up.sh"]},
+  {"why": "几条并起来",
+   "patterns": ["pay/", "deploy/*.sh"], "changed": ["pay/a.py", "deploy/up.sh", "deploy/sub/up.sh", "web/x.js"], "expect": ["deploy/up.sh", "pay/a.py"]},
+  {"why": "写法不认的报出来（配置错了，推主干不放行）：空的、绝对路径、带 ..、以 : 开头（git 的路径魔法）、带反斜杠",
+   "patterns": ["", "/etc/", "pay/../keys", "..", ":(exclude)web", "pay\\a", "pay/"], "bad": ["", "/etc/", "pay/../keys", "..", ":(exclude)web", "pay\\a"]}
+]

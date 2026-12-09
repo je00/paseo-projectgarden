@@ -1,0 +1,42 @@
+[
+  {
+    "why": "验收标准引用固定句，实际结论改了做法",
+    "body": "## 验收标准\n- 最后一句结论照规矩写：`前提全对、做法没变`，或者写明改法。\n\n## 探路结论\n两个前提不成立，改用同一份协议。",
+    "wasted": false
+  },
+  {
+    "why": "验收标准里的独立示例也不算结论",
+    "body": "## 验收标准\n### 示例\n前提全对、做法没变。\n\n## 探路结论\n两个前提不成立，做法改了。",
+    "wasted": false
+  },
+  {
+    "why": "引用和围栏中的示例不算结论",
+    "body": "> 前提全对、做法没变。\n\n```md\n前提全对、做法没变。\n```",
+    "wasted": false
+  },
+  {
+    "why": "正文直接陈述未改做法",
+    "body": "核实了所有前提。\n\n前提全对，做法没变。",
+    "wasted": true
+  },
+  {
+    "why": "结论带标签并给出补充说明",
+    "body": "## 验收标准\n核对全部前提。\n\n## 探路结论\n**总结**：前提全对、做法没变：沿用原方案。",
+    "wasted": true
+  },
+  {
+    "why": "英文正文直接陈述未改做法",
+    "body": "## Scouting result\nPremises hold; approach unchanged.",
+    "wasted": true
+  },
+  {
+    "why": "英文验收标准里的固定句只是示例",
+    "body": "## Acceptance Criteria\nPremises hold; approach unchanged.\n\n## Scouting result\nThe interface requires a different approach.",
+    "wasted": false
+  },
+  {
+    "why": "英文句尾继续否定结论时不算白探",
+    "body": "Premises hold; approach unchanged only if the failing check can be fixed.",
+    "wasted": false
+  }
+]

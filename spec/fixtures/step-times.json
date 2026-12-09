@@ -1,0 +1,52 @@
+[
+  {
+    "why": "Two commits in the same second can have different detailing status",
+    "versions": [
+      {"at": 300, "root": false, "detailed": true},
+      {"at": 200, "root": false, "detailed": true},
+      {"at": 200, "root": false, "detailed": false},
+      {"at": 100, "root": false, "detailed": true}
+    ],
+    "expect": [100, 200]
+  },
+  {
+    "why": "The current version lost a required field after detailing",
+    "versions": [
+      {"at": 300, "root": false, "detailed": false},
+      {"at": 200, "root": false, "detailed": true},
+      {"at": 100, "root": false, "detailed": false}
+    ],
+    "expect": [100, null]
+  },
+  {
+    "why": "A fully detailed step in the root commit was imported",
+    "versions": [
+      {"at": 200, "root": false, "detailed": true},
+      {"at": 100, "root": true, "detailed": true}
+    ],
+    "expect": [null, null]
+  },
+  {
+    "why": "A rename preserves the registration and detailing times",
+    "versions": [
+      {"at": 300, "root": false, "detailed": true, "path": "steps/export.md"},
+      {"at": 200, "root": false, "detailed": true, "path": "steps/draft.md"},
+      {"at": 100, "root": false, "detailed": false, "path": "steps/draft.md"}
+    ],
+    "expect": [100, 200]
+  },
+  {
+    "why": "Commit order can differ from timestamp order",
+    "versions": [
+      {"at": 300, "root": false, "detailed": true},
+      {"at": 200, "root": false, "detailed": false},
+      {"at": 400, "root": true, "detailed": false}
+    ],
+    "expect": [null, 300]
+  },
+  {
+    "why": "A step with no committed versions has no plan timestamps",
+    "versions": [],
+    "expect": [null, null]
+  }
+]

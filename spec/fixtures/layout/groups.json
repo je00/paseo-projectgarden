@@ -1,0 +1,366 @@
+[
+  {
+    "why": "各项目按段排序，立项段先排待澄清再排已敲定零步的需求，各按计划顺序。开发段先排待你处理，配置在顶端，项目上线在上线段最前",
+    "day": "2026-05-15",
+    "projects": [
+      {
+        "project": {"id":"sample","name":"样例项目"},
+        "repos": [
+          {"name":"app","deploy":"示例命令"}
+        ],
+        "actions": {
+          "ready-step": {"id":"start","step":"ready-step","mode":"take","model":{"provider":"codex","model":"示例模型","effort":"low"}}
+        },
+        "data": {
+          "blocks": [
+            {"id":"failed","name":"失败后接手","state":"in-development"},
+            {"id":"blocked","name":"验收受阻","state":"in-development"},
+            {"id":"waiting","name":"回答问题","state":"in-development"},
+            {"id":"clarify","name":"问清范围","state":"to-clarify"},
+            {"id":"ready","name":"还没开工","state":"clarified"},
+            {"id":"doing","name":"打磨体验","state":"in-development"},
+            {"id":"details","name":"还没拆步","state":"clarified"},
+            {"id":"queued","name":"补充条件","state":"to-clarify"},
+            {"id":"later","name":"以后再做","state":"to-clarify"},
+            {"id":"another-unsplit","name":"还要拆一步","state":"clarified"}
+          ],
+          "groups": [
+            {
+              "kind": "req",
+              "block": "failed",
+              "rows": [
+                {
+                  "step": "failed-step",
+                  "name": "配置排序",
+                  "state": "in-progress",
+                  "mark": "merge-failed",
+                  "branches": [
+                    ["app","failed-step"]
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "req",
+              "block": "blocked",
+              "rows": [
+                {"step":"blocked-step","name":"收齐样例","state":"in-progress","mark":"action-needed",
+                 "branches":[["app","blocked-step"]]}
+              ]
+            },
+            {
+              "kind": "req",
+              "block": "waiting",
+              "rows": [
+                {"step":"confirm-step","name":"问细节","state":"in-progress"},
+                {"step":"retry-step","name":"重跑校验","state":"in-progress"},
+                {"step":"ask-step","name":"问范围","state":"in-progress"}
+              ]
+            },
+            {
+              "kind": "req",
+              "block": "clarify",
+              "rows": [
+                {"step":"clarify-step","name":"问过范围","state":"in-progress"}
+              ]
+            },
+            {
+              "kind": "req",
+              "block": "doing",
+              "rows": [
+                {"step":"doing-step","name":"重画流程","state":"in-progress","mark":"merge-failed"}
+              ]
+            },
+            {
+              "kind": "req",
+              "block": "ready",
+              "rows": [
+                {
+                  "step": "ready-step",
+                  "name": "写验收",
+                  "state": "ready",
+                  "difficulty": "easy",
+                  "types": ["backend"]
+                }
+              ]
+            },
+            {
+              "kind": "fix",
+              "block": "fix",
+              "rows": [
+                {"step":"one-fix","name":"改错字","state":"merged"}
+              ]
+            },
+            {
+              "kind": "candidate",
+              "block": "candidate",
+              "rows": [
+                {"step":"one-idea","name":"候选修补","state":"candidate"}
+              ]
+            }
+          ],
+          "facts": {
+            "failed-step": {
+              "session": "idle",
+              "branches": {
+                "app:failed-step": {"state":"open"}
+              }
+            },
+            "blocked-step": {
+              "session": "idle",
+              "branches": {
+                "app:blocked-step": {"state":"open","head":"c1","land_failed":"c1"}
+              },
+              "event": {"kind":"error"}
+            },
+            "ask-step": {
+              "session": "waiting",
+              "event": {"kind":"waiting","session":"ask-1","text":"范围包含导出吗？"},
+              "sessions": [
+                {"id":"other-1","name":"另一个会话","busy":true},
+                {"id":"ask-1","name":"样例项目 问范围","busy":false}
+              ]
+            },
+            "confirm-step": {
+              "session": "waiting",
+              "event": {"kind":"waiting","session":"ask-3","text":"要保留列名吗？"}
+            },
+            "retry-step": {
+              "session": "idle",
+              "event": {"kind":"error","text":"校验中断"}
+            },
+            "clarify-step": {
+              "session": "waiting",
+              "event": {"kind":"waiting","session":"ask-2"},
+              "sessions": [
+                {"id":"ask-2","name":"样例项目 问过范围","busy":false}
+              ]
+            },
+            "doing-step": {
+              "session": "busy",
+              "event": {"kind":"error","session":"busy-1"}
+            },
+            "one-fix": {
+              "branches": {
+                "app:one-fix": {"state":"merged"}
+              }
+            }
+          },
+          "inbox": {"pending": [
+            {"id": "arrange", "kind": "todo", "prompt": "安排验收", "blocks": ["blocked"], "created": "2026-11-28", "refs": [{"req": "blocked", "step": null, "name": "验收受阻"}], "rev": "49f62296b95e", "resolved_at": null, "response": null},
+            {"id": "verify-source", "kind": "ask", "prompt": "核对原表", "blocks": ["waiting", "ask-step"], "created": "2026-11-28", "refs": [{"req": "waiting", "step": null, "name": "回答问题"}, {"req": "waiting", "step": "ask-step", "name": "问范围"}], "rev": "f60b2784fe78", "resolved_at": null, "response": null},
+            {"id": "verify-sample", "kind": "todo", "prompt": "确认旧样例", "blocks": ["confirm-step"], "created": "2026-11-28", "refs": [{"req": "waiting", "step": "confirm-step", "name": "问细节"}], "rev": "686c4bd21590", "resolved_at": null, "response": null},
+            {"id": "context", "kind": "ask", "prompt": "补一句背景", "blocks": ["details", "queued"], "created": "2026-11-28", "refs": [{"req": "details", "step": null, "name": "还没拆步"}, {"req": "queued", "step": null, "name": "补充条件"}], "rev": "5bb7680142a0", "resolved_at": null, "response": null},
+            {"id": "read-guide", "kind": "todo", "prompt": "看一眼说明", "blocks": ["later", "one-fix"], "created": "2026-11-28", "refs": [{"req": "later", "step": null, "name": "以后再做"}, {"req": null, "step": "one-fix", "name": "改错字"}], "rev": "db339adbdf27", "resolved_at": null, "response": null},
+            {"id": "archive", "kind": "todo", "prompt": "存档", "blocks": [], "created": "2026-11-28", "refs": [], "rev": "cf6be7be7029", "resolved_at": null, "response": null}
+          ], "resolved": []}
+        }
+      },
+      {
+        "project": {"id":"empty","name":"空项目"},
+        "repos": [
+          {"name":"docs","deploy":false}
+        ],
+        "data": {
+          "blocks": [],
+          "groups": [],
+          "sessions": [
+            {"source":"paseo","id":"empty-deploy","name":"空项目 上线","busy":true}
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "projects": [
+        {"id":"sample","name":"样例项目","nonurgent":3},
+        {"id":"empty","name":"空项目","nonurgent":0}
+      ],
+      "rows": [
+        {"project":"empty","kind":"configure","stage":null,"title":"空项目","status_code":"waiting","action":{"id":"configure"}},
+        {"project":"sample","kind":"requirement","req":"clarify","stage":"promote","title":"问清范围","status_code":"waiting","action":{"id":"clarify","req":"clarify"},"nonurgent":0,
+         "waiting":[
+           {"action":{"id":"clarify","req":"clarify"},"code":"clarify","detail":""},
+           {"action":{"id":"reply","step":"clarify-step","session":"样例项目 问过范围","session_id":"ask-2"},"code":"reply","detail":""}
+         ], "nonurgent_items":[]},
+        {"project":"sample","kind":"requirement","req":"queued","stage":"promote","title":"补充条件","status_code":"waiting","action":{"id":"clarify","req":"queued"},"nonurgent":1,"waiting":[{"action":{"id":"clarify","req":"queued"},"code":"clarify","detail":""}],"nonurgent_items":[{"id":"context","kind":"ask","prompt":"补一句背景","blocks":["details","queued"],"created":"2026-11-28","refs":[{"req":"details","step":null,"name":"还没拆步"},{"req":"queued","step":null,"name":"补充条件"}],"rev":"5bb7680142a0","resolved_at":null,"response":null}]},
+        {"project":"sample","kind":"requirement","req":"later","stage":"promote","title":"以后再做","status_code":"waiting","action":{"id":"clarify","req":"later"},"nonurgent":1,"waiting":[{"action":{"id":"clarify","req":"later"},"code":"clarify","detail":""}],"nonurgent_items":[{"id":"read-guide","kind":"todo","prompt":"看一眼说明","blocks":["later","one-fix"],"created":"2026-11-28","refs":[{"req":"later","step":null,"name":"以后再做"},{"req":null,"step":"one-fix","name":"改错字"}],"rev":"db339adbdf27","resolved_at":null,"response":null}]},
+        {"project":"sample","kind":"requirement","req":"details","stage":"promote","title":"还没拆步","status_code":"needs-details","running_step":null,"action":{"id":"detail","req":"details"},"nonurgent":1,"waiting":[],"nonurgent_items":[{"id":"context","kind":"ask","prompt":"补一句背景","blocks":["details","queued"],"created":"2026-11-28","refs":[{"req":"details","step":null,"name":"还没拆步"},{"req":"queued","step":null,"name":"补充条件"}],"rev":"5bb7680142a0","resolved_at":null,"response":null}]},
+        {"project":"sample","kind":"requirement","req":"another-unsplit","stage":"promote","title":"还要拆一步","status_code":"needs-details","running_step":null,"action":{"id":"detail","req":"another-unsplit"},"nonurgent":0,"waiting":[],"nonurgent_items":[]},
+        {"project":"sample","kind":"requirement","req":"waiting","stage":"develop","title":"回答问题","status_code":"waiting","action":{"id":"reply","step":"ask-step","session":"样例项目 问范围","session_id":"ask-1"},"nonurgent":0,
+         "waiting":[
+           {"action":{"id":"reply","step":"ask-step","session":"样例项目 问范围","session_id":"ask-1"},"code":"reply","detail":"范围包含导出吗？"},
+           {"action":{"id":"reply","step":"confirm-step","session":null,"session_id":"ask-3"},"code":"reply","detail":"要保留列名吗？"},
+           {"action":{"id":"inbox-respond","inbox":"verify-source","rev":"f60b2784fe78"},"code":"inbox-respond","detail":"核对原表"},
+           {"action":{"id":"inbox-done","inbox":"verify-sample","rev":"686c4bd21590"},"code":"inbox-done","detail":"确认旧样例"},
+           {"action":{"id":"reassign","step":"retry-step","branches":[]},"code":"reassign","detail":"校验中断","reasons":["session-error"]}
+         ], "nonurgent_items":[]},
+        {"project":"sample","kind":"requirement","req":"blocked","stage":"develop","title":"验收受阻","status_code":"waiting","action":{"id":"inbox-done","inbox":"arrange","rev":"49f62296b95e"},"nonurgent":0,
+         "waiting":[
+           {"action":{"id":"inbox-done","inbox":"arrange","rev":"49f62296b95e"},"code":"inbox-done","detail":"安排验收"},
+           {"action":{"id":"reassign","step":"blocked-step","branches":[{"repo":"app","branch":"blocked-step"}]},"code":"reassign","detail":"","reasons":["merge-failed","session-error"]}
+         ], "nonurgent_items":[]},
+        {"project":"sample","kind":"requirement","req":"failed","stage":"develop","title":"失败后接手","status_code":"waiting","action":{"id":"reassign","step":"failed-step","branches":[{"repo":"app","branch":"failed-step"}]},"nonurgent":0,
+         "waiting":[{"action":{"id":"reassign","step":"failed-step","branches":[{"repo":"app","branch":"failed-step"}]},"code":"reassign","detail":"","reasons":["merge-failed"]}], "nonurgent_items":[]},
+        {"project":"sample","kind":"requirement","req":"ready","stage":"develop","title":"还没开工","status_code":"ready","running_step":null,"action":{"id":"start","step":"ready-step","mode":"take","model":{"provider":"codex","model":"示例模型","effort":"low"}},"nonurgent":0,"waiting":[],"nonurgent_items":[]},
+        {"project":"sample","kind":"requirement","req":"doing","stage":"develop","title":"打磨体验","status_code":"running","running_step":{"step":"doing-step","name":"重画流程"},"action":null,"nonurgent":0,"waiting":[],"nonurgent_items":[]},
+        {"project":"sample","kind":"deploy","stage":"deploy","title":"样例项目","status_code":"waiting","action":{"id":"deploy"}},
+        {"project":"sample","kind":"fix","stage":"deploy","status_code":"merged","running_step":null,"action":null,"waiting":[],"nonurgent_items":[{"id":"read-guide","kind":"todo","prompt":"看一眼说明","blocks":["later","one-fix"],"created":"2026-11-28","refs":[{"req":"later","step":null,"name":"以后再做"},{"req":null,"step":"one-fix","name":"改错字"}],"rev":"db339adbdf27","resolved_at":null,"response":null}]}
+      ]
+    }
+  },
+  {
+    "why": "只列七天内完成项。可接手的零碎修补保留进行中底行，上线会话单列",
+    "day": "2026-05-15",
+    "projects": [
+      {
+        "project": {"id":"sample","name":"样例项目"},
+        "repos": [
+          {"name":"app","deploy":"示例命令"}
+        ],
+        "actions": {
+          "one-fix": {"id":"resume","step":"one-fix","model":null,"branches":[{"repo":"app","branch":"one-fix"}],"resume_kind":"paused"},
+          "orphan-step": {"id":"resume","step":"orphan-step","model":null,"branches":[{"repo":"app","branch":"orphan-step"}],"resume_kind":"orphan"}
+        },
+        "data": {
+          "blocks": [
+            {"id":"old","name":"上周完成","state":"live"},
+            {"id":"recent","name":"这周完成","state":"live"},
+            {"id":"merged","name":"已经合并","state":"in-development"},
+            {"id":"idle","name":"本轮已结束","state":"in-development"},
+            {"id":"orphan","name":"原会话已结束","state":"in-development"}
+          ],
+          "groups": [
+            {
+              "kind": "req",
+              "block": "merged",
+              "rows": [
+                {"step":"merged-step","name":"已合的步","state":"merged"},
+                {"step":"deployed-step","name":"已上线的步","state":"live"}
+              ]
+            },
+            {
+              "kind": "req",
+              "block": "idle",
+              "rows": [
+                {"step":"idle-step","name":"会话仍在","state":"in-progress","mark":"session-idle"}
+              ]
+            },
+            {
+              "kind": "req",
+              "block": "orphan",
+              "rows": [
+                {"step":"orphan-step","name":"副本仍在","state":"in-progress","mark":"paused"}
+              ]
+            },
+            {
+              "kind": "fix",
+              "block": "fix",
+              "rows": [
+                {"step":"ready-fix","name":"待开的修补","state":"ready","difficulty":"easy","types":["backend"]},
+                {
+                  "step": "two-fix",
+                  "name": "改第二处",
+                  "state": "in-progress",
+                  "branches": [
+                    ["app","two-fix"]
+                  ]
+                },
+                {
+                  "step": "one-fix",
+                  "name": "改第一处",
+                  "difficulty": "easy",
+                  "types": ["backend"],
+                  "state": "in-progress",
+                  "mark": "paused",
+                  "branches": [
+                    ["app","one-fix"]
+                  ]
+                }
+              ]
+            }
+          ],
+          "done_groups": [
+            {
+              "kind": "req",
+              "block": "old",
+              "rows": [
+                {"step":"old-step","name":"旧的步","state":"live","done":"2026-05-08"}
+              ]
+            },
+            {
+              "kind": "req",
+              "block": "recent",
+              "rows": [
+                {"step":"first-step","name":"先做的步","state":"live","done":"2026-05-08"},
+                {"step":"last-step","name":"最后一步","state":"live","done":"2026-05-09"}
+              ]
+            }
+          ],
+          "facts": {
+            "merged-step": {
+              "branches": {
+                "app:merged-step": {"state":"merged"}
+              }
+            },
+            "two-fix": {
+              "session": "busy",
+              "branches": {
+                "app:two-fix": {"state":"open"}
+              }
+            },
+            "one-fix": {
+              "event": {"kind":"error","ts":200,"text":"旧报错"},
+              "branches": {
+                "app:one-fix": {"state":"open","paused":{"at":200,"why":"待补样例"}}
+              }
+            }
+          },
+          "sessions": [
+            {"source":"paseo","id":"ship-session","name":"样例项目 上线","busy":true}
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "projects": [
+        {"id":"sample","name":"样例项目","nonurgent":0}
+      ],
+      "rows": [
+        {"project":"sample","kind":"requirement","req":"idle","stage":"develop","title":"本轮已结束","status_code":"session-idle","running_step":null,"action":null,"nonurgent":0,"waiting":[],"nonurgent_items":[]},
+        {"project":"sample","kind":"requirement","req":"orphan","stage":"develop","title":"原会话已结束","status_code":"ready-to-resume","running_step":null,"action":{"id":"resume","step":"orphan-step","model":null,"branches":[{"repo":"app","branch":"orphan-step"}],"resume_kind":"orphan"},"nonurgent":0,"waiting":[],"nonurgent_items":[]},
+        {"project":"sample","kind":"fix","stage":"develop","status_code":"ready-to-resume","running_step":{"step":"two-fix","name":"改第二处"},"action":{"id":"resume","step":"one-fix","model":null,"branches":[{"repo":"app","branch":"one-fix"}],"resume_kind":"paused"},"waiting":[],"nonurgent_items":[]},
+        {"project":"sample","kind":"deploy","stage":"deploy","title":"样例项目","status_code":"deploying","action":null,"session_id":"ship-session"},
+        {"project":"sample","kind":"requirement","req":"merged","stage":"deploy","title":"已经合并","status_code":"merged","running_step":null,"action":null,"nonurgent":0,"waiting":[],"nonurgent_items":[]},
+        {"project":"sample","kind":"requirement","req":"recent","stage":"deliver","title":"这周完成","status_code":"completed","action":null,"nonurgent":0,"completed":"2026-05-09","waiting":[],"nonurgent_items":[]}
+      ]
+    }
+  },
+  {
+    "why": "独立上线会话等批准时只给项目级回话，即使仍持有上线锁",
+    "day": "2026-05-15",
+    "projects": [
+      {
+        "project": {"id":"sample","name":"样例项目"},
+        "repos": [{"name":"app","deploy":"示例命令"}],
+        "data": {
+          "blocks": [],
+          "groups": [],
+          "deploy_locked": true,
+          "sessions": [
+            {"source":"paseo","id":"ship-session","name":"样例项目 上线","busy":false,"waiting":"批准上线命令"}
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "projects": [{"id":"sample","name":"样例项目","nonurgent":0}],
+      "rows": [
+        {"project":"sample","kind":"deploy","stage":"deploy","title":"样例项目","status_code":"waiting",
+         "action":{"id":"reply","session":"样例项目 上线","session_id":"ship-session"},
+         "waiting":[
+           {"action":{"id":"reply","session":"样例项目 上线","session_id":"ship-session"},"code":"reply","detail":"批准上线命令"}
+         ]}
+      ]
+    }
+  }
+]

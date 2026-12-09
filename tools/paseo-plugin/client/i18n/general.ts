@@ -1,0 +1,161 @@
+// 词典：命名空间 general。设置「通用」页（client/general.tsx、general-options.ts、limit.tsx）：「本机默认」里的界面语言、本机时区、并行步骤上限，「按项目设置」里各项目的并行步骤上限。英文是母版，中文同键（见 mirror.ts）。
+import type { Mirror } from "./mirror";
+
+const en = {
+  /** 两组的标题，跟「计划同步」页一样。 */
+  local: "This computer",
+  projects: "Per project",
+  commitMsg: {
+    title: "Commit message checks",
+    warn: "Warn",
+    block: "Block",
+    off: "Off",
+    overrides: "Some repositories have their own settings.",
+    reading: "Loading projects…",
+    retry: "Retry",
+    saved: "Commit message checks updated for {{project}}",
+  },
+  language: {
+    label: "Interface language",
+    /** 下拉第一项；English、简体中文两项写自称，不在词典里（i18n/native.ts）。 */
+    auto: "Follow Paseo",
+    hint: "Only affects this plugin on this device.",
+    saveFailed: "Couldn't save the language",
+  },
+  timezone: {
+    label: "Time zone for this computer",
+    /** 下拉第一项。 */
+    system: "Follow system",
+    custom: "Custom",
+    hint: "All projects on this computer use it for daily stats and for dates and times on the board. On the command line, PG_TZ overrides it for a single run.",
+    effective: "Now using {{zone}}",
+    /** 说明后面接生效的时区。 */
+    hintEffective: "{{hint}} {{effective}}.",
+    /** 跟随系统时：生效的就是系统时区。 */
+    effectiveSystem: "Now using {{zone}} (the system time zone)",
+    customLabel: "IANA name",
+    customPlaceholder: "e.g. Europe/Madrid",
+    customInvalid: "Not a valid IANA time zone name (Area/City, e.g. Europe/Madrid)",
+    use: "Use this time zone",
+    save: "Save",
+    saved: "Time zone set to {{zone}}",
+    savedSystem: "Time zone now follows the system",
+  },
+  /** 并行步骤上限：「本机默认」里一行，「按项目设置」一行一个项目，点了弹框改。 */
+  limit: {
+    label: "Parallel step limit",
+    hint: "Each project counts on its own: at most this many steps in progress at once.",
+    reading: "Reading…",
+    readFailed: "Couldn't read the parallel step limits",
+    /** 读屏：一行。 */
+    a11y: "{{name}}: parallel step limit {{limit}}{{own}}, {{used}} in progress",
+    a11yOwn: ", custom",
+    a11yDefault: "Parallel step limit on this computer: {{limit}}",
+    custom: "Custom",
+    value: "Limit {{limit}}",
+    used: "{{count}} in progress",
+    more_one: "Show {{count}} more project",
+    more_other: "Show {{count}} more projects",
+    less: "Show fewer",
+    editor: {
+      /** 本机默认的弹框标题。 */
+      localTitle: "Parallel step limit on this computer",
+      localDefault: "Default on this computer: {{limit}}",
+      initial: "Initial value: {{limit}}",
+      used_one: "{{count}} step in progress",
+      used_other: "{{count}} steps in progress",
+      inputLabel: "Parallel step limit",
+      empty: "Enter a number",
+      invalid: "Use a whole number of 1 or more",
+      lower: "This is below the {{count}} steps in progress. They carry on; new steps wait until fewer are in progress than the limit.",
+      /** 改本机默认时，跟着默认的项目里进行中的比新值多。 */
+      lowerProjects: "Projects already above it: {{names}}. Their steps in progress carry on; new steps wait until they drop below the limit.",
+      revertProject: "Follow default",
+      revertLocal: "Reset to {{limit}}",
+      cancel: "Cancel",
+      save: "Save",
+      saved: "{{name}}: parallel step limit set to {{limit}}",
+      savedLocal: "Parallel step limit on this computer set to {{limit}}",
+      reverted: "{{name}} now follows the default ({{limit}})",
+      notSaved: "Not saved: {{error}}",
+      unknownReason: "unknown reason",
+    },
+  },
+};
+
+type En = typeof en;
+
+const zh: Mirror<En> = {
+  local: "本机默认",
+  projects: "按项目设置",
+  commitMsg: {
+    title: "提交规范检查",
+    warn: "提醒",
+    block: "拦截",
+    off: "关闭",
+    overrides: "另有单仓单独配置。",
+    reading: "正在读取项目…",
+    retry: "重试",
+    saved: "已更新「{{project}}」的提交规范检查",
+  },
+  language: {
+    label: "界面语言",
+    auto: "跟随 Paseo",
+    hint: "只影响这台设备上的插件界面。",
+    saveFailed: "语言没存上",
+  },
+  timezone: {
+    label: "本机时区",
+    system: "跟随系统",
+    custom: "自定义",
+    hint: "本机所有项目的统计日切和看板上的日期时刻都按它（命令行可用 PG_TZ 临时覆盖）。",
+    effective: "现在生效：{{zone}}",
+    hintEffective: "{{hint}}{{effective}}。",
+    effectiveSystem: "现在生效：{{zone}}（系统时区）",
+    customLabel: "IANA 名",
+    customPlaceholder: "如 Europe/Madrid",
+    customInvalid: "看着不像 IANA 时区名（地区/城市，如 Europe/Madrid）",
+    use: "用这个时区",
+    save: "保存",
+    saved: "时区改成 {{zone}}",
+    savedSystem: "时区改成跟随系统",
+  },
+  limit: {
+    label: "并行步骤上限",
+    hint: "每个项目各算各的：同时进行的步骤最多几步。",
+    reading: "正在取……",
+    readFailed: "并行步骤上限没读到",
+    a11y: "{{name}}：并行步骤上限 {{limit}}{{own}}，进行中 {{used}} 步",
+    a11yOwn: "，已自定义",
+    a11yDefault: "本机并行步骤上限：{{limit}}",
+    custom: "已自定义",
+    value: "上限 {{limit}}",
+    used: "进行中 {{count}}",
+    more_one: "展开其余 {{count}} 个项目",
+    more_other: "展开其余 {{count}} 个项目",
+    less: "收起",
+    editor: {
+      localTitle: "本机默认并行步骤上限",
+      localDefault: "本机默认：{{limit}}",
+      initial: "初始值：{{limit}}",
+      used_one: "进行中 {{count}} 步",
+      used_other: "进行中 {{count}} 步",
+      inputLabel: "并行步骤上限",
+      empty: "填一个数",
+      invalid: "要填不小于 1 的整数",
+      lower: "比进行中的 {{count}} 步少：已开工的照常做，进行中的降到上限以下才能领新步骤。",
+      lowerProjects: "进行中已超过它的项目：{{names}}。已开工的照常做，降到上限以下才能领新步骤。",
+      revertProject: "恢复跟随默认",
+      revertLocal: "恢复为 {{limit}}",
+      cancel: "取消",
+      save: "保存",
+      saved: "{{name}}的并行步骤上限改成 {{limit}}",
+      savedLocal: "本机默认并行步骤上限改成 {{limit}}",
+      reverted: "{{name}}恢复跟随默认（{{limit}}）",
+      notSaved: "没存上：{{error}}",
+      unknownReason: "原因不明",
+    },
+  },
+};
+
+export default { en, zh };

@@ -1,0 +1,163 @@
+#!/bin/sh
+# scripts/check <real-info-list> [real-info|tests|lint|plugin ...]: run before pushing to main.
+# scripts/check --ci [real-info|tests|lint|plugin ...]: public checks without a managed project or private list.
+# The list contains one forbidden term per line (blank lines and leading '#' comments are skipped;
+# ASCII matching is case-insensitive) and is never committed. Matching logic lives in pgtool
+# (`pg real-info`, see spec/README.md "Real Information").
+#
+# Runs real-info scanning, Python syntax checks, pgtool and Paseo plugin tests, code health,
+# JSON validation, skill name checks, commit-style examples, and release reminders.
+# Both test suites run through `pg health run` to record timings and acquire local quota slots.
+#
+# Four sections (pass section names to run a subset; omit to run all):
+#   real-info  Forbidden real-information scan
+#   tests      Python compile check, run pgtool from source, pgtool tests, leftover check, arch health
+#   lint       Naming checks, JSON syntax, skill names, commit-style examples, release reminders
+#   plugin     Paseo plugin (tools/paseo-plugin/) typecheck, tests, and cross-platform UI check;
+#              installs dependencies if the Paseo SDK is missing or at the wrong version
+set -e
+here=$(cd "$(dirname "$0")/.." && pwd)
+list=${1:?Usage: scripts/check <real-info-list|--ci> [real-info|tests|lint|plugin ...]}
+python=${PYTHON:-python3}
+shift
+segs=
+for g in ${*:-real-info tests lint plugin}; do
+  case "$g" in
+    real-info|tests|lint|plugin) ;;
+    *) echo "Unknown check section: ${g} (expected: real-info, tests, lint, plugin)"; exit 2 ;;
+  esac
+  segs="${segs:+$segs }$g"
+done
+on() { case " $segs " in *" $1 "*) return 0 ;; esac; return 1; }
+cd "$here"
+bad=0
+log=$(mktemp); trap 'rm -f "$log"' EXIT
+if on real-info; then
+if [ "$list" = --ci ]; then
+  echo "Skipping private real-information scan in public CI"
+else
+  PYTHONPATH=tools/pgtool/src "$python" -m pgtool real-info "$list" || { echo "Real-information matches found above (or list could not be read)"; bad=1; }
+fi
+fi
+if on tests; then
+if ! "$python" - <<'PYTHON'
+import ast
+from pathlib import Path
+import subprocess
+
+files = subprocess.check_output(['git', 'ls-files', '-z', '*.py']).decode('utf-8').split('\0')
+for name in filter(None, files):
+    ast.parse(Path(name).read_bytes(), filename=name)
+PYTHON
+then bad=1; fi
+PYTHONPATH=tools/pgtool/src "$python" -m pgtool --version >/dev/null || { echo "pgtool failed to run from source"; bad=1; }
+if [ "$list" = --ci ]; then
+  if [ "$("$python" -c 'import os; print(os.name)')" = nt ]; then
+    # The full integration harness imports POSIX-only modules (pwd, fcntl, and resource).
+    (cd tools/pgtool/tests && PG_LANG=zh "$python" -m unittest \
+      test_attachments test_commitmsg test_health_windows test_layout test_oscompat \
+      test_parse test_toolchain_windows) || bad=1
+  else
+    "$python" scripts/test-pgtool.py || bad=1
+  fi
+elif pg health run pgtool >"$log" 2>&1; then
+  tail -1 "$log"
+else
+  cat "$log"; echo "pgtool tests failed: pg health run pgtool"; bad=1
+fi
+if [ "$list" != --ci ]; then
+  PYTHONPATH=tools/pgtool/src "$python" -m pgtool health arch || { echo "Architecture health check failed"; bad=1; }
+fi
+fi
+if on lint; then
+"$python" scripts/check-neutral-naming.py || bad=1
+"$python" scripts/check-old-names.py || bad=1
+if ! "$python" - <<'PY'
+import re
+import subprocess
+
+terms = r'门禁|软看|升格|棘轮|硬闸|pg[[:space:]]+gate|\.gate\.json'
+hits = subprocess.run(['git', 'grep', '--no-color', '-nI', '-E', terms, '--'], capture_output=True, text=True)
+if hits.returncode not in (0, 1):
+    raise SystemExit(hits.stderr)
+bad = []
+for hit in hits.stdout.splitlines():
+    path, _, line = hit.split(':', 2)
+    if path == 'GLOSSARY.md' and line.startswith('_Avoid_:'):
+        continue
+    if path == 'scripts/check' and line.startswith('terms = '):
+        continue
+    if path == 'spec/README.md' and re.match(r'^- (?:[1-9]|[1-5]\d|6[0-3])(?:[：:（])', line):
+        continue
+    bad.append(hit)
+if bad:
+    raise SystemExit('Retired code-health terminology:\n' + '\n'.join(bad))
+PY
+then bad=1; fi
+for j in .health.json scripts/*.json .claude-plugin/marketplace.json plugins/*/.claude-plugin/plugin.json plugins/*/hooks/hooks.json spec/*.json spec/fixtures/*.json spec/fixtures/*/*.json tools/paseo-plugin/package.json tools/paseo-plugin/paseo-plugin.json; do
+  [ -f "$j" ] || continue
+  "$python" -m json.tool "$j" >/dev/null || { echo "Invalid JSON: $j"; bad=1; }
+done
+for s in plugins/*/skills/*/SKILL.md; do
+  d=$(basename "$(dirname "$s")")
+  n=$(sed -n '2,/^---$/s/^name:[[:space:]]*//p' "$s" | head -1)
+  [ "$n" = "$d" ] || { echo "Skill name does not match directory: $s (name: $n)"; bad=1; }
+done
+t=$(mktemp)
+printf 'feat(x): good subject\n\nBody\n\nStep: A1\n' > "$t"
+PYTHONPATH=tools/pgtool/src "$python" -m pgtool hook commit-msg "$t" 2>/dev/null || { echo "commit-style: valid example failed"; bad=1; }
+printf 'bad(x): invalid type\n' > "$t"
+! PYTHONPATH=tools/pgtool/src "$python" -m pgtool hook commit-msg "$t" 2>/dev/null || { echo "commit-style: invalid example was not rejected"; bad=1; }
+printf "Merge branch 'x'\n" > "$t"
+PYTHONPATH=tools/pgtool/src "$python" -m pgtool hook commit-msg "$t" 2>/dev/null || { echo "commit-style: merge subject was rejected"; bad=1; }
+rm -f "$t"
+if base=$(git merge-base refs/remotes/origin/main HEAD 2>/dev/null) &&
+   ! git diff --quiet "$base" HEAD -- tools/pgtool/src/ &&
+   git diff --quiet "$base" HEAD -- tools/pgtool/CHANGELOG.md; then
+  echo "Reminder: tools/pgtool/src/ changed without an update to tools/pgtool/CHANGELOG.md"
+fi
+for m in plugins/*/.claude-plugin/plugin.json; do
+  p=$(dirname "$(dirname "$m")")
+  v=$("$python" -c 'import json,sys; m=json.load(open(sys.argv[1])); print(m["name"]+"--v"+m["version"])' "$m")
+  if git rev-parse -q --verify "refs/tags/$v" >/dev/null; then
+    git diff --quiet "$v" HEAD -- "$p" || echo "Reminder: $p changed since $v; bump plugin.json version and update CHANGELOG on release"
+  else
+    echo "Reminder: tag $v does not exist yet (tag after merging into main)"
+  fi
+done
+fi
+if on plugin; then
+  plugin=tools/paseo-plugin
+  for overview in "$plugin/OVERVIEW.md" "$plugin/OVERVIEW.zh-CN.md"; do
+    if [ ! -s "$overview" ]; then
+      echo "Missing plugin overview: $overview"; bad=1
+    elif grep -niE 'paseo[[:space:]]+plugin[[:space:]]+add|npm[[:space:]]+(install|i)([^[:alnum:]_]|$)|[—–]' "$overview"; then
+      echo "Plugin overview contains an installation command or an en or em dash: $overview"; bad=1
+    fi
+  done
+  if ! (cd "$plugin" && node -e '
+    const expected = require("./package.json").devDependencies["@getpaseo/plugin"];
+    const installed = require("./node_modules/@getpaseo/plugin/package.json").version;
+    process.exitCode = installed === expected ? 0 : 1;
+  ') 2>/dev/null; then
+    (cd "$plugin" && npm install --no-package-lock --no-audit --no-fund --silent) || { echo "Plugin dependencies failed to install: cd $plugin && npm install --no-package-lock"; bad=1; }
+  fi
+  (cd "$plugin" && npm run --silent typecheck) || { echo "Plugin typecheck failed: cd $plugin && npm run typecheck"; bad=1; }
+  if [ "$list" = --ci ]; then
+    (cd "$plugin" && npm test) || bad=1
+  elif pg health run paseo-plugin >"$log" 2>&1; then
+    tail -8 "$log"
+  else
+    cat "$log"; echo "Plugin tests failed: pg health run paseo-plugin"; bad=1
+  fi
+  # Cross-platform UI check (paseo-plugin skill): client UI runs on mobile, so web-only APIs crash
+  # Scans client/ recursively (client/web.ts is the only permitted home for browser-specific code).
+  if grep -rnE 'document\.|window\.|localStorage|navigator\.|<[a-z]+[ >]|className=|onClick=' "$plugin"/client "$plugin"/index.client.tsx | grep -v "^$plugin/client/web.ts:"; then
+    echo "Web-only APIs or DOM tags found above (lowercase angle brackets also match; use type aliases for generics)"; bad=1
+  fi
+fi
+if [ "$list" != --ci ] && on tests && on plugin && [ "$bad" = 0 ]; then
+  pg health test || { echo "Test health check failed"; bad=1; }
+fi
+[ "$bad" = 0 ] && echo "scripts/check passed (${segs})"
+exit $bad

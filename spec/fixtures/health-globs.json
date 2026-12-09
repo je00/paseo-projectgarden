@@ -1,0 +1,19 @@
+[
+  {"pattern": "**/*.py", "path": "a.py", "match": true, "why": "**/ 可以是零层目录：根下的文件也算"},
+  {"pattern": "**/*.py", "path": "a/b/c.py", "match": true, "why": "**/ 可以是几层目录"},
+  {"pattern": "*.py", "path": "a.py", "match": true, "why": "* 对整串比，根下的对得上"},
+  {"pattern": "*.py", "path": "a/b.py", "match": false, "why": "* 不跨 /：不像 .gitignore 那样任意层都算，要任意层写 **/*.py"},
+  {"pattern": "src/**", "path": "src/a/b.go", "match": true, "why": "/** 是下面所有文件"},
+  {"pattern": "src/**", "path": "srcx/a.go", "match": false, "why": "src/** 只管 src 目录下的，不管名字以 src 开头的"},
+  {"pattern": "**/tests/**", "path": "tools/pgtool/tests/test_cli.py", "match": true, "why": "中间的 tests 目录"},
+  {"pattern": "**/tests/**", "path": "tests/x.py", "match": true, "why": "根下的 tests 目录"},
+  {"pattern": "**/tests/**", "path": "tools/contests/x.py", "match": false, "why": "tests 要是整段目录名"},
+  {"pattern": "a/*/c.py", "path": "a/b/c.py", "match": true, "why": "* 是一层"},
+  {"pattern": "a/*/c.py", "path": "a/b/d/c.py", "match": false, "why": "* 不跨 /"},
+  {"pattern": "?.py", "path": "a.py", "match": true, "why": "? 是一个字"},
+  {"pattern": "?.py", "path": "ab.py", "match": false, "why": "? 只是一个字"},
+  {"pattern": "**/test_*.py", "path": "test_x.py", "match": true, "why": "根下的测试文件"},
+  {"pattern": "docs/*.md", "path": "docs/中文.md", "match": true, "why": "中文文件名照常对"},
+  {"pattern": "a.b", "path": "axb", "match": false, "why": "点是字面的点，不是正则"},
+  {"pattern": "a+b(1).txt", "path": "a+b(1).txt", "match": true, "why": "正则的特殊字都按字面"}
+]

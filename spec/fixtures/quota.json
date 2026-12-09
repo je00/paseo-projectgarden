@@ -1,0 +1,14 @@
+{
+  "machine": {"quota": 4},
+  "idle": {"quota": 4, "default": 4, "configured": 4, "slots": [], "over": []},
+  "occupied": {
+    "quota": 2,
+    "default": 4,
+    "configured": 2,
+    "slots": [
+      {"slot": 1, "pid": 1200, "command": "node --test --test-concurrency=4"},
+      {"slot": 3, "pid": 1200, "command": "node --test --test-concurrency=4"}
+    ],
+    "over": [{"slot": 1, "pid": 1300, "command": "go test ./..."}]
+  }
+}

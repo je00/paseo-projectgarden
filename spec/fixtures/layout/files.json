@@ -1,0 +1,1499 @@
+[
+ {
+  "why": "没有分流属性的旧候选仍可读取",
+  "path": "steps/report.md",
+  "lines": ["---", "name: report", "title: Report formatting", "kind: candidate", "---", "Check the report."],
+  "expect": {"problems": [], "fields": {"triage": null}}
+ },
+ {
+  "why": "日期、建议、理由成组读取",
+  "path": "steps/report.md",
+  "lines": ["---", "name: report", "title: Report formatting", "kind: candidate", "triaged_on: 2026-11-29", "triage_suggestion: promote", "triage_reason: 'More changes are needed: clarify the report format.'", "---", "Check the report."],
+  "expect": {"problems": [], "fields": {"triage": {"on": "2026-11-29", "suggestion": "promote", "reason": "More changes are needed: clarify the report format."}}}
+ },
+ {
+  "why": "历史删除建议仍是有效的候选分流记录",
+  "path": "steps/retired-report.md",
+  "lines": ["---", "name: retired-report", "title: Retired report", "kind: candidate", "triaged_on: 2026-11-29", "triage_suggestion: delete", "triage_reason: Report retired.", "---", "Check the report."],
+  "expect": {"problems": [], "fields": {"triage": {"on": "2026-11-29", "suggestion": "delete", "reason": "Report retired."}}}
+ },
+ {
+  "why": "缺理由的分流记录不完整",
+  "path": "steps/report.md",
+  "lines": ["---", "name: report", "title: Report formatting", "kind: candidate", "triaged_on: 2026-11-29", "triage_suggestion: fix", "---", "Check the report."],
+  "expect": {"problems": ["bad-triage"]}
+ },
+ {
+  "why": "分流日期须存在于日历",
+  "path": "steps/report.md",
+  "lines": ["---", "name: report", "title: Report formatting", "kind: candidate", "triaged_on: 2026-02-30", "triage_suggestion: delete", "triage_reason: Report retired.", "---", "Check the report."],
+  "expect": {"problems": ["bad-triage"]}
+ },
+ {
+  "why": "并入已有需求是直接处置，不是给负责人留的建议",
+  "path": "steps/report.md",
+  "lines": ["---", "name: report", "title: Report formatting", "kind: candidate", "triaged_on: 2026-11-29", "triage_suggestion: merge", "triage_reason: Report already planned.", "---", "Check the report."],
+  "expect": {"problems": ["bad-triage"]}
+ },
+ {
+  "why": "零碎修补不能保留候选分流属性",
+  "path": "steps/report.md",
+  "lines": ["---", "name: report", "title: Report formatting", "kind: fix", "triaged_on: 2026-11-29", "triage_suggestion: fix", "triage_reason: Fix the typo.", "---", "Check the report."],
+  "expect": {"problems": ["bad-triage-kind"]}
+ },
+ {
+  "why": "合格的需求页：三个必填键加五段",
+  "path": "requirements/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 登录改版",
+   "from: owner",
+   "---",
+   "",
+   "## 原始需求",
+   "一句。",
+   "",
+   "## 需求目标",
+   "一句。",
+   "",
+   "## 不做范围",
+   "没有。",
+   "",
+   "## 验收标准",
+   "一句。",
+   "",
+   "## 技术路线",
+   "没有。"
+  ],
+  "expect": {
+   "problems": [],
+   "fields": {
+    "name": "x",
+    "title": "登录改版",
+    "from": "owner",
+    "who": null,
+    "confirmed": null,
+    "confirmed_with": null,
+    "from_idea": [],
+    "aliases": []
+   }
+  }
+ },
+ {
+  "why": "敲定了的：两个键一起写；值可以加引号，引号里能有冒号",
+  "path": "requirements/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: \"登录: 改版\"",
+   "from: session",
+   "who: 搜索线",
+   "confirmed: 2026-11-27",
+   "confirmed_with: 'session'",
+   "aliases: [旧块名, \"改名前\"]",
+   "---",
+   "",
+   "## 原始需求",
+   "一句。",
+   "",
+   "## 需求目标",
+   "一句。",
+   "",
+   "## 不做范围",
+   "没有。",
+   "",
+   "## 验收标准",
+   "一句。",
+   "",
+   "## 技术路线",
+   "没有。"
+  ],
+  "expect": {
+   "problems": [],
+   "fields": {
+    "title": "登录: 改版",
+    "from": "session",
+    "who": "搜索线",
+    "confirmed": "2026-11-27",
+    "confirmed_with": "session",
+    "aliases": [
+     "旧块名",
+     "改名前"
+    ]
+   }
+  }
+ },
+ {
+  "why": "没有属性：第一行不是 ---，别的不再查",
+  "path": "requirements/x.md",
+  "lines": [
+   "## 原始需求",
+   "一句。"
+  ],
+  "expect": {
+   "problems": [
+    "no-props"
+   ]
+  }
+ },
+ {
+  "why": "属性没收尾：找不到第二个 ---",
+  "path": "requirements/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 登录改版",
+   "",
+   "## 原始需求"
+  ],
+  "expect": {
+   "problems": [
+    "props-unclosed"
+   ]
+  }
+ },
+ {
+  "why": "认不出的行一行一处：缩进（嵌套）、注释、空值、没闭合的列表、列表里的空项、没闭合的引号",
+  "path": "requirements/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 登录改版",
+   "from: owner",
+   "  who: 搜索线",
+   "# 注释",
+   "who:",
+   "aliases: [a, b",
+   "aliases: [a, , b]",
+   "title: \"登录",
+   "---",
+   "",
+   "## 原始需求",
+   "一句。",
+   "",
+   "## 需求目标",
+   "一句。",
+   "",
+   "## 不做范围",
+   "没有。",
+   "",
+   "## 验收标准",
+   "一句。",
+   "",
+   "## 技术路线",
+   "没有。"
+  ],
+  "expect": {
+   "problems": [
+    "props-line",
+    "props-line",
+    "props-line",
+    "props-line",
+    "props-line",
+    "props-line"
+   ]
+  }
+ },
+ {
+  "why": "同一个键写两次",
+  "path": "requirements/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 登录改版",
+   "from: owner",
+   "from: session",
+   "---",
+   "",
+   "## 原始需求",
+   "一句。",
+   "",
+   "## 需求目标",
+   "一句。",
+   "",
+   "## 不做范围",
+   "没有。",
+   "",
+   "## 验收标准",
+   "一句。",
+   "",
+   "## 技术路线",
+   "没有。"
+  ],
+  "expect": {
+   "problems": [
+    "dup-key"
+   ]
+  }
+ },
+ {
+  "why": "状态不进属性：不认的键",
+  "path": "requirements/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 登录改版",
+   "from: owner",
+   "status: done",
+   "---",
+   "",
+   "## 原始需求",
+   "一句。",
+   "",
+   "## 需求目标",
+   "一句。",
+   "",
+   "## 不做范围",
+   "没有。",
+   "",
+   "## 验收标准",
+   "一句。",
+   "",
+   "## 技术路线",
+   "没有。"
+  ],
+  "expect": {
+   "problems": [
+    "unknown-key"
+   ]
+  }
+ },
+ {
+  "why": "缺必填的键",
+  "path": "requirements/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "---",
+   "",
+   "## 原始需求",
+   "一句。",
+   "",
+   "## 需求目标",
+   "一句。",
+   "",
+   "## 不做范围",
+   "没有。",
+   "",
+   "## 验收标准",
+   "一句。",
+   "",
+   "## 技术路线",
+   "没有。"
+  ],
+  "expect": {
+   "problems": [
+    "missing-from",
+    "missing-title"
+   ]
+  }
+ },
+ {
+  "why": "name 跟文件名对不上",
+  "path": "requirements/x.md",
+  "lines": [
+   "---",
+   "name: y",
+   "title: 登录改版",
+   "from: owner",
+   "---",
+   "",
+   "## 原始需求",
+   "一句。",
+   "",
+   "## 需求目标",
+   "一句。",
+   "",
+   "## 不做范围",
+   "没有。",
+   "",
+   "## 验收标准",
+   "一句。",
+   "",
+   "## 技术路线",
+   "没有。"
+  ],
+  "expect": {
+   "problems": [
+    "name-not-file"
+   ]
+  }
+ },
+ {
+  "why": "name 不是短名",
+  "path": "requirements/Login.md",
+  "lines": [
+   "---",
+   "name: Login",
+   "title: 登录改版",
+   "from: owner",
+   "---",
+   "",
+   "## 原始需求",
+   "一句。",
+   "",
+   "## 需求目标",
+   "一句。",
+   "",
+   "## 不做范围",
+   "没有。",
+   "",
+   "## 验收标准",
+   "一句。",
+   "",
+   "## 技术路线",
+   "没有。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-name"
+   ]
+  }
+ },
+ {
+  "why": "A title needs at least two non-whitespace characters",
+  "path": "requirements/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 登",
+   "from: owner",
+   "---",
+   "",
+   "## 原始需求",
+   "一句。",
+   "",
+   "## 需求目标",
+   "一句。",
+   "",
+   "## 不做范围",
+   "没有。",
+   "",
+   "## 验收标准",
+   "一句。",
+   "",
+   "## 技术路线",
+   "没有。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-title"
+   ]
+  }
+ },
+ {
+  "why": "A 21-character wide requirement title exceeds weight 60",
+  "path": "requirements/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 长长长长长长长长长长长长长长长长长长长长长",
+   "from: owner",
+   "---",
+   "",
+   "## 原始需求",
+   "一句。",
+   "",
+   "## 需求目标",
+   "一句。",
+   "",
+   "## 不做范围",
+   "没有。",
+   "",
+   "## 验收标准",
+   "一句。",
+   "",
+   "## 技术路线",
+   "没有。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-title"
+   ]
+  }
+ },
+ {
+  "why": "from 只认 owner、session",
+  "path": "requirements/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 登录改版",
+   "from: other",
+   "---",
+   "",
+   "## 原始需求",
+   "一句。",
+   "",
+   "## 需求目标",
+   "一句。",
+   "",
+   "## 不做范围",
+   "没有。",
+   "",
+   "## 验收标准",
+   "一句。",
+   "",
+   "## 技术路线",
+   "没有。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-from"
+   ]
+  }
+ },
+ {
+  "why": "有 confirmed 就要有 confirmed_with",
+  "path": "requirements/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 登录改版",
+   "from: owner",
+   "confirmed: 2026-11-27",
+   "---",
+   "",
+   "## 原始需求",
+   "一句。",
+   "",
+   "## 需求目标",
+   "一句。",
+   "",
+   "## 不做范围",
+   "没有。",
+   "",
+   "## 验收标准",
+   "一句。",
+   "",
+   "## 技术路线",
+   "没有。"
+  ],
+  "expect": {
+   "problems": [
+    "missing-confirmed_with"
+   ]
+  }
+ },
+ {
+  "why": "只有 confirmed_with 没有 confirmed",
+  "path": "requirements/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 登录改版",
+   "from: owner",
+   "confirmed_with: grill-with-docs",
+   "---",
+   "",
+   "## 原始需求",
+   "一句。",
+   "",
+   "## 需求目标",
+   "一句。",
+   "",
+   "## 不做范围",
+   "没有。",
+   "",
+   "## 验收标准",
+   "一句。",
+   "",
+   "## 技术路线",
+   "没有。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-confirmed_with"
+   ]
+  }
+ },
+ {
+  "why": "confirmed 要是真有的那天，写全年月日",
+  "path": "requirements/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 登录改版",
+   "from: owner",
+   "confirmed: 2026-11-31",
+   "confirmed_with: grill-with-docs",
+   "---",
+   "",
+   "## 原始需求",
+   "一句。",
+   "",
+   "## 需求目标",
+   "一句。",
+   "",
+   "## 不做范围",
+   "没有。",
+   "",
+   "## 验收标准",
+   "一句。",
+   "",
+   "## 技术路线",
+   "没有。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-confirmed"
+   ]
+  }
+ },
+ {
+  "why": "confirmed 不写年份也不行",
+  "path": "requirements/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 登录改版",
+   "from: owner",
+   "confirmed: 11-27",
+   "confirmed_with: grill-with-docs",
+   "---",
+   "",
+   "## 原始需求",
+   "一句。",
+   "",
+   "## 需求目标",
+   "一句。",
+   "",
+   "## 不做范围",
+   "没有。",
+   "",
+   "## 验收标准",
+   "一句。",
+   "",
+   "## 技术路线",
+   "没有。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-confirmed"
+   ]
+  }
+ },
+ {
+  "why": "五段缺一段",
+  "path": "requirements/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 登录改版",
+   "from: owner",
+   "---",
+   "",
+   "## 原始需求",
+   "一句。",
+   "",
+   "## 需求目标",
+   "一句。",
+   "",
+   "## 不做范围",
+   "没有。",
+   "",
+   "## 验收标准",
+   "一句。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-sections"
+   ]
+  }
+ },
+ {
+  "why": "五段换了先后",
+  "path": "requirements/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 登录改版",
+   "from: owner",
+   "---",
+   "",
+   "## 需求目标",
+   "一句。",
+   "",
+   "## 原始需求",
+   "一句。",
+   "",
+   "## 不做范围",
+   "没有。",
+   "",
+   "## 验收标准",
+   "一句。",
+   "",
+   "## 技术路线",
+   "没有。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-sections"
+   ]
+  }
+ },
+ {
+  "why": "五段以外多一段",
+  "path": "requirements/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 登录改版",
+   "from: owner",
+   "---",
+   "",
+   "## 原始需求",
+   "一句。",
+   "",
+   "## 需求目标",
+   "一句。",
+   "",
+   "## 不做范围",
+   "没有。",
+   "",
+   "## 验收标准",
+   "一句。",
+   "",
+   "## 技术路线",
+   "没有。",
+   "",
+   "## 备注",
+   "一句。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-sections"
+   ]
+  }
+ },
+ {
+  "why": "第一段前面有字",
+  "path": "requirements/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 登录改版",
+   "from: owner",
+   "---",
+   "",
+   "先说一句。",
+   "",
+   "## 原始需求",
+   "一句。",
+   "",
+   "## 需求目标",
+   "一句。",
+   "",
+   "## 不做范围",
+   "没有。",
+   "",
+   "## 验收标准",
+   "一句。",
+   "",
+   "## 技术路线",
+   "没有。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-sections"
+   ]
+  }
+ },
+ {
+  "why": "段里没字：没有的写「没有」",
+  "path": "requirements/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 登录改版",
+   "from: owner",
+   "---",
+   "",
+   "## 原始需求",
+   "一句。",
+   "",
+   "## 需求目标",
+   "一句。",
+   "",
+   "## 不做范围",
+   "没有。",
+   "",
+   "## 验收标准",
+   "一句。",
+   "",
+   "## 技术路线"
+  ],
+  "expect": {
+   "problems": [
+    "empty-section"
+   ]
+  }
+ },
+ {
+  "why": "段里的 ### 小标题、代码块里的 ## 不算段",
+  "path": "requirements/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 登录改版",
+   "from: owner",
+   "---",
+   "",
+   "## 原始需求",
+   "一句。",
+   "",
+   "## 需求目标",
+   "一句。",
+   "",
+   "## 不做范围",
+   "没有。",
+   "",
+   "## 验收标准",
+   "一句。",
+   "",
+   "## 技术路线",
+   "没有。",
+   "### 细节",
+   "```",
+   "## 不是段",
+   "```"
+  ],
+  "expect": {
+   "problems": []
+  }
+ },
+ {
+  "why": "合格的步文件：意图是正文第一段",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: shop-login",
+   "repos: [app, ops]",
+   "branches: [\"ops:old-x\"]",
+   "scope: [web/, \"ops:timer\"]",
+   "difficulty: hard",
+   "types: [backend, ops]",
+   "hits: [1, 3]",
+   "aliases: [\"12\", 旧名字]",
+   "---",
+   "",
+   "",
+   "把这件事做了，",
+   "分两行写。",
+   "",
+   "## 验收标准",
+   "能跑。"
+  ],
+  "expect": {
+   "problems": [],
+   "fields": {
+    "name": "x",
+    "title": "做一件事",
+    "req": "shop-login",
+    "kind": null,
+    "repos": [
+     "app",
+     "ops"
+    ],
+    "branches": [
+     [
+      "ops",
+      "old-x"
+     ]
+    ],
+    "scope": [
+     "web/",
+     "ops:timer"
+    ],
+    "difficulty": "hard",
+    "types": [
+     "backend",
+     "ops"
+    ],
+    "hits": [
+     1,
+     3
+    ],
+    "aliases": [
+     "12",
+     "旧名字"
+    ],
+    "done": null,
+    "intent": "把这件事做了，分两行写。"
+   }
+  }
+ },
+ {
+  "why": "待细化的步：范围、难度、类型都可以不写；空列表算没写",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "kind: fix",
+   "types: []",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [],
+   "fields": {
+    "kind": "fix",
+    "req": null,
+    "repos": [],
+    "branches": [],
+    "scope": [],
+    "difficulty": null,
+    "types": [],
+    "hits": null,
+    "intent": "做一件事。"
+   }
+  }
+ },
+ {
+  "why": "req 和 kind 都写了",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: shop-login",
+   "kind: fix",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [
+    "req-or-kind"
+   ]
+  }
+ },
+ {
+  "why": "req 和 kind 都没写",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [
+    "req-or-kind"
+   ]
+  }
+ },
+ {
+  "why": "旧步骤 kind: idea 不合格",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "kind: idea",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-kind"
+   ]
+  }
+ },
+ {
+  "why": "req 要是短名",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: Shop",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-req"
+   ]
+  }
+ },
+ {
+  "why": "A 21-character wide step title exceeds weight 60",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 长长长长长长长长长长长长长长长长长长长长长",
+   "kind: candidate",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-title"
+   ]
+  }
+ },
+ {
+  "why": "难度只认三级",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: shop-login",
+   "difficulty: hardest",
+   "hits: [1]",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-difficulty"
+   ]
+  }
+ },
+ {
+  "why": "类型只认五种、不重",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: shop-login",
+   "types: [backend, mobile]",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-types"
+   ]
+  }
+ },
+ {
+  "why": "类型重了",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: shop-login",
+   "types: [docs, docs]",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-types"
+   ]
+  }
+ },
+ {
+  "why": "四问的号只认 1 到 4",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: shop-login",
+   "difficulty: hard",
+   "hits: [5]",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-hits"
+   ]
+  }
+ },
+ {
+  "why": "四问只写号",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: shop-login",
+   "difficulty: hard",
+   "hits: [做法没定]",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-hits"
+   ]
+  }
+ },
+ {
+  "why": "中了一问就得是 hard",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: shop-login",
+   "difficulty: medium",
+   "hits: [2]",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [
+    "hits-difficulty"
+   ]
+  }
+ },
+ {
+  "why": "全否不能是 hard",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: shop-login",
+   "difficulty: hard",
+   "hits: []",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [
+    "hits-difficulty"
+   ]
+  }
+ },
+ {
+  "why": "有难度没写中了哪几问",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: shop-login",
+   "difficulty: easy",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [
+    "missing-hits"
+   ]
+  }
+ },
+ {
+  "why": "写了中了哪几问没写难度",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: shop-login",
+   "hits: []",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [
+    "missing-difficulty"
+   ]
+  }
+ },
+ {
+  "why": "done 只在 done/ 里写",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: shop-login",
+   "done: 2026-11-27",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-done"
+   ]
+  }
+ },
+ {
+  "why": "done/ 里的步要写 done",
+  "path": "steps/done/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: shop-login",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [
+    "missing-done"
+   ]
+  }
+ },
+ {
+  "why": "done 要是真有的那天",
+  "path": "steps/done/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: shop-login",
+   "done: 2026-13-01",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-done"
+   ]
+  }
+ },
+ {
+  "why": "done/ 里的步合格",
+  "path": "steps/done/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: shop-login",
+   "difficulty: medium",
+   "hits: []",
+   "done: 2026-11-10",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [],
+   "fields": {
+    "done": "2026-11-10"
+   }
+  }
+ },
+ {
+  "why": "branches 一项是「仓库标签:分支」",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: shop-login",
+   "branches: [old-x, \":old-y\"]",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-branches"
+   ]
+  }
+ },
+ {
+  "why": "列表键写成一段字",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: shop-login",
+   "scope: web/",
+   "aliases: 旧名字",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-aliases",
+    "bad-scope"
+   ]
+  }
+ },
+ {
+  "why": "仓库标签重了",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: shop-login",
+   "repos: [app, app]",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-repos"
+   ]
+  }
+ },
+ {
+  "why": "别名重了",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: shop-login",
+   "aliases: [\"12\", \"12\"]",
+   "---",
+   "",
+   "做一件事。"
+  ],
+  "expect": {
+   "problems": [
+    "bad-aliases"
+   ]
+  }
+ },
+ {
+  "why": "没有意图：正文一上来就是标题",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: shop-login",
+   "---",
+   "",
+   "## 验收标准",
+   "能跑。"
+  ],
+  "expect": {
+   "problems": [
+    "missing-intent"
+   ]
+  }
+ },
+ {
+  "why": "意图超过 120 字",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: shop-login",
+   "---",
+   "",
+   "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字"
+  ],
+  "expect": {
+   "problems": [
+    "long-intent"
+   ]
+  }
+ },
+ {
+  "why": "意图 120 字正好",
+  "path": "steps/x.md",
+  "lines": [
+   "---",
+   "name: x",
+   "title: 做一件事",
+   "req: shop-login",
+   "---",
+   "",
+   "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字"
+  ],
+  "expect": {
+   "problems": []
+  }
+ },
+ {
+  "why": "合格的 PLAN.md：短名在第一个反引号里，中文名只给人看",
+  "path": "PLAN.md",
+  "lines": [
+   "# PLAN",
+   "",
+   "## Open",
+   "1. `shop-login` 登录改版",
+   "2. `checkout`",
+   "3. `reports` 报表"
+  ],
+  "expect": {
+   "problems": [],
+   "fields": {
+    "open": [
+     "shop-login",
+     "checkout",
+     "reports"
+    ]
+   }
+  }
+ },
+ {
+  "why": "空的 PLAN.md：没有需求顺序",
+  "path": "PLAN.md",
+  "lines": [],
+  "expect": {
+   "problems": [],
+   "fields": {
+    "open": []
+   }
+  }
+ },
+ {
+  "why": "只许 Open 节，且最多一次",
+  "path": "PLAN.md",
+  "lines": [
+   "# PLAN",
+   "",
+   "## Open",
+   "1. `shop-login` 登录改版",
+   "2. `checkout`",
+   "",
+   "## Queued",
+   "1. `reports` 报表",
+   "",
+   "## Done",
+   "1. `onboarding`",
+   "",
+   "## Open"
+  ],
+  "expect": {
+   "problems": [
+    "plan-section",
+    "plan-section",
+    "plan-section"
+   ]
+  }
+ },
+ {
+  "why": "认不出的行：不是有序列表、没反引号、不是短名、节外的、节里的话、别的标题",
+  "path": "PLAN.md",
+  "lines": [
+   "# PLAN",
+   "1. `search`",
+   "## Open",
+   "- `shop-login`",
+   "1. shop-login",
+   "2. `Shop`",
+   "先做登录。",
+   "### 小节"
+  ],
+  "expect": {
+   "problems": [
+    "plan-line",
+    "plan-line",
+    "plan-line",
+    "plan-line",
+    "plan-line",
+    "plan-line"
+   ]
+  }
+ },
+ {
+  "why": "Open 不得重复列同一条需求",
+  "path": "PLAN.md",
+  "lines": [
+   "# PLAN",
+   "",
+   "## Open",
+   "1. `shop-login` 登录改版",
+   "2. `checkout`",
+   "3. `reports` 报表",
+   "4. `shop-login`"
+  ],
+  "expect": {
+   "problems": [
+    "plan-dup"
+   ]
+  }
+ },
+ {
+  "why": "想法保留行内空白和标点，只去掉首尾空白",
+  "path": "ideas/i20261202-034542.md",
+  "lines": ["---", "name: i20261202-034542", "created_at: 2026-12-02T11:45:42+08:00", "---", "", "  --看板：\"今天\"  #筛选  "],
+  "expect": {"problems": [], "fields": {"id": "i20261202-034542", "text": "--看板：\"今天\"  #筛选", "created_at": "2026-12-02T11:45:42+08:00"}}
+ },
+ {
+  "why": "想法缺登记时间，且文件名和编号不符",
+  "path": "ideas/i20261202-034542.md",
+  "lines": ["---", "name: i20261202-034541", "---", "只看今天"],
+  "expect": {"problems": ["missing-created_at", "name-not-file"]}
+ },
+ {
+  "why": "想法缺编号且登记时间没带时区",
+  "path": "ideas/i20261202-034542.md",
+  "lines": ["---", "created_at: 2026-12-02T11:45:42", "---", "只看今天"],
+  "expect": {"problems": ["bad-created_at", "missing-name"]}
+ },
+ {
+  "why": "编号符合短名规则，且想法不存额外属性",
+  "path": "ideas/Bad.md",
+  "lines": ["---", "name: Bad", "created_at: 2026-12-02T03:45:42Z", "category: board", "---", "只看今天"],
+  "expect": {"problems": ["bad-name", "unknown-key"]}
+ },
+ {
+  "why": "想法正文不能为空",
+  "path": "ideas/i20261202-034542.md",
+  "lines": ["---", "name: i20261202-034542", "created_at: 2026-12-02T03:45:42Z", "---", "   "],
+  "expect": {"problems": ["idea-text"]}
+ },
+ {
+  "why": "想法正文保留 CRLF 和 CR 表示的换行以及中间空行",
+  "path": "ideas/i20261202-034542.md",
+  "lines": ["---\r", "name: i20261202-034542\r", "created_at: 2026-12-02T03:45:42Z\r", "---\r", "  只看今天\r", "\r", "加一个开关\r第三行  "],
+  "expect": {"problems": [], "fields": {"text": "只看今天\n\n加一个开关\n第三行"}}
+ },
+ {
+  "why": "想法正文最多 500 个字符",
+  "path": "ideas/i20261202-034542.md",
+  "lines": ["---", "name: i20261202-034542", "created_at: 2026-12-02T03:45:42Z", "---", "想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想想"],
+  "expect": {"problems": ["idea-text"]}
+ },
+ {
+  "why": "旧需求的单个来源编号读成列表",
+  "path": "requirements/x.md",
+  "lines": ["---", "name: x", "title: 登录改版", "from: owner", "from_idea: i20261202-034542", "---", "## 原始需求", "一句。", "## 需求目标", "一句。", "## 不做范围", "没有。", "## 验收标准", "一句。", "## 技术路线", "没有。"],
+  "expect": {"problems": [], "fields": {"from_idea": ["i20261202-034542"]}}
+ },
+ {
+  "why": "几个来源按记录的顺序读取",
+  "path": "requirements/x.md",
+  "lines": ["---", "name: x", "title: 登录改版", "from: owner", "from_idea: [i20261202-034542, i20261202-034542-2]", "---", "## 原始需求", "一句。", "## 需求目标", "一句。", "## 不做范围", "没有。", "## 验收标准", "一句。", "## 技术路线", "没有。"],
+  "expect": {"problems": [], "fields": {"from_idea": ["i20261202-034542", "i20261202-034542-2"]}}
+ },
+ {
+  "why": "来源列表要求不重复且都是短名",
+  "path": "requirements/x.md",
+  "lines": ["---", "name: x", "title: 登录改版", "from: owner", "from_idea: [i20261202-034542, i20261202-034542, BAD]", "---", "## 原始需求", "一句。", "## 需求目标", "一句。", "## 不做范围", "没有。", "## 验收标准", "一句。", "## 技术路线", "没有。"],
+  "expect": {"problems": ["bad-from_idea"]}
+ },
+ {
+  "why": "只有负责人提出的需求可记录来源想法",
+  "path": "requirements/x.md",
+  "lines": ["---", "name: x", "title: 登录改版", "from: session", "from_idea: i20261202-034542", "---", "## 原始需求", "一句。", "## 需求目标", "一句。", "## 不做范围", "没有。", "## 验收标准", "一句。", "## 技术路线", "没有。"],
+  "expect": {"problems": ["bad-from_idea"]}
+ }
+]

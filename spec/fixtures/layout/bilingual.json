@@ -1,0 +1,36 @@
+{
+  "section_ids": ["original", "goal", "non_goals", "acceptance", "approach"],
+  "step_ids": ["acceptance", "references", "boundaries", null],
+  "documents": [
+    {
+      "language": "zh",
+      "sections": ["原始需求", "需求目标", "不做范围", "验收标准", "技术路线"],
+      "questions": "待确认事项",
+      "step_sections": ["验收标准", "参考资料", "边界", "后续工作"]
+    },
+    {
+      "language": "en",
+      "sections": ["Original", "Goal", "Non-Goals", "Acceptance Criteria", "Approach"],
+      "questions": "Questions for Owner",
+      "step_sections": ["acceptance criteria", "References", "Boundaries", "Further Work"]
+    }
+  ],
+  "invalid_sections": [
+    {"replace": {"0": "原话"}, "code": "bad-sections"},
+    {"replace": {"1": "要什么"}, "code": "bad-sections"},
+    {"replace": {"2": "不要什么"}, "code": "bad-sections"},
+    {"replace": {"3": "做完怎么算"}, "code": "bad-sections"},
+    {"replace": {"0": "Original"}, "code": "mixed-sections"},
+    {"replace": {"0": "需求目标", "1": "Original"}, "code": "bad-sections"}
+  ],
+  "titles": [
+    {"pattern": [["测", 20]], "valid": true},
+    {"pattern": [["测", 21]], "valid": false},
+    {"pattern": [["x", 60]], "valid": true},
+    {"pattern": [["x", 61]], "valid": false},
+    {"pattern": [["测", 19], ["x", 3]], "valid": true},
+    {"pattern": [["测", 19], ["x", 4]], "valid": false},
+    {"pattern": [["x", 1], [" ", 1]], "valid": false},
+    {"pattern": [["Ｆ", 1], ["—", 1]], "valid": true}
+  ]
+}

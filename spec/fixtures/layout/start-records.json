@@ -1,0 +1,65 @@
+{
+  "bindings": [
+    {
+      "why": "第三方 Paseo 会话从共用检出领步",
+      "provider": "quartz-provider",
+      "env": {"PASEO_AGENT_ID": "sample-paseo", "CODEX_THREAD_ID": "unrelated-native"},
+      "expect": {"paseosession": "sample-paseo"}
+    },
+    {
+      "why": "Paseo 里的本地适配器会话接手，两个编号都记",
+      "provider": "codex",
+      "env": {"PASEO_AGENT_ID": "sample-other-paseo", "CODEX_THREAD_ID": "sample-native"},
+      "expect": {"paseosession": "sample-other-paseo", "codexsession": "sample-native"}
+    },
+    {
+      "why": "Claude Code 从共用检出领步",
+      "provider": "claude",
+      "env": {"CLAUDE_CODE_SESSION_ID": "sample-claude"},
+      "expect": {"claudesession": "sample-claude"}
+    },
+    {
+      "why": "Codex 接手换掉 Claude Code 的绑定",
+      "provider": "codex",
+      "env": {"CODEX_THREAD_ID": "sample-codex"},
+      "expect": {"codexsession": "sample-codex"}
+    },
+    {
+      "why": "接手时没有会话 ID，清除旧绑定",
+      "provider": "claude",
+      "env": {},
+      "expect": {}
+    },
+    {
+      "why": "手报的服务省略时仍能绑定 Claude Code 会话",
+      "env": {"CLAUDE_CODE_SESSION_ID": "sample-next"},
+      "expect": {"claudesession": "sample-next"}
+    }
+  ],
+  "model_list": {
+    "providers": {
+      "claude": {
+        "ts": 1,
+        "models": [
+          {"id": "opus", "full": "claude-opus-5-5", "efforts": ["high"]},
+          {"id": "claude-fable-5-2[1m]", "full": "claude-fable-5-2", "efforts": ["high"]},
+          {"id": "sample-fable-window", "full": "claude-fable-5-2", "efforts": ["high"]},
+          {"id": "sample-plain", "efforts": ["high"]}
+        ]
+      }
+    }
+  },
+  "model_flags": [
+    {"why": "名单里的上下文窗口变体", "actual": "claude-fable-5-2", "suggested": "claude-fable-5-2[1m]", "expect": []},
+    {"why": "名单里的短编号", "actual": "claude-opus-5-5", "suggested": "opus", "expect": []},
+    {"why": "两边的编号指向同一完整名", "actual": "sample-fable-window", "suggested": "claude-fable-5-2[1m]", "expect": []},
+    {"why": "两边的编号指向不同完整名", "actual": "opus", "suggested": "claude-fable-5-2[1m]", "expect": ["mismatch"]},
+    {"why": "名单上没有该编号，按原样比", "actual": "sample-fable", "suggested": "sample-fable[1m]", "expect": ["mismatch"]},
+    {"why": "条目没有完整名，按原样比", "actual": "sample-plain", "suggested": "sample-plain", "expect": []},
+    {"why": "旧名单未登记的历史窗口后缀按当前完整名比较",
+     "actual": "claude-fable-5-2", "suggested": "claude-fable-5-2[1m]",
+     "model_list": {"providers": {"claude": {"ts": 2, "models": [{"id": "claude-fable-5-2", "efforts": ["high"]}]}}},
+     "expect": []},
+    {"why": "没有名单，按原样比", "actual": "claude-fable-5-2", "suggested": "claude-fable-5-2[1m]", "model_list": null, "expect": ["mismatch"]}
+  ]
+}

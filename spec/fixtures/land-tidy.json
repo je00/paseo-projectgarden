@@ -1,0 +1,42 @@
+{
+  "cases": [
+    {
+      "why": "各仓库都设为不上线，全部合上以后收一次",
+      "config": {"repos": [{"name": "proj", "path": ".", "deploy": true}, {"name": "api", "path": "api", "deploy": true}]},
+      "step_repos": ["proj", "api"],
+      "tidy_runs": 1,
+      "done": true
+    },
+    {
+      "why": "步只涉及不上线的仓库，项目还有自动上线的仓库",
+      "config": {"deploy": true, "repos": [{"name": "proj", "path": "."}, {"name": "api", "path": "api", "deploy": "echo 上线"}]},
+      "step_repos": ["proj"],
+      "tidy_runs": 1,
+      "done": true
+    },
+    {
+      "why": "两个要上线的仓库都是空树合并，合并即完成",
+      "config": {"repos": [{"name": "proj", "path": ".", "deploy": ":"}, {"name": "api", "path": "api", "deploy": ":"}]},
+      "step_repos": ["proj", "api"],
+      "empty_repos": ["proj", "api"],
+      "tidy_runs": 1,
+      "done": true
+    },
+    {
+      "why": "只改了不上线仓库，另一个仓库空树合并也能完成",
+      "config": {"repos": [{"name": "proj", "path": ".", "deploy": true}, {"name": "api", "path": "api", "deploy": ":"}]},
+      "step_repos": ["proj", "api"],
+      "empty_repos": ["api"],
+      "tidy_runs": 1,
+      "done": true
+    },
+    {
+      "why": "一个要上线的仓库有文件改动，另一个空树合并也得等上线",
+      "config": {"repos": [{"name": "proj", "path": ".", "deploy": ":"}, {"name": "api", "path": "api", "deploy": ":"}]},
+      "step_repos": ["proj", "api"],
+      "empty_repos": ["api"],
+      "tidy_runs": 0,
+      "done": false
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "code": [
+    "app.js", "app.jsx", "app.mjs", "app.cjs", "src/main.rs", "Main.java",
+    "Main.kt", "build.gradle.kts", "App.swift", "main.c", "main.C", "main.cc",
+    "main.cpp", "main.cxx", "app.h", "app.hh", "app.hpp", "app.hxx", "App.cs",
+    "app.rb", "index.php", "App.vue", "App.svelte", "style.css", "style.scss",
+    "style.less", "index.html", "schema.sql", "api.proto", "app.dart"
+  ],
+  "test": [
+    "tests/main.rs", "src/test/Main.java", "AppTests.swift", "MainTest.kt",
+    "ControllerTests.cs", "AppTest.php", "spec/app_spec.rb", "app_test.dart",
+    "app.test.jsx", "app.spec.mjs", "__tests__/app.cjs", "fixtures/schema.sql",
+    "app_test.cpp", "app.test.tsx", "app_test.go", "test_app.py"
+  ],
+  "doc": ["README.md", "tests/README.md"],
+  "skip": [
+    "package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml",
+    "bun.lock", "Cargo.lock", "composer.lock", "Gemfile.lock", "go.sum",
+    "pubspec.lock", "openapi.json", "types.gen.ts", "client.generated.ts",
+    "api.pb.go", "api_grpc.pb.go", "api.pb.dart", "app.g.dart", "App.g.cs",
+    "bundle.min.js", "style.min.css", "dist/bundle.js", "node_modules/pkg/index.js"
+  ]
+}

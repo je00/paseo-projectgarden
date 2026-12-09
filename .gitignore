@@ -1,0 +1,7 @@
+CLAUDE.local.md
+.claude/
+__pycache__/
+*.pyc
+.DS_Store
+build/
+*.egg-info/
