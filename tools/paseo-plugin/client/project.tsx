@@ -17,7 +17,7 @@
 // 开发段的需求名下有待上线的步骤时下面再一行浅成功色字。
 // 栏头固定（ProjectPane），标签「需求 | 依赖图 | 项目数据」在这一栏里原地换（依赖图见 client/graph.tsx）。
 import { type ReactNode, useRef, useState } from "react";
-import { type GestureResponderEvent, Pressable, Text, View } from "react-native";
+import { type GestureResponderEvent, type LayoutChangeEvent, Pressable, Text, View } from "react-native";
 import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@getpaseo/plugin/client/ui";
 import { type ProjectDetail, reopenAdvanceRpc, type Row, sessionReservation, type StepRef, type StepRow } from "../shared/board";
@@ -737,15 +737,27 @@ function deployLabel(i18n: Pick<I18n, "t">, text: string, source: [string, strin
 }
 
 /**
+ * 自动推进接管上线时，入口卡一行至少多宽才把标题和「手动上线」并排；窄于此就把按钮折到卡片底部右齐，免得长英文标题被挤成四行。
+ * 中文「手动上线」窄、标题短，最窄栏（199）也能并排 1-2 行；英文「Manual deploy」约 118、留 10 间距，要留够约 124 给标题（最多折两行）。
+ */
+const AUTO_DEPLOY_SIDE_W = { en: 252, zh: 160 } as const;
+
+function autoDeployStack(rowW: number, lang: string): boolean {
+  if (rowW <= 0) return false;
+  return rowW < (lang === "zh-CN" ? AUTO_DEPLOY_SIDE_W.zh : AUTO_DEPLOY_SIDE_W.en);
+}
+
+/**
  * 「上线」段顶上按项目算的入口卡（自成一张卡，跟下面整条已合并的需求分开）：等你上线浅成功色淡底、竖条，「等你上线：N 步」加主操作按钮「上线」，
  * 有步留在上线段以外时第二行写几步在哪段（照 sections.ts deploySource）；整张卡能点，开待上线清单（只有一步时连那一步，照 sections.ts deployLanding），
  * 选中时换深一档的底；上线会话等你回话淡警告色底、警告色竖条，按钮跳到那个会话；正在上线照 DeployingRow。
  * 自动推进接管上线时（client/live.ts advanceAutoDeploy）第一行换成「待自动上线：N 步」，下面一行写上线时机（有来源行时放在它上面），
- * 按钮是次要描边的「手动上线」（parts.tsx ActionButton）。
+ * 按钮是次要描边的「手动上线」（parts.tsx ActionButton）；窄栏放不下同行时（AUTO_DEPLOY_SIDE_W）把按钮折到底部右齐，标题独占整行、不挤成多行。
  */
 function DeployHeadRow({ row, project }: { row: Row; project: string }) {
   const i18n = useI18n();
   const { data, styles, selection } = useBoardContext();
+  const [rowW, setRowW] = useState(0);
   const auto = useLive((snapshot) => advanceAutoDeploy(snapshot, project));
   if (row.status_code === "deploying") return <DeployingRow row={row} project={project} />;
   const status = rowStatus(i18n, row);
@@ -772,19 +784,27 @@ function DeployHeadRow({ row, project }: { row: Row; project: string }) {
   const source = deploySource(i18n, list);
   const timing = auto ? i18n.t(`project.autoDeployTiming.${auto.timing}`) : null;
   const sourceLine = source ? <DeploySourceLine parts={source} project={project} /> : null;
+  const stack = Boolean(auto) && Boolean(button) && autoDeployStack(rowW, i18n.lang);
+  const measure = (e: LayoutChangeEvent) => {
+    const next = Math.round(e.nativeEvent.layout.width);
+    setRowW((prev) => (prev === next ? prev : next));
+  };
   return (
     <DeployRowFrame project={project} label={deployLabel(i18n, timing ? i18n.t("overview.pair", { a: text, b: timing }) : text, source)}>
-      <Line
-        first={<Text style={[styles.status, { color: styles.p.mergedText, fontWeight: "600", lineHeight: R.headLine }]}>{text}</Text>}
-        second={timing ? (
-          <View style={{ gap: 2 }}>
-            <Text style={[styles.muted, deployPicked(selection, project) ? { color: styles.mutedOn } : null]}>{timing}</Text>
-            {sourceLine}
-          </View>
-        ) : (sourceLine ?? undefined)}
-        button={button}
-        pad={R.headPad}
-      />
+      <View style={{ gap: 6 }} onLayout={measure}>
+        <Line
+          first={<Text style={[styles.status, { color: styles.p.mergedText, fontWeight: "600", lineHeight: R.headLine }]}>{text}</Text>}
+          second={timing ? (
+            <View style={{ gap: 2 }}>
+              <Text style={[styles.muted, deployPicked(selection, project) ? { color: styles.mutedOn } : null]}>{timing}</Text>
+              {sourceLine}
+            </View>
+          ) : (sourceLine ?? undefined)}
+          button={stack ? null : button}
+          pad={R.headPad}
+        />
+        {stack ? <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>{button}</View> : null}
+      </View>
     </DeployRowFrame>
   );
 }

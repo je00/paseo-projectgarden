@@ -40,6 +40,7 @@ function sources(): string[] {
 
 export function cjkLiterals(file: string): string[] {
   const text = readFileSync(join(ROOT, file), "utf8");
+  if (!CJK.test(text)) return [];
   const kind = file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind);
   const allowed = new Set((ALLOWED[file] ?? []).map((a) => a.text));

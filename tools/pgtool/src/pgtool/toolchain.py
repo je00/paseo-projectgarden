@@ -31,6 +31,7 @@ PYTHON_CHECK = 'import sys; sys.exit(sys.version_info[0] != 3 or sys.version_inf
 PYTHON_REQUIRED = 'Managed pg needs Python 3.9 or later.'
 MANIFEST = 'toolchain.json'
 PLUGIN = 'projectgarden'
+PASEO_PLUGIN_LIST_TIMEOUT = 2
 SOURCE = Path(__file__).resolve().parent
 OPTIONS = {
     'status': '[--json]',
@@ -633,8 +634,9 @@ def plugin_removed(*, which=None, run=None):
     env = dict(os.environ)
     env.pop('PASEO_HOST', None)
     try:
-        result = (run or subprocess.run)(A.paseo_argv(command, ['plugin', 'ls', '--json'], env), timeout=2,
-                                         stdin=subprocess.DEVNULL, capture_output=True, encoding='utf-8', env=env)
+        result = (run or subprocess.run)(A.paseo_argv(command, ['plugin', 'ls', '--json'], env),
+                                         timeout=PASEO_PLUGIN_LIST_TIMEOUT, stdin=subprocess.DEVNULL,
+                                         capture_output=True, encoding='utf-8', env=env)
         items = json.loads(result.stdout) if result.returncode == 0 else None
         return isinstance(items, list) and all(_other_plugin(item) for item in items)
     except (OSError, ValueError, subprocess.SubprocessError):

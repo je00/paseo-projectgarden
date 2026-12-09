@@ -11,12 +11,20 @@ import { fileURLToPath } from "node:url";
 // 取真实家目录，不跟着测试换掉的 HOME 走。
 enableCompileCache(join(process.env.PGTOOL_TEST_CACHE || join(userInfo().homedir, ".cache", "projectgarden"), "tests-node-compile"));
 
+const plugin = new URL("../", import.meta.url).href;
+
 registerHooks({
   resolve(specifier, context, next) {
     if (/^\.\.?\//.test(specifier) && !/\.[cm]?[jt]sx?$/.test(specifier) && context.parentURL) {
       const url = new URL(`${specifier}.ts`, context.parentURL);
-      if (existsSync(fileURLToPath(url))) return next(url.href, context);
+      if (existsSync(fileURLToPath(url))) specifier = url.href;
     }
-    return next(specifier, context);
+    const resolved = next(specifier, context);
+    // 插件源码用 ESM，直接告诉 Node，省掉每个测试子进程为 .ts 文件做的模块语法探测。
+    if (resolved.format == null && resolved.url.startsWith(plugin) &&
+        /^(client|server|shared)\/.*\.ts$/.test(resolved.url.slice(plugin.length))) {
+      resolved.format = "module-typescript";
+    }
+    return resolved;
   },
 });

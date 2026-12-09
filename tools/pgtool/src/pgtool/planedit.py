@@ -617,7 +617,7 @@ def inbox_add(lay, name, opts, ctx):
     if problem == 'fence':
         raise Refuse(t('A code fence in the request is unclosed'))
     path, text = _inbox_document({'id': name, 'kind': opts['kind'], 'blocks': blocks, 'created': ctx.today,
-                                  'prompt': prompt}, ctx.language)
+                                  'created_at': ctx.timestamp, 'prompt': prompt}, ctx.language)
     return Result({path: text}, t('Add inbox item "{name}"', name=name))
 
 

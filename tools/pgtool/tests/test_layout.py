@@ -2,6 +2,7 @@
 """spec/fixtures/layout/：新布局（需求页、步文件、PLAN.md、inbox/）的读法、查法和推状态，逐条照样例跑。"""
 import json
 from contextlib import redirect_stderr, redirect_stdout
+from datetime import datetime
 from io import StringIO
 import os
 import sys
@@ -161,8 +162,10 @@ class Layout(unittest.TestCase):
         self.assertEqual(pick(fields, fixture['fields']), fixture['fields'])
         for case in fixture['cases']:
             with self.subTest(case=case):
-                _, problems = L.read_file(path, base.replace(*case['replace'], 1))
+                fields, problems = L.read_file(path, base.replace(*case['replace'], 1))
                 self.assertEqual(sorted(p['code'] for p in problems), case['codes'])
+                if 'fields' in case:
+                    self.assertEqual(pick(fields, case['fields']), case['fields'])
         for case in fixture['documents']:
             path = case['path']
             raw = text(case['lines']).replace('\n', '\r\n') if case.get('crlf') else text(case['lines'])
@@ -183,6 +186,42 @@ class Layout(unittest.TestCase):
                             self.assertNotIn('```pg-', out.getvalue())
                             self.assertIn(case['display']['questions']['title'], listing.getvalue())
                             self.assertNotIn('### ', listing.getvalue())
+
+    def test_inbox_pending_order(self):
+        fixture = load('inbox.json')['pending_order']
+        lay = L.Layout()
+        for row in fixture['items']:
+            name = row['id']
+            registration = [f'{key}: {row[key]}' for key in ('created', 'created_at') if key in row]
+            item, problems = L.read_file(inbox.path(name), text([
+                '---', f'name: {name}', 'kind: todo', *registration, '---', '', '## Request', '', 'Follow up.',
+            ]))
+            self.assertEqual(problems, [])
+            lay.inbox[name] = item
+        self.assertEqual([item['id'] for item in inbox.entries(lay)], fixture['expected'])
+
+    def test_inbox_registration_round_trips(self):
+        fixture = load('inbox.json')['registration_round_trips']
+        now = datetime.fromisoformat(fixture['registered_at'])
+        with patch.object(planwrite.clock, 'local_time', return_value=now) as local_time:
+            registered = planwrite.edit_ctx()._replace(language='en')
+        resolved = registered._replace(timestamp=fixture['resolved_at'])
+        pending_path = 'inbox/format.md'
+        for case in fixture['cases']:
+            with self.subTest(actions=case['actions']):
+                expected = text(['---', 'name: format', 'kind: ask', *case['fields'], '---',
+                                 '', '## Request', '', 'Which format?'])
+                files = {} if case['actions'][0] == 'add' else {pending_path: expected}
+                for action in case['actions']:
+                    ctx = registered if action == 'add' else resolved
+                    opts = {'kind': 'ask', 'replacement': 'Which format?' if action == 'add' else action}
+                    result = planedit.edit(files, L.from_files(files), 'inbox ' + action, ['format'], opts, ctx)
+                    files = {path: raw for path, raw in {**files, **result.changes}.items() if raw is not None}
+                    raw, = files.values()
+                    registration = [line for line in raw.splitlines() if line.startswith(('created:', 'created_at:'))]
+                    self.assertEqual(registration, case['fields'], action)
+                self.assertEqual(files, {pending_path: expected})
+        local_time.assert_called_once_with()
 
     def test_inbox_card_commands(self):
         from pgtool import i18n, planedit, planwrite

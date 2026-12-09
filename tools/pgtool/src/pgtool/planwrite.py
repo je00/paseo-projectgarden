@@ -121,14 +121,11 @@ def show_diff(files, changes):
             sys.stdout.write(line if line.endswith('\n') else line + '\n')
 
 
-def today():
-    return clock.local_date().isoformat()
-
-
 def edit_ctx():
-    return Context(dict(C.LABELS), today(), C.CFG.get('grill_skill', E.DEFAULT_SKILL),
+    now = clock.local_time()
+    return Context(dict(C.LABELS), now.date().isoformat(), C.CFG.get('grill_skill', E.DEFAULT_SKILL),
                    H.step_started, lambda name: name in H.unavailable_step_names(), H.branch_seen,
-                   PS.project_language(C.CFG.get('language')), clock.local_time().isoformat(timespec='seconds'))
+                   PS.project_language(C.CFG.get('language')), now.isoformat(timespec='seconds'))
 
 
 def validate(files, changes):

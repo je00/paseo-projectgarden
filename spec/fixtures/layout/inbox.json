@@ -15,6 +15,11 @@
     {"replace": ["## 答复", "## More"], "codes": ["bad-sections"]},
     {"replace": ["- 关掉：旧脚本要调整", "- 关掉：要改旧脚本"], "codes": ["stale-response"]},
     {"replace": ["created: 2026-11-28", "created: 2026-02-30"], "codes": ["bad-created"]},
+    {"replace": ["created: 2026-11-28", "created: 2026-11-28\ncreated_at: 2026-11-28T14:03:22+08:00"], "codes": [], "fields": {"created_at": "2026-11-28T14:03:22+08:00"}},
+    {"replace": ["created: 2026-11-28", "created: 2026-11-28\ncreated_at: 2026-11-28"], "codes": ["bad-created_at"]},
+    {"replace": ["created: 2026-11-28", "created: 2026-11-28\ncreated_at: 2026-11-28T14:03:22"], "codes": ["bad-created_at"]},
+    {"replace": ["created: 2026-11-28", "created: 2026-11-28\ncreated_at: [2026-11-28T14:03:22Z]"], "codes": ["bad-created_at"]},
+    {"replace": ["created: 2026-11-28", "created: 2026-11-28\ncreated_at: 2026-02-30T14:03:22Z"], "codes": ["bad-created_at"]},
     {"replace": ["+08:00", ""], "codes": ["bad-resolved_at"]},
     {"replace": ["prompt_sha: ", "checksum: "], "codes": ["missing-prompt_sha", "unknown-key"]},
     {"replace": ["blocks: [reports-export]", "blocks: reports-export"], "codes": ["bad-blocks"]},
@@ -245,6 +250,28 @@
       "codes": ["bad-answers"]
     }
   ],
+  "pending_order": {
+    "items": [
+      {"id": "aa-next-day", "created": "2026-11-29", "created_at": "2026-11-29T00:01:00+14:00"},
+      {"id": "aa-second", "created": "2026-11-28", "created_at": "2026-11-28T06:00:02Z"},
+      {"id": "zz-first", "created": "2026-11-28", "created_at": "2026-11-28T14:00:00+08:00"},
+      {"id": "zy-tie", "created": "2026-11-28", "created_at": "2026-11-28T06:00:00Z"},
+      {"id": "zz-legacy", "created": "2026-11-28"},
+      {"id": "yy-legacy", "created": "2026-11-28"},
+      {"id": "zz-prev-day", "created": "2026-11-27", "created_at": "2026-11-27T23:59:59-12:00"},
+      {"id": "aa-epoch", "created": "1970-01-01", "created_at": "1970-01-01T00:00:00Z"},
+      {"id": "zz-epoch-legacy", "created": "1970-01-01"}
+    ],
+    "expected": ["zz-epoch-legacy", "aa-epoch", "zz-prev-day", "yy-legacy", "zz-legacy", "zy-tie", "zz-first", "aa-second", "aa-next-day"]
+  },
+  "registration_round_trips": {
+    "registered_at": "2026-11-28T23:59:59+08:00",
+    "resolved_at": "2026-12-01T06:03:22Z",
+    "cases": [
+      {"actions": ["add", "respond", "edit", "reopen"], "fields": ["created: 2026-11-28", "created_at: 2026-11-28T23:59:59+08:00"]},
+      {"actions": ["respond", "edit", "reopen"], "fields": ["created: 2026-11-28"]}
+    ]
+  },
   "commands": {
     "files": {
       "inbox/plain.md": [
