@@ -7,7 +7,7 @@
 // 底栏「全部按推荐提交」（有推荐时）、「展开整轮宽窗」、主按钮。点某题开单题宽弹窗，点「展开整轮宽窗」开整轮宽弹窗，
 // 都由卡片或侧栏「项目」行挂的宿主画（client/question-detail.tsx）。开之前一律先 close() 弹层、同一帧再开：
 // 弹层不收就开，网页端一直重画、整页卡死（探路 12-07）；弹层内容里也不画 RN 的 Modal。
-// 宿主的容器不限高，根节点自己限高才能卡头吸顶、按钮吸底：桌面 416，手机 0.8 × 窗口高 − 96（探路 12-05 在网页端量的）。
+// 宿主的容器不限高，根节点自己限高才能卡头吸顶、按钮吸底：桌面 408（440 扣掉宿主两层上下内边距 32），手机 0.8 × 窗口高 − 96。
 import type { PluginButtonContentProps, PluginButtonIconProps, PluginButtonRegistration, PluginClientContext } from "@getpaseo/plugin/client";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Icon, ScrollView } from "@getpaseo/plugin/client/ui";
