@@ -13,7 +13,7 @@ import textwrap
 import time
 import unittest
 
-from harness import Project, SRC, alive, procs_with, wait_for
+from harness import CACHE, Project, SRC, alive, procs_with, wait_for
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TESTS_PY = os.path.normpath(os.path.join(HERE, '..', '..', '..', 'scripts', 'tests.py'))
@@ -183,7 +183,7 @@ for module in sys.argv[1:]:
 sys.exit(int(failed))
 """
         modules = sorted(file.stem for file in Path(HERE).glob('test_*.py'))
-        p.run([sys.executable, '-E', '-S', '-X', f'pycache_prefix={tmp / "bytecode"}',
+        p.run([sys.executable, '-E', '-S', '-X', f'pycache_prefix={CACHE / "tests-import-pycache"}',
                '-c', source, *modules], cwd=HERE, env={'TMPDIR': str(tmp)}, check=True)
 
     def test_按类分份_串行和点名照旧(self):

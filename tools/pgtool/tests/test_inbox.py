@@ -4,15 +4,24 @@ from contextlib import closing
 from pathlib import Path
 import unittest
 
-from harness import Project, layout_files
+from harness import Project, inbox_file, layout_files
 from test_layout import load
 from test_take import wt_of
 
 
 class Inbox(unittest.TestCase):
-    def setUp(self):
-        self.p = Project()
-        self.addCleanup(self.p.close)
+    @classmethod
+    def setUpClass(cls):
+        cls.files = layout_files()
+        cls.pending = {
+            'inbox/question.md': inbox_file('question', 'Which format?', kind='ask'),
+            'inbox/manual.md': inbox_file('manual', 'Sign in'),
+        }
+
+    def project(self, files=None, **config):
+        project = Project(layout=files, **config)
+        self.addCleanup(project.close)
+        return project
 
     def item(self, name):
         return json.loads(self.p.pg('inbox', 'show', name, '--json', check=True).stdout)
@@ -21,8 +30,7 @@ class Inbox(unittest.TestCase):
         prompt = 'Choose a format?  \r\n\r\n    A | B\r- keep  spaces'
         answer = '  Keep both.  \n\n## Details\n\n| A | B |\n~~~text\n' + 'x' * 350
         for language, headings in [('en', ('Request', 'Response')), ('zh', ('事项', '答复'))]:
-            with self.subTest(language=language), closing(Project()) as p:
-                p.init_layout(language=language)
+            with self.subTest(language=language), closing(Project(layout=self.files, language=language)) as p:
                 env = {'PG_LANG': language}
                 initial = p.head(p.plan_path())
                 p.pg('inbox', 'add', 'format', '--kind', 'ask', '--blocks', 'first,feat-x',
@@ -60,8 +68,7 @@ class Inbox(unittest.TestCase):
                 self.assertFalse(list(Path(p.home).rglob('owner-done.json*')))
 
     def test_revisions_edit_reopen_and_remove(self):
-        p = self.p
-        p.init_layout()
+        p = self.p = self.project({**self.files, **self.pending})
         plan = p.plan_path()
 
         def refused(args, message, **kw):
@@ -70,8 +77,6 @@ class Inbox(unittest.TestCase):
             self.assertIn(message, result.stderr)
             self.assertEqual(p.head(plan), head)
 
-        p.pg('inbox', 'add', 'question', '--kind', 'ask', '--text', 'Which format?', check=True)
-        p.pg('inbox', 'add', 'manual', '--kind', 'todo', '--text', 'Sign in', check=True)
         head = p.head(plan)
         for args, hint in [
             (('respond', 'question', '--rev', 'old', '--text', 'A'), '重新看了再提交'),
@@ -118,9 +123,7 @@ class Inbox(unittest.TestCase):
         self.assertEqual(json.loads(p.pg('inbox', 'list', '--json', check=True).stdout), [])
 
     def test_hand_edit_only_pending_files(self):
-        p = self.p
-        p.init_layout()
-        p.pg('inbox', 'add', 'question', '--kind', 'ask', '--text', 'Which format?', check=True)
+        p = self.project({**self.files, 'inbox/question.md': self.pending['inbox/question.md']})
         pending = Path(p.plan_path('inbox', 'question.md'))
         pending.write_text(pending.read_text().replace('format?', 'color?'))
         p.pg('plan', 'push', 'inbox/question.md', check=True)
@@ -144,9 +147,8 @@ class Inbox(unittest.TestCase):
                 path.write_text(original)
 
     def test_shared_protocol_fixture(self):
-        p = self.p
         fixture = load('inbox-protocol.json')
-        p.init_layout({**layout_files(), **fixture['files']}, name='Sample project', deploy=True, language='en')
+        p = self.project({**self.files, **fixture['files']}, name='Sample project', deploy=True, language='en')
         for language in ('en', 'zh'):
             with self.subTest(language=language):
                 def data(*args):
@@ -162,8 +164,9 @@ class Inbox(unittest.TestCase):
                 self.assertEqual(data('status', '--json')['inbox'], fixture['status_inbox'])
 
     def test_waiting_resolved_and_session_context(self):
-        p = self.p
-        p.init_layout(deploy=True)
+        p = self.project({**self.files,
+                          'inbox/unrelated.md': inbox_file('unrelated', 'Open settings'),
+                          'inbox/verify.md': inbox_file('verify', 'Verify settings', ['feat-x'])}, deploy=True)
         card = {'title': 'Which format?', 'detail': 'Show this during rollout.', 'questions': [
             {'id': 'format', 'title': 'Default format?', 'kind': 'single', 'options': [
                 {'label': 'A'}, {'label': 'B', 'recommended': True},
@@ -174,8 +177,6 @@ class Inbox(unittest.TestCase):
         answer = 'Q1（Default format?）：B（补充：Complete it today）\n总备注：Keep both readers'
         p.pg('inbox', 'add', 'choose', '--kind', 'ask', '--blocks', 'first', '--questions', '-',
              input=json.dumps(card), check=True)
-        p.pg('inbox', 'add', 'unrelated', '--kind', 'todo', '--text', 'Open settings', check=True)
-        p.pg('inbox', 'add', 'verify', '--kind', 'todo', '--blocks', 'feat-x', '--text', 'Verify settings', check=True)
         p.pg('take', 'feat-x', check=True)
         tree = wt_of(p, 'feat-x')
         p.fake_claude([{'sessionId': 's', 'name': '测试项目 做一件事', 'status': 'busy', 'cwd': tree},
