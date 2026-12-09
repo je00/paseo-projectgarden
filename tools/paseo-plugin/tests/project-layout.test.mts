@@ -612,18 +612,51 @@ describe("上线段：入口卡自成一张卡、第二行写来源（最窄栏�
       /deploySource\(i18n, list\)[\s\S]*sourceLine = source \? <DeploySourceLine parts=\{source\} project=\{project\} \/> : null[\s\S]*label=\{deployLabel\(i18n, timing \?[^}]*\}\) : text, source\)\}[\s\S]*second=\{timing \?[\s\S]*\{timing\}<\/Text>\s*\{sourceLine\}[\s\S]*: \(sourceLine \?\? undefined\)\}/);
   });
 
-  test("自动推进接管上线（最窄栏，中英文）：「手动上线」不缩，第一行每个词、上线时机每个词都放得下，时机那行能折不截", () => {
+  test("自动推进接管上线（最窄栏、宽栏，中英文）：英文窄栏按钮折到底部右齐、标题不挤成四行，宽栏和中文照旧并排且不超过两行，非自动上线不变", () => {
     const room = timelineRowW(R.minW);
-    for (const i18n of [ZH, EN]) {
-      const button = textW(i18n.t("common.action.manualDeploy"), styles.buttonText.fontSize) + 2 * (styles.button.paddingHorizontal + styles.button.borderWidth);
-      const words = (text: string) => text.split(/ |(?<=-)/);
-      for (const word of words(i18n.t("project.autoDeployQueuedCount", { count: 199 })))
-        assert.ok(textW(word, 13) <= room - button - R.lineGap, `${i18n.lang}「${word}」放不进`);
+    const chrome = 2 * (styles.button.paddingHorizontal + styles.button.borderWidth);
+    // Chrome 实测系统字宽（13 号 600）：改标题或按钮文案先实测再更新
+    const measured = {
+      enTitle199: 198.6, // Auto-deploy queued: 199 steps
+      enHeadWord: 78.4, // Auto-deploy
+      enTail199: 116.9, // queued: 199 steps
+      enButton: 91.8, // Manual deploy
+      zhTitle4: 99.3, // 待自动上线：4 步
+      zhTitle199: 114.2, // 待自动上线：199 步
+      zhButton: 49.8, // 手动上线
+    };
+    const sideMatch = project.match(/AUTO_DEPLOY_SIDE_W = \{ en: (\d+), zh: (\d+) \}/);
+    assert.ok(sideMatch, "应定义 AUTO_DEPLOY_SIDE_W 阈值");
+    const side = { en: Number(sideMatch[1]), zh: Number(sideMatch[2]) };
+
+    const enButtonW = measured.enButton + chrome;
+    const zhButtonW = measured.zhButton + chrome;
+    // 最窄栏（199）：英文折到底部（标题独占整行、连 199 steps 也只占一行，按钮不缩不溢），中文照旧并排（4 步一行、199 步不超两行）
+    assert.ok(room < side.en, `英文最窄栏 ${room} 应触发按钮折底（阈值 ${side.en}）`);
+    assert.ok(measured.enTitle199 <= room, `英文折底后标题 ${measured.enTitle199} 放不进 ${room}`);
+    assert.ok(enButtonW <= room, `Manual deploy ${enButtonW} 放不进 ${room}`);
+    assert.ok(room >= side.zh, `中文最窄栏 ${room} 应保持并排（阈值 ${side.zh}）`);
+    const zhTitleRoom = room - zhButtonW - R.lineGap;
+    assert.ok(measured.zhTitle4 <= zhTitleRoom, `中文 4 步并排标题 ${measured.zhTitle4} 超过 ${zhTitleRoom}`);
+    assert.ok(measured.zhTitle199 <= 2 * zhTitleRoom, `中文 199 步并排超过两行`);
+    // 英文宽到并排阈值及以上：右侧按钮外留够给「Auto-deploy / queued: 199 steps」两行，不再折成三四行
+    const enSideRoom = side.en - enButtonW - R.lineGap;
+    assert.ok(measured.enHeadWord <= enSideRoom, `英文并排 ${side.en} 时 Auto-deploy 会被截断`);
+    assert.ok(measured.enTail199 <= enSideRoom, `英文并排 ${side.en} 时 queued: 199 steps 超过两行（剩 ${enSideRoom}）`);
+    // 英文原文和上线时机每个词不溢出
+    const words = (text: string) => text.split(/ |(?<=-)/);
+    assert.equal(EN.t("project.autoDeployQueuedCount", { count: 199 }), "Auto-deploy queued: 199 steps");
+    assert.equal(EN.t("common.action.manualDeploy"), "Manual deploy");
+    for (const i18n of [ZH, EN])
       for (const timing of ["end", "asap"] as const)
         for (const word of words(i18n.t(`project.autoDeployTiming.${timing}`)))
           assert.ok(textW(word, styles.muted.fontSize) <= room, `${i18n.lang}「${word}」放不进`);
-    }
-    assert.ok(!/numberOfLines/.test(cut(project, "function DeployHeadRow(", "function DeploySourceLine(")), "入口卡的字不截");
+
+    const head = cut(project, "function DeployHeadRow(", "function DeploySourceLine(");
+    assert.match(cut(project, "function autoDeployStack(", "function DeployHeadRow("), /if \(rowW <= 0\) return false;[\s\S]*AUTO_DEPLOY_SIDE_W\.zh : AUTO_DEPLOY_SIDE_W\.en/);
+    assert.match(head, /const stack = Boolean\(auto\) && Boolean\(button\) && autoDeployStack\(rowW, i18n\.lang\);/);
+    assert.match(head, /onLayout=\{measure\}[\s\S]*button=\{stack \? null : button\}[\s\S]*\{stack \? <View style=\{\{ flexDirection: "row", justifyContent: "flex-end" \}\}>\{button\}<\/View> : null\}/);
+    assert.ok(!/numberOfLines/.test(head), "入口卡的字不截");
     assert.match(cut(src("requirement.tsx"), "function DeployHead(", "function DeployList("), /auto \? <Text style=\{compact \? styles\.muted : styles\.small\}>\{sub\}<\/Text> : sub/, "待上线清单副标题写时机时整句折行");
   });
 
