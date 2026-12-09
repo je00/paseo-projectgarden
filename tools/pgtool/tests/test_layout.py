@@ -179,7 +179,7 @@ class Layout(unittest.TestCase):
             with open(reply, 'w', encoding='utf-8') as f:
                 f.write(fixture['answer_input'])
             note = os.path.join(root, 'reply.md')
-            with open(note, 'w', encoding='utf-8') as f:
+            with open(note, 'w', encoding='utf-8', newline='\n') as f:
                 f.write('  File note.\n\n## Preserve the heading\n')
 
             item = apply(['add', 'card', '--kind', 'ask', '--questions', '-'], fixture['card_input'])
