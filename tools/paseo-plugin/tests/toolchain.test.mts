@@ -38,7 +38,7 @@ test("普通调用每次检查外部或托管 pg，刷新和清理后的调用�
     present = installed;
     assert.deepEqual(await resolvePg(env, installed, deps, "darwin"), {
       command: "/usr/bin/python3", prefix: ["-m", "pgtool"],
-      env: { ...env, PYTHONPATH: bundle.pgSource, PYTHONDONTWRITEBYTECODE: "1" },
+      env: { ...env, PYTHONPATH: bundle.pgSource, PYTHONDONTWRITEBYTECODE: "1", PYTHONUTF8: "1" },
     });
   }
 });
