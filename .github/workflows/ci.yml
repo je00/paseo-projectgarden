@@ -67,9 +67,11 @@ jobs:
 
           # GitHub keeps 10 error annotations per step and cuts each message at 4096 bytes.
           for path in sys.argv[1:]:
-              with open(path, 'rb') as f:
-                  # Ten 4000-byte chunks hold at least 39970 bytes even when a chunk ends short of a multibyte character.
-                  text = f.read()[-39000:].decode('utf-8', 'ignore')
+              with open(path, encoding='utf-8', errors='replace') as f:
+                  # Passing Node tests fill most of the log; drop them so the failure stays in view.
+                  text = ''.join(line for line in f if not line.lstrip().startswith(('\u2714', '\u25b6')))
+              # Ten 4000-byte chunks hold at least 39970 bytes even when a chunk ends short of a multibyte character.
+              text = text.encode('utf-8')[-39000:].decode('utf-8', 'ignore')
               chunks, current, size = [], [], 0
               for char in text:
                   width = len(char.encode('utf-8'))
