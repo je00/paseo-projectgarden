@@ -7,6 +7,7 @@ import unittest
 from harness import Project, inbox_file, layout_files
 from test_layout import load
 from test_take import wt_of
+from pgtool import inbox, layout
 
 
 class Inbox(unittest.TestCase):
@@ -38,9 +39,16 @@ class Inbox(unittest.TestCase):
                 p.pg('inbox', 'add', 'sign-in', '--kind', 'todo', '--text', 'Sign in',
                      env=env, check=True)
                 path = p.plan_path('inbox', 'format.md')
-                self.assertIn('\n## ' + headings[0] + '\n', Path(path).read_text())
+                original = Path(path).read_text()
+                self.assertIn('\n## ' + headings[0] + '\n', original)
+                stamps = {}
+                for name in ('format', 'sign-in'):
+                    props, _, _ = layout.read_props(Path(p.plan_path(inbox.path(name))).read_text())
+                    stamps[name] = props['created_at']
+                    self.assertIsInstance(inbox.timestamp(stamps[name]), int)
                 ask, todo = json.loads(p.pg('inbox', 'list', '--pending', '--json', env=env, check=True).stdout)
                 self.assertEqual((ask['id'], todo['id']), ('format', 'sign-in'))
+                self.assertNotIn('created_at', ask)
                 self.assertEqual(ask['prompt'], prompt.replace('\r\n', '\n').replace('\r', '\n'))
                 self.assertEqual(ask['refs'], [
                     {'req': 'first', 'step': None, 'name': '第一项需求'},
@@ -53,9 +61,11 @@ class Inbox(unittest.TestCase):
                      env=env, check=True)
                 self.assertFalse(Path(path).exists())
                 resolved = Path(p.plan_path('inbox', 'resolved', 'format.md')).read_text()
+                self.assertIn(f"\ncreated_at: {stamps['format']}\n", resolved)
                 self.assertIn('\n## ' + headings[1] + '\n', resolved)
                 self.assertIn(answer, resolved)
                 p.pg('inbox', 'done', 'sign-in', '--rev', todo['rev'], input='', env=env, check=True)
+                self.assertIn(f"\ncreated_at: {stamps['sign-in']}\n", Path(p.plan_path(inbox.path('sign-in', True))).read_text())
                 items = json.loads(p.pg('inbox', 'list', '--resolved', '--json', env=env, check=True).stdout)
                 by_id = {x['id']: x for x in items}
                 self.assertEqual(by_id['format']['response'], answer)
