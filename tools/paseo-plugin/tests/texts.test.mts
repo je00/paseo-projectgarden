@@ -20,6 +20,7 @@ import { full, req, step } from "./fixtures.mts";
 import type { Idea, ProjectDetail } from "../shared/board.ts";
 import { search, searchExcerpt, searchIndex, searchMarks, searchTarget, searchTerms } from "../client/search-index.ts";
 import { createIdeaFocus, createSearchStore, SEARCH_DELAY_MS } from "../client/search-store.ts";
+import { SEARCH, STRIP_ICON } from "../client/style.ts";
 
 const ASK = { id: "ask", label: "Ask First", description: "Asks before edits.", unattended: false };
 
@@ -270,5 +271,40 @@ describe("桌面顶栏搜索入口三态都在左边", () => {
     const outside = search.slice(search.indexOf("const watch = pressWatch();"), search.indexOf("}, [shown, expanded, anchor]);"));
     assert.ok(outside.indexOf("const watch = pressWatch();") < outside.indexOf("onPressOutside("), "pressWatch 先挂上");
     assert.match(outside, /now\.expanded && !now\.text\.trim\(\)\) watch\.afterPress\(\(\) => searchStore\.dismiss\(\)\);\s*else searchStore\.dismiss\(\);/);
+  });
+  test("顶栏图标态展开的框在窄屏按可用空间收缩、宽屏保持 260，不把「+」顶出界，左侧宽框与放大镜不动", () => {
+    const search = src("search.tsx");
+    const box = search.slice(search.indexOf("export function SearchBox("), search.indexOf("export function SearchToggle("));
+    assert.match(box, /variant === "wide"\s*\?\s*\{\s*width:\s*SEARCH\.wide,\s*flexShrink:\s*1\s*\}/);
+    assert.match(
+      box,
+      /flexGrow:\s*SEARCH\.narrowGrow,\s*flexShrink:\s*1,\s*flexBasis:\s*0,\s*minWidth:\s*SEARCH\.narrowMin,\s*maxWidth:\s*SEARCH\.narrow/,
+    );
+    assert.match(box, /:\s*\{\s*flex:\s*1\s*\}/);
+    assert.equal(SEARCH.narrow, 260);
+    // 桌面顶栏（paddingHorizontal 16*2 + 切换器 82 + 两条 1px 分隔线 + 4 道 12px 间距 = 164）；
+    // border-box 下 flexBasis 0 至少占框的边和左右内边距 2*(1+9)=20，右侧 TopIconStrip 至少需要 gap 4 +「+」按钮 34 才不溢出。
+    const overhead = 16 * 2 + 82 + 2 + 4 * 12;
+    const boxChrome = 2 * (1 + 9);
+    const adoptMin = 4 + STRIP_ICON.top.box;
+    const layout = (barW: number) => {
+      const avail = barW - overhead;
+      const share = boxChrome + ((avail - boxChrome) * SEARCH.narrowGrow) / (SEARCH.narrowGrow + 1);
+      const searchW = Math.min(SEARCH.narrow, Math.max(SEARCH.narrowMin, share));
+      const stripW = avail - searchW;
+      return { searchW, stripW };
+    };
+    for (const barW of [400, 440]) {
+      const { searchW, stripW } = layout(barW);
+      assert.ok(searchW >= SEARCH.narrowMin && searchW < SEARCH.narrow, `窄顶栏 ${barW} 搜索框应收缩：${searchW}`);
+      assert.ok(stripW >= adoptMin, `窄顶栏 ${barW} 右侧图标排给「+」留宽：${stripW} >= ${adoptMin}`);
+      assert.ok(overhead + searchW + Math.max(stripW, adoptMin) <= barW, `窄顶栏 ${barW} 不溢出`);
+      assert.ok(stripW - adoptMin >= STRIP_ICON.top.box, `窄顶栏 ${barW} 图标排仍露得出图标：${stripW - adoptMin}`);
+    }
+    for (const barW of [700, 900]) {
+      const { searchW, stripW } = layout(barW);
+      assert.equal(searchW, SEARCH.narrow, `宽顶栏 ${barW} 保持理想宽 ${SEARCH.narrow}`);
+      assert.ok(stripW >= adoptMin, `宽顶栏 ${barW} 右侧图标排留足空间：${stripW}`);
+    }
   });
 });

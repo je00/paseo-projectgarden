@@ -6,7 +6,7 @@
 - Timing observations for built-in test health: `times.schema.json`. A suite using `runner: times` writes JSON or JUnit XML to `{out}`.
 - Fixtures: files under `fixtures/` pair given inputs with expected outputs. Tests under `tools/pgtool/tests/` run every case. Downstream implementations can pin this directory by commit and run the same fixtures against their own code.
 
-Convention version 137. Bump the version and add an entry under [Changes](#changes) when introducing or changing a documented command or protocol, or when a fixture's expected output changes. Adding fixtures for existing behavior leaves the version unchanged.
+Convention version 138. Bump the version and add an entry under [Changes](#changes) when introducing or changing a documented command or protocol, or when a fixture's expected output changes. Adding fixtures for existing behavior leaves the version unchanged.
 
 ## Fixtures
 
@@ -66,7 +66,7 @@ Convention version 137. Bump the version and add an entry under [Changes](#chang
 | `fixtures/layout/sample/` | Reference project with requirements, steps, inbox items, and an idea | Read by `layout/project.json` and `layout/states.json` |
 | `fixtures/layout/short-names.json` | Candidate short `name` | Validity `ok` (see [Plan Layout](#plan-layout)) |
 | `fixtures/layout/files.json` | Single plan file: plan-store-relative `path` (determines file kind) and `lines` | Sorted `expect.problems` error codes, plus parsed `fields` when specified (see [Plan Layout](#plan-layout)) |
-| `fixtures/layout/inbox.json` | Inbox Markdown files and variants, plus in-process card command inputs | Parsed fields, format codes, readable text and stored card and reply JSON |
+| `fixtures/layout/inbox.json` | Inbox Markdown files and variants, pending items, and in-process command inputs | Parsed fields, format codes, pending order, preserved registration timestamps, and readable and stored card content |
 | `fixtures/layout/inbox-protocol.json` | Inbox and step file overlays for a sample managed plan | Full `pg groups --layers` and `pg step-data` payloads plus `pg status --json`'s `inbox` object |
 | `fixtures/layout/req-rm.json` | Plan `files`, per-case overlays, requirement references and started step slugs, plus draft and session-record inputs | Full requirement removal previews and exact plan changes for an accepted cascade |
 | `fixtures/layout/commands.json` | Sequential CLI arguments and optional stdin and terminal language | Exit codes, output, plan file contents, commit messages, and changed paths |
@@ -519,7 +519,8 @@ CLI commands and the board share `layout` for parsing and validating plans and d
 | `empty-section` | Empty requirement section, inbox request, or explicit inbox response |
 | `bad-blocks` | Inbox `blocks` is not a list of unique valid short names |
 | `bad-created`, `missing-created` | Invalid or absent inbox date |
-| `bad-created_at`, `missing-created_at` | Invalid or absent idea registration timestamp |
+| `bad-created_at` | Invalid registration timestamp on an idea or inbox item |
+| `missing-created_at` | Absent idea registration timestamp |
 | `idea-text` | Normalized idea body is empty or exceeds 500 characters |
 | `idea-order-line` | A line in `ideas/order.txt` is an invalid short name |
 | `bad-from_idea` | Source idea IDs contain an invalid or duplicate short name or appear on a requirement from a session |
@@ -570,6 +571,7 @@ Each item is one Markdown file. The pending file lives at `inbox/<slug>.md`. Res
 | `kind` | Required. `ask` requests a written answer or decision, `todo` requires the Owner to do something in person |
 | `blocks` | Optional list of requirement or step short names. `[]` is equivalent to omission |
 | `created` | Required calendar date, `YYYY-MM-DD` in the effective local time zone |
+| `created_at` | Optional registration timestamp in the same format as `resolved_at`. `pg inbox add` writes both registration fields from one local time sample. `respond`, `done`, `edit`, and `reopen` preserve the timestamp or its omission |
 | `resolved_at` | Required on resolved items only. Time to the second with offset, e.g. `2026-12-01T14:03:22+08:00` or its equivalent in UTC with `Z` |
 | `prompt_sha` | Required on resolved items only. First 12 lowercase hexadecimal digits of SHA-1 over the normalized request encoded as UTF-8 |
 
@@ -582,7 +584,7 @@ Each item is one Markdown file. The pending file lives at `inbox/<slug>.md`. Res
 - A pending item contains only the request heading and body. A resolved `ask` requires a nonempty response. A resolved `todo` with no note omits the response heading.
 - The response runs through the end of the file, including further headings and unclosed fences. Normalize CRLF and CR to LF and remove blank lines at the beginning and end of each body. Preserve the text of every retained line.
 - English headings match case-insensitively. The file uses one heading language. `add` uses project `language`. Resolving, editing, and reopening preserve the language of the request. Before writing, the command parses its output and verifies that both bodies read back unchanged.
-- Pending items sort by `created` then short name. Resolved items sort by resolution time descending, then short name. `rev` is the first 12 lowercase hexadecimal digits of SHA-1 over the full file encoded as UTF-8.
+- Pending items sort by `created` ascending. Within a day, items without `created_at` come first in short-name order. Items with `created_at` follow in Unix-second order, with ties broken by short name. Resolved items sort by resolution time descending, then short name. `rev` is the first 12 lowercase hexadecimal digits of SHA-1 over the full file encoded as UTF-8.
 
 ##### Question cards
 
@@ -647,7 +649,7 @@ Git determines branch states and dates; plan-only scope affects step detail disp
 | Deploy | Deploy modes are valid, an auto/manual repo has merged branches awaiting deploy, and no deploy is running or waiting for reply | `deploy` |
 | Configure | Any repo has `unset` deploy mode or a deploy config error | `configure` |
 
-- Requirement and fix rows include `waiting`, listing all matching waiting items in table order with `code`, `action`, and the parameters defined under [Language-Neutral Board Fields](#language-neutral-board-fields) (pending inbox items in their date and short-name order within each kind, steps by short name).
+- Requirement and fix rows include `waiting`, listing all matching waiting items in table order with `code`, `action`, and the parameters defined under [Language-Neutral Board Fields](#language-neutral-board-fields). Within each kind, pending inbox items follow the order in [Inbox Files and Commands](#inbox-files-and-commands) and steps sort by short name.
 - Empty `waiting` is `[]`. Non-empty `waiting` sets `status_code: "waiting"` and `action` to the first item's action without changing `stage`. A step both blocked by an owner item and needing reassignment lists both. Waiting rows preserve project and plan order within ties.
 - When deploy modes are valid and the project deploys, if a standalone deploy session has a pending Paseo approval or its latest event records a wait within 24 hours, emits a project-level `kind: "deploy"` row/waiting item with `reply` action (no `req` or `step`; `detail` holds the approval prompt or question text, or `""`).
 - When no deploy reply is needed and either a standalone deploy session is running or any repo holds a deploy lock, prepends a `kind: "deploy"`, `status_code: "deploying"`, `action: null` row (with `session_id` when a Paseo deploy session is running), even if pending deploy branches are temporarily zero. Once the session stops and locks clear, projects with pending branches return to waiting for deploy.
@@ -924,6 +926,7 @@ Status includes prospective installation paths before consent. `pg quota --json`
 
 ## Changes
 
+- 138: Record second-precision inbox registration timestamps and use them to order pending items within their registration day.
 - 137: Default standing roles recognize English and Chinese names. Code volume covers more languages and ignores common generated files. The versioned line-count cache is rebuilt from Git history on first use.
 
 - 136: Identify installed Project Garden plugins by manifest ID when checking for removal.

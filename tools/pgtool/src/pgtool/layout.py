@@ -52,7 +52,6 @@ LISTS = {'aliases', 'repos', 'branches', 'scope', 'after', 'types', 'hits', 'blo
 
 KEY_LINE = re.compile(r'^([a-z_]+):(?: (.*))?$')
 PLAN_ITEM = re.compile(r'^\d+\. `([^`]*)`(?: .*)?$')
-INBOX_KEYS = ('name', 'kind', 'blocks', 'created', 'resolved_at', 'prompt_sha')
 IDEA_KEYS = ('name', 'created_at')
 IDEA_ID = re.compile(r'(i[0-9]{8}-[0-9]{6})(?:-([0-9]+))?')
 IDEA_TEXT_MAX = 500
@@ -352,34 +351,6 @@ def read_plan(text):
     return {'open': order}, probs
 
 
-def _read_inbox(path, text, props, body, stem):
-    resolved = path.startswith('inbox/resolved/')
-    required = ['name', 'kind', 'created']
-    if resolved:
-        required.extend(('resolved_at', 'prompt_sha'))
-    codes = _check_keys(props, INBOX_KEYS, required, stem)
-    kind, created = _scalar(props, 'kind'), _scalar(props, 'created')
-    blocks = _list(props, 'blocks')
-    stamp = inbox.timestamp(_scalar(props, 'resolved_at'))
-    digest = _scalar(props, 'prompt_sha')
-    if kind is not None and kind not in inbox.KINDS:
-        codes.append('bad-kind')
-    if created is not None and not _date(created):
-        codes.append('bad-created')
-    if any(not short_ok(ref) for ref in blocks):
-        codes.append('bad-blocks')
-    if 'resolved_at' in props and (not resolved or stamp is None):
-        codes.append('bad-resolved_at')
-    if 'prompt_sha' in props and (not resolved or digest is None or not inbox.DIGEST.fullmatch(digest)):
-        codes.append('bad-prompt_sha')
-    fields, body_codes = inbox.read_body('\n'.join(body), resolved, kind)
-    if resolved and fields.get('prompt') and digest and inbox.DIGEST.fullmatch(digest):
-        if digest != inbox.revision(fields['prompt']):
-            codes.append('stale-response')
-    return {**fields, 'id': _scalar(props, 'name'), 'kind': kind, 'created': created, 'blocks': blocks,
-            'resolved_at': stamp, 'rev': inbox.revision(text), 'path': path}, [*codes, *body_codes]
-
-
 def idea_text(text):
     body = text.replace('\r\n', '\n').replace('\r', '\n').strip()
     return body if 0 < len(body) <= IDEA_TEXT_MAX else None
@@ -422,7 +393,13 @@ def read_file(path, text):
         if codes and codes[0] in ('no-props', 'props-unclosed'):
             got = {}
         elif kind == 'inbox':
-            got, more = _read_inbox(path, text, props, body, stem)
+            resolved = path.startswith('inbox/resolved/')
+            required = (*inbox.REQUIRED_KEYS, *inbox.RESOLUTION_KEYS) if resolved else inbox.REQUIRED_KEYS
+            codes += _check_keys(props, inbox.KEYS, required, stem)
+            values = {key: _scalar(props, key) for key in inbox.KEYS if key in props}
+            values['blocks'] = _list(props, 'blocks')
+            got, more = inbox.read_item(path, text, values, '\n'.join(body), resolved=resolved,
+                                        date_ok=_date, short_ok=short_ok)
             codes = list(dict.fromkeys(codes + more))
         elif kind == 'idea':
             got, more = _read_idea(path, props, body, stem)

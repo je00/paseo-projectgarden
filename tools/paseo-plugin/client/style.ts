@@ -57,10 +57,11 @@ export const STRIP_ICON = {
 } as const;
 
 /**
- * 顶栏搜索（client/search.tsx）：框和放大镜按钮高 box；左侧两态常显的框宽 wide、顶栏图标态展开的框宽 narrow；
+ * 顶栏搜索（client/search.tsx）：框和放大镜按钮高 box；左侧两态常显的框宽 wide、顶栏图标态展开的框理想宽 narrow、
+ * 窄屏收缩底线 narrowMin、与右侧图标排按 narrowGrow:1 分空（宽屏夹在 narrow，窄屏不挤掉图标排和「+」）；
  * 结果浮层最宽 popW、最高 popH、圆角 popRadius，离框 gap、离根节点边 edge。
  */
-export const SEARCH = { box: 30, wide: 360, narrow: 260, popW: 500, popH: 490, popRadius: 10, gap: 6, edge: 10 } as const;
+export const SEARCH = { box: 30, wide: 360, narrow: 260, narrowMin: 120, narrowGrow: 2, popW: 500, popH: 490, popRadius: 10, gap: 6, edge: 10 } as const;
 
 /** 左栏展开时一行能用的宽：栏宽去掉栏右边的分隔线、卡片外留白、卡片的边、行内留白。 */
 export function railInnerW(): number {
