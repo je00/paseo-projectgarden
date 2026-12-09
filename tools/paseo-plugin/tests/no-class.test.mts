@@ -23,6 +23,7 @@ function clientSources(): string[] {
 }
 
 export function classesIn(file: string, text: string): string[] {
+  if (!text.includes("class")) return [];
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const out: string[] = [];
   const visit = (node: ts.Node) => {

@@ -210,10 +210,10 @@ describe("服务端改设置", () => {
 });
 
 test("真 pg：设置页读得出提醒档和预算，改成拦截被拒时显示主干上红的那处", async () => {
-  const root = env.repo("sample");
+  const root = join(env.tmp, "code", "sample");
   // 填入技能 projectgarden-rules 的代码健康参考页「配测试健康」产出的配置。
   // 探测、三次采样和起基线由 pgtool 的 test_health_standard.py 实测。
-  mkdirSync(join(root, "src"));
+  mkdirSync(join(root, "src"), { recursive: true });
   mkdirSync(join(root, "tests"));
   writeFileSync(join(root, "src", "calc.py"), "def add(a, b):\n    return a + b\n");
   writeFileSync(
@@ -229,8 +229,7 @@ test("真 pg：设置页读得出提醒档和预算，改成拦截被拒时显�
   }] };
   writeFileSync(join(root, ".health.json"), JSON.stringify(definition));
   writeFileSync(join(root, "test-baseline.json"), JSON.stringify({ sleep: 0 }));
-  env.git(root, "add", "-A");
-  env.git(root, "commit", "-q", "--no-verify", "-m", "test: 登记测试健康样例");
+  env.repo("sample");
 
   const init = await runPgResult(["plan", "init", "--root", root, "--name", "样例"]);
   assert.equal(init.code, 0, init.stderr);
@@ -240,8 +239,7 @@ test("真 pg：设置页读得出提醒档和预算，改成拦截被拒时显�
   writeFileSync(config, JSON.stringify(policy));
   // 和 pgtool 的 tests/harness.py 一样，将临时计划样例装到已验证引用。
   const plan = dirname(config);
-  env.git(plan, "add", "config.json");
-  env.git(plan, "commit", "-qm", "docs(plan): 写测试样例");
+  env.git(plan, "commit", "-qam", "docs(plan): 写测试样例");
   env.git(plan, "update-ref", "refs/pg/validated", "HEAD");
 
   // 主干上有一处没写理由的睡眠：点成拦截被拒，红的那处原样给界面

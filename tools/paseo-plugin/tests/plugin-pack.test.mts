@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative, resolve } from "node:path";
+import { basename, join, relative, resolve } from "node:path";
 import { test } from "node:test";
 import { execCommand } from "@getpaseo/plugin/server";
 
@@ -31,9 +31,14 @@ test("npm pack 从源码组装完整独立包，并清理打包副本", async (t
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   const checkout = join(temp, "source checkout");
   const fixture = join(checkout, "tools", "paseo-plugin");
-  for (const path of [pgtool, skills, "LICENSE"]) {
+  for (const path of [skills, "LICENSE"]) {
     cpSync(join(root, path), join(checkout, path), { recursive: true });
   }
+  // Seed the ignored bytecode below so the fixture does not copy any generated caches from the working tree.
+  cpSync(join(root, pgtool), join(checkout, pgtool), {
+    recursive: true,
+    filter: (path) => basename(path) !== "__pycache__" && !/\.py[co]$/.test(path),
+  });
   cpSync(plugin, fixture, {
     recursive: true,
     filter: (path) => !["bundled", "LICENSE", "node_modules", "package-lock.json"].includes(relative(plugin, path)),
