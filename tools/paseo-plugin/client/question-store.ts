@@ -621,8 +621,8 @@ export function pillLook(i18n: Pick<I18n, "t">, pending: PendingQuestion, draft:
   return { label: full ? i18n.t("questions.full") : i18n.t("questions.left", { count: left }), title: pending.title };
 }
 
-/** 桌面弹层的可见高度是 440，根节点限在 416 留出宿主的边距（探路 12-05 在网页端量的）。 */
-export const POPOVER_H = 416;
+/** 桌面弹层的可见高度是 440，根节点限在 408，扣掉宿主两层上下内边距共 32（外层 8 + 内容区 24），避免触发外层双层滚动（Paseo 0.19.3 核实）。 */
+export const POPOVER_H = 408;
 
 /** 手机抽屉里根节点的高度上限：0.8 × 窗口高 − 96，取整。 */
 export function drawerHeight(windowHeight: number): number {

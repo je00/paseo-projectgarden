@@ -7,7 +7,7 @@
 // 横滑到相邻图标即时换阶段，移出图标和菜单后收起（client/runs-store.ts createRunsHover）；点图标本身照旧开「项目」页。
 // 手机、窄屏点图标开 SDK 的 Modal（宿主的 65%/90% 两档底部抽屉，RunsDrawerHost 挂在 index.client.tsx 的「项目」行旁边），
 // 只一个阶段时顶栏写「阶段头 · 条数」，多个时顶栏写「进行中会话」、下面吸顶的阶段标签；行距放宽好点（comfortable）。
-// 宽屏没鼠标（平板触屏、原生宽屏）点图标弹贴侧栏的宿主弹层，限高 416，顶上能切阶段。三处各自只有一层滚动，正文是同一份 RunsGroups。
+// 宽屏没鼠标（平板触屏、原生宽屏）点图标弹贴侧栏的宿主弹层，限高 408，顶上能切阶段。三处各自只有一层滚动，正文是同一份 RunsGroups。
 // 菜单按项目分组（照项目先后），组头点了收起、展开（设备级记住，BOARD_LAYOUT.collapsedRunGroups），收起的组里有等回话的组头标警告橙，
 // 「打开 ›」开看板的项目页；组里等回话的置顶、警告橙底和状态签。点会话行跳进 Paseo 会话（client/jump.tsx；等回话的子会话等批准直达子会话），
 // 终端里跑的点了去看板上的步骤详情或待上线清单。
@@ -233,7 +233,7 @@ function MenuHead({ styles, stage, count }: { styles: Styles; stage: RunStage; c
   );
 }
 
-/** 宽屏没鼠标（平板触屏、原生宽屏）的贴侧栏弹层：限高 416（跟提问卡弹层一样），顶上切阶段（多于 1 个阶段时），下面同一份菜单自己滚；全归零了自己关。 */
+/** 宽屏没鼠标（平板触屏、原生宽屏）的贴侧栏弹层：限高 408（跟提问卡弹层一样），顶上切阶段（多于 1 个阶段时），下面同一份菜单自己滚；全归零了自己关。 */
 function RunsPopover({ theme, host, layout, close, openScreen }: PluginPopoverProps) {
   const styles = useMemo(() => makeStyles(theme, layout.compact), [theme, layout.compact]);
   const { items, data } = useItems();

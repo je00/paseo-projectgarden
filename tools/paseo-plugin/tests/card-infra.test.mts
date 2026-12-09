@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, test } from "node:test";
+import { POPOVER_H } from "../client/question-store.ts";
 import { activeHoverStage, activeStages, CLOSE_MS, createJumper, createRunsDrawer, createRunsHover, RELAY_GIVE_UP_MS, type RelayParams, rowNeeds, runGroupKey, showRunCounts, shownStage, stageHoverTone, tallyLook, toggleRunGroup } from "../client/runs-store.ts";
 import { createSpinClock } from "../client/spin.ts";
 import { attachSharedSpin, type MotionQuery, SPIN_PERIOD_MS, SPIN_STEPS } from "../client/web.ts";
@@ -229,6 +230,8 @@ describe("侧栏进行中菜单（client/runs-store.ts）", () => {
     assert.deepEqual(shrunk, ["FloatMenu"]);
     const popover = chunks.find((c) => c.startsWith("function RunsPopover")) ?? "";
     assert.match(popover, /maxHeight: POPOVER_H/);
+    assert.match(read("question-pill.tsx"), /maxHeight: POPOVER_H/);
+    assert.equal(POPOVER_H, 408, "桌面弹层可见高 440 扣掉宿主两层上下内边距 32，不超过 408 才不触发外层滚动");
     assert.match(read("../index.client.tsx"), /<RunsDrawerHost theme=\{theme\} hostId=\{host\.id\} compact=\{layout\.compact\} openScreen=\{openScreen\} \/>/);
   });
 
