@@ -35,7 +35,7 @@ class CmdLauncher(unittest.TestCase):
         # `pg uninstall` deletes the running pg.cmd, so cmd.exe must not read another line after Python returns.
         lines = toolchain.launcher_text(Path('pg.cmd')).rstrip('\r\n').split('\r\n')
         self.assertIn('-I -c', lines[-1])
-        self.assertTrue(lines[-1].endswith(' & exit /b'), lines[-1])
+        self.assertTrue(lines[-1].startswith('(goto) 2>nul & '), lines[-1])
 
 
 @unittest.skipUnless(os.name == 'nt', 'Requires Windows cmd.exe')

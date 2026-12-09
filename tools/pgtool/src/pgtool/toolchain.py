@@ -167,8 +167,8 @@ def launcher_text(path):
     entry = (pg_dir() / 'pg.py').as_posix()
     if path.suffix == '.cmd':
         # Keep the batch command ASCII even when the installed path uses another code page.
-        # Exit on the line that runs pg: `pg uninstall` deletes this file, and cmd.exe rereads it per line.
-        # `exit /b` without a code keeps the errorlevel Python returned.
+        # `pg uninstall` deletes this file, and cmd.exe rereads a batch file before each line. `(goto)` ends the
+        # batch on the line that runs pg, after %-expansion, so Python's exit code is the last one cmd.exe returns.
         boot = ("import runpy; runpy.run_path(bytes.fromhex('%s').decode('utf-8'), run_name='__main__')"
                 % entry.encode('utf-8').hex())
         return dedent(f'''\
@@ -195,7 +195,7 @@ def launcher_text(path):
               >&2 echo {PYTHON_REQUIRED}
               exit /b 127
             )
-            "%pg_python%" %pg_python_args% -I -c "{boot}" %* & exit /b
+            (goto) 2>nul & "%pg_python%" %pg_python_args% -I -c "{boot}" %*
             ''').replace('\n', '\r\n')
     if sys.platform == 'win32':
         return dedent(f'''\
