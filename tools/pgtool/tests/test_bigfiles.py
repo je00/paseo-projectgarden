@@ -3,6 +3,7 @@
 认法（上限、允许名单怎么对路径）的样例在 spec/fixtures/big-files.json，test_spec 跑。"""
 import json
 import os
+from pathlib import Path
 import unittest
 
 from harness import Project
@@ -15,9 +16,10 @@ MB = 1024 * KB
 
 class Base(unittest.TestCase):
     def setUp(self):
-        self.p = Project()
+        self.p = Project.with_layout(hooks=True)
         self.addCleanup(self.p.close)
-        self.p.init_layout(hooks=True)
+        # 这里只测文件大小钩子。
+        Path(self.p.path('.git', 'hooks', 'commit-msg')).unlink()
 
     def put(self, rel, size, binary=True, root=None):
         p = os.path.join(root or self.p.root, rel)

@@ -156,13 +156,11 @@ class Budgets(StandardProject):
     def test_整趟只看同树且等于预算只提示_忙时超了也只提示(self):
         p = self.p
         self.suite()
-        for n in (30, 31):
-            self.assert_code(self.timing(n))
+        self.assert_code(self.timing(30))
         p.git(p.root, 'switch', '-qc', 'work')
         p.write('src/example.py', 'VALUE = 2\n')
         self.commit()
-        for n, others, code, word in [(150, 0, 1, 'red:'), (100, 0, 0, 'warn:'),
-                                       (150, 4, 0, 'warn:')]:
+        for n, others, code, word in [(150, 0, 1, 'red:'), (150, 4, 0, 'warn:')]:
             with self.subTest(n=n, others=others):
                 out = self.timing(n, others=others)
                 self.assert_code(out, code)
@@ -287,8 +285,7 @@ class AdapterProject(StandardProject):
         self.definition(suites=[suite])
         for rel, body in files.items():
             self.p.write(rel, body)
-        self.repo()
-        self.policy({'total-time': 'warn', 'class-time': 'warn'}, budget={'total': {'unit': 999}})
+        self.repo({'total-time': 'warn', 'class-time': 'warn'}, budget={'total': {'unit': 999}})
         out = self.p.pg('health', 'run', env=dict(IDLE, **(env or {})))
         self.assert_code(out)
         histories = list(self.p.data_path('machine', 'health-times').glob('*/*.json'))
@@ -404,8 +401,7 @@ class OtherAdapters(StandardProject):
                   for name, (body, _) in artifacts.items()]
         suites.append(dict(SUITE, name='plain', runner='plain', run='echo 普通跑法'))
         self.definition(suites=suites)
-        self.repo()
-        self.policy({'total-time': 'warn'}, budget={'total': {suite['name']: 999 for suite in suites}})
+        self.repo({'total-time': 'warn'}, budget={'total': {suite['name']: 999 for suite in suites}})
         self.assert_code(self.health('run'))
         paths = self.p.data_path('machine', 'health-times').glob('*/*.json')
         records = [json.loads(path.read_text()) for path in paths]

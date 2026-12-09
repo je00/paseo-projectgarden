@@ -25,6 +25,19 @@ IDLE = {'PG_HEALTH_OTHERS': '0'}
 
 
 class MetricDisplay(unittest.TestCase):
+    def test_整套累计时长在预算内和恰好到上限(self):
+        standard = S.Standard('.', GROUP, {}, {}, {'files': []})
+        standard.where, standard.level = 'test/total-time', 'block'
+        standard.machine.reference = True
+        standard.met = S.metric_definitions(GROUP, {})['total-time']
+        for cpu, expected in ((30, 'ok'), (31, 'ok'), (100, 'warn')):
+            with self.subTest(cpu=cpu):
+                standard.res = defaultdict(list)
+                self.assertEqual(standard.timed_status('unit', cpu, 100, {}, 1, early=True), expected)
+                if expected == 'warn':
+                    message, = standard.res['warn']
+                    self.assertIn('100/100 CPU 秒', message)
+
     def test_windows_class_time_keeps_whole_suite_timing_and_reports_unsupported(self):
         case = load('health-outlet.json')['windows_class_time']
         group = dict(GROUP, suites=[dict(SUITE, runner=runner, name=runner) for runner in case['runners']])
@@ -241,8 +254,7 @@ class Standards(StandardProject):
         Path(p.path('tests/test_binary.py')).write_bytes(b'\0' + b'payload\n' * 30)
         os.symlink('test_example.py', p.path('tests/test_link.py'))
         p.write(BASELINE, json.dumps({'ratio': {'unit': 0.5}, 'ratio:tests': {'unit': 1}}))
-        self.repo()
-        self.policy({'ratio': 'block'})
+        self.repo({'ratio': 'block'})
 
         clean = self.health()
         self.assert_code(clean, 1)
@@ -265,8 +277,7 @@ class Standards(StandardProject):
 
     def test_主干不支持的指标拦截被拒_默认初始化降为提醒(self):
         self.definition(suites=[dict(SUITE, runner='plain', run='true')])
-        self.repo()
-        self.policy({'class-time': 'warn'})
+        self.repo({'class-time': 'warn'})
         self.p.pg('refresh', check=True)
         config = Path(self.p.plan_path('config.json'))
         previous = config.read_bytes()
@@ -423,8 +434,7 @@ class CheckIntegration(StandardProject):
     def test_凭证不会跳过新版策略_降档要理由(self):
         p = self.p
         self.definition()
-        self.repo()
-        self.policy({'sleep': 'warn'}, check='true')
+        self.repo({'sleep': 'warn'}, check='true')
         p.git(p.root, 'switch', '-qc', 'work')
         p.write('tests/test_bad.py', 'time.sleep(1)\n')
         self.commit()
@@ -448,8 +458,7 @@ class CheckIntegration(StandardProject):
     def test_没有检查命令也不能把标准删掉或写坏(self):
         p = self.p
         self.definition()
-        self.repo(hooks=True)
-        self.policy({'sleep': 'block'})
+        self.repo({'sleep': 'block'}, hooks=True)
         for name, file in [('missing', None), ('invalid', '{')]:
             with self.subTest(name=name):
                 p.git(p.root, 'switch', '-qc', name, 'origin/main')
@@ -477,8 +486,7 @@ class CheckIntegration(StandardProject):
         p = self.p
         self.definition()
         p.write('tests/test_bad.py', 'time.sleep(1)\n')
-        self.repo()
-        self.policy({'sleep': 'warn'})
+        self.repo({'sleep': 'warn'})
         p.pg('refresh', check=True)
         cache = p.state_path('health.json')
         state = json.loads(cache.read_text())

@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """只读命令与 status 共用步骤格和记号；Step trailer 继续识别迁移的别名。"""
+from contextlib import redirect_stderr
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -7,10 +9,41 @@ import unittest
 
 from harness import Project, inbox_file, step_file
 from test_spec import load
+from pgtool import layout, query
 
 
 def js(p, *args):
     return json.loads(p.pg(*args, '--json', check=True).stdout)
+
+
+class StepFilters(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        sample = Path(__file__).resolve().parents[3] / 'spec/fixtures/layout/sample'
+        cls.project = {'layout': layout.from_files(layout.read_dir(sample)), 'no_deploy': False}
+        cls.rows = [
+            dict(step=step, state=state, req=req, kind=kind, in_done=state == 'live')
+            for step, state, req, kind in (
+                ('login-page', 'in-progress', 'shop-login', 'req'),
+                ('onboarding-copy', 'live', 'onboarding', 'req'),
+                ('typo-fix', 'ready', None, 'fix'),
+                ('dark-mode', 'candidate', None, 'candidate'),
+                ('reports-export', 'ready', 'reports', 'req'),
+            )
+        ]
+
+    def test_按状态归档和类别筛选(self):
+        for options, expected in [({'state': '已开工'}, 'login-page'), ({'state': '已上线'}, 'onboarding-copy'),
+                                  ({'done': True}, 'onboarding-copy'), ({'fix': True}, 'typo-fix'),
+                                  ({'candidate': True}, 'dark-mode'), ({'state': 'candidate'}, 'dark-mode')]:
+            with self.subTest(options=options):
+                self.assertEqual([r['step'] for r in query.pick(self.rows, options, self.project)], [expected])
+
+    def test_退役的状态不再接受(self):
+        for label in ('待细化', '待开工', '进行中'):
+            with self.subTest(label=label), redirect_stderr(StringIO()), self.assertRaises(SystemExit) as refused:
+                list(query.pick(self.rows, {'state': label}, self.project))
+            self.assertEqual(refused.exception.code, 2)
 
 
 class Commands(unittest.TestCase):
@@ -61,13 +94,11 @@ class Commands(unittest.TestCase):
                          listed['attachments'])
 
     def test_查步_需求_待办和短名别名(self):
-        p = Project()
-        self.addCleanup(p.close)
         sample = Path(__file__).resolve().parents[3] / 'spec/fixtures/layout/sample'
         files = {str(f.relative_to(sample)): f.read_text(encoding='utf-8') for f in sample.rglob('*.md')}
         login_page = files.pop('steps/login-page.md')
-        p.init_layout(files,
-                      repos=[{'name': 'proj', 'label': 'app', 'path': '.'}, {'name': 'ops', 'path': 'ops'}])
+        p = Project.with_layout(files, repos=[{'name': 'proj', 'label': 'app', 'path': '.'}, {'name': 'ops', 'path': 'ops'}])
+        self.addCleanup(p.close)
         self.prepare_login_attachments(p, login_page)
         p.pg('take', 'login-page', check=True)
         tree = os.path.join(p.home, '.cache/projectgarden/测试项目/proj-login-page')
@@ -82,21 +113,12 @@ class Commands(unittest.TestCase):
         flat = [s for b in status['requirements'] for s in b['steps']] + status['standalone_steps']
         self.assertEqual(every, {s['step']: (s['state'], s['mark']) for s in flat})
         self.assertEqual(every['login-page'], ('in-progress', 'paused'))
-        for args, wanted in [(['--grep', '12'], ['login-page']),
-                             (['--state', '已开工'], ['login-page']),
-                             (['--state', '已上线'], ['onboarding-copy']),
-                             (['--done'], ['onboarding-copy']),
-                             (['--fix'], ['typo-fix']), (['--candidate'], ['dark-mode']),
-                             (['--state', 'candidate'], ['dark-mode']),
-                             (['--req', '报表'], ['reports-export'])]:
+        for args, wanted in [(['--grep', '12'], ['login-page']), (['--req', '报表'], ['reports-export'])]:
             with self.subTest(args=args):
                 self.assertEqual([s['step'] for s in js(p, 'step', 'list', *args)], wanted)
         bad_state = p.pg('step', 'list', '--state', '快好了')
         self.assertEqual(bad_state.returncode, 2)
         self.assertIn('候选', bad_state.stderr)
-        for old_label in ('待细化', '待开工', '进行中'):
-            with self.subTest(old_label=old_label):
-                self.assertEqual(p.pg('step', 'list', '--state', old_label).returncode, 2)
         self.assertEqual(p.pg('step', 'list', '--idea').returncode, 2)
         self.assertNotIn(' 别名', p.pg('step', 'list', check=True).stdout.splitlines()[0])
         shown = js(p, 'step', 'show', '12')

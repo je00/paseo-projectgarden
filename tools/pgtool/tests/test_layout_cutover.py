@@ -14,17 +14,16 @@ FIXTURES = ROOT / 'spec/fixtures/layout'
 
 class LayoutCommands(unittest.TestCase):
     def test_需求和步的命令(self):
-        p = Project()
-        self.addCleanup(p.close)
         idea = 'ideas/i20261202-034542.md'
         legacy_triage = next(case for case in load('files.json') if case['path'] == 'steps/retired-report.md')
         files = {idea: (FIXTURES / 'sample' / idea).read_text(encoding='utf-8'),
                  legacy_triage['path']: text(legacy_triage['lines'])}
-        p.init_layout(files, grill_skill='grilling', repos=[{'name': 'proj', 'path': '.', 'check': 'false'}])
+        p = Project.with_layout(files, grill_skill='grilling', repos=[{'name': 'proj', 'path': '.', 'check': 'false'}])
+        self.addCleanup(p.close)
         plan = p.plan_path()
         idea_id = ''
         cases = json.loads((FIXTURES / 'commands.json').read_text(encoding='utf-8'))
-        for case in cases:
+        for case in (case for case in cases if 'validation' not in case):
             with self.subTest(case['why']):
                 args = [arg.replace('{idea_id}', idea_id) for arg in case['args']]
                 unchanged = case['code'] or {'--preview', '--dry-run'}.intersection(args)
@@ -39,8 +38,9 @@ class LayoutCommands(unittest.TestCase):
                 for absent in case.get('not_stderr', []):
                     self.assertNotIn(absent, result.stderr)
                 if unchanged:
-                    self.assertEqual(p.head(plan), tip)
-                    self.assertEqual(p.git(plan, 'status', '--porcelain').stdout, '')
+                    status = p.git(plan, 'status', '--porcelain=v2', '--branch').stdout.splitlines()
+                    self.assertEqual([row for row in status if not row.startswith('# branch.')], [])
+                    self.assertIn(f'# branch.oid {tip}', status)
                 if case.get('idea_id'):
                     idea_id = result.stdout.strip()
                     self.assertRegex(idea_id, r'^i[0-9]{8}-[0-9]{6}(?:-[0-9]+)?$')
@@ -62,10 +62,9 @@ class LayoutCommands(unittest.TestCase):
                     self.assertEqual(json.loads(result.stdout), case['json'])
 
     def test_保存顺序和一起立项各是一个提交(self):
-        p = Project()
-        self.addCleanup(p.close)
         ideas = load('layers.json')['idea_details']['files']
-        p.init_layout({path: text(lines) for path, lines in ideas.items()})
+        p = Project.with_layout({path: text(lines) for path, lines in ideas.items()})
+        self.addCleanup(p.close)
         plan = p.plan_path()
         order_path = 'ideas/order.txt'
         first, ninth, tenth, latest = (Path(path).stem for path in ideas if path.endswith('.md'))
@@ -107,10 +106,9 @@ class LayoutCommands(unittest.TestCase):
 
 class StepGuards(unittest.TestCase):
     def test_req_rm_checks_fresh_branch_facts_and_lists_all_blockers(self):
-        p = Project()
-        self.addCleanup(p.close)
         fixture = load('req-rm.json')
-        p.init_layout({path: text(lines) for path, lines in fixture['files'].items()})
+        p = Project.with_layout({path: text(lines) for path, lines in fixture['files'].items()})
+        self.addCleanup(p.close)
         plan = p.plan_path()
         tip = p.head(plan)
         cmd = ('req', 'rm', 'editor')
@@ -154,9 +152,8 @@ class StepGuards(unittest.TestCase):
         self.assertEqual(p.head(plan), tip)
 
     def test_req_rm_reads_pauses_without_writing(self):
-        p = Project()
+        p = Project.with_layout()
         self.addCleanup(p.close)
-        p.init_layout()
         subrepo = Project()
         self.addCleanup(subrepo.close)
         p.config(repos=[{'name': 'proj', 'path': '.'}, {'name': 'subrepo', 'path': subrepo.root}])

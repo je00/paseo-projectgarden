@@ -442,15 +442,33 @@ def _copy_template(kind, target):
 
 class Project:
     def __init__(self, *, managed=False):
+        self._init_from_template('plan' if managed else 'git')
+
+    def _init_from_template(self, kind):
         self._prepare()
         try:
-            paths = _copy_template('plan' if managed else 'git', self.tmp)
+            paths = _copy_template(kind, self.tmp)
         except BaseException:
             self.close(scan=True)
             raise
         if paths:
             self._locations[self.root] = paths
-        self._untouched = not managed
+        self._untouched = kind == 'git'
+
+    @classmethod
+    def with_layout(cls, files=None, *, hooks=False, **cfg):
+        """直接复制已接入的夹具，跳过先复制未接入仓库的中间步骤。"""
+        if files is None and not cfg:
+            project = cls.__new__(cls)
+            project._init_from_template('hooks' if hooks else 'layout')
+            return project
+        project = cls(managed=True)
+        try:
+            project.seed_layout(files, hooks=hooks, pristine=True, **cfg)
+        except BaseException:
+            project.close(scan=True)
+            raise
+        return project
 
     def _prepare(self):
         self.tmp = os.path.realpath(tempfile.mkdtemp(prefix='%s%d-' % (PREFIX, os.getpid())))   # macOS 的 /var 是 /private/var 的链接
@@ -622,6 +640,9 @@ esac''')
     def install_push_hook(self):
         """测推送钩子时，造提交不需要反复执行提交钩子。"""
         self.pg('hooks', check=True)
+        self.remove_commit_hooks()
+
+    def remove_commit_hooks(self):
         for name in ('commit-msg', 'pre-commit', 'pre-merge-commit'):
             Path(self.path('.git', 'hooks', name)).unlink(missing_ok=True)
 

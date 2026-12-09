@@ -52,9 +52,8 @@ import io
 import json
 import os
 import stat
+import sys
 from pgtool.cli import command_help, main
-
-contents = {}
 
 def snapshot():
     # 包括本机列表、项目文件和两个仓库的 Git 引用。
@@ -65,15 +64,21 @@ def snapshot():
             path = os.path.join(directory, name)
             info = os.stat(path)
             if stat.S_ISREG(info.st_mode):
-                key = (info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
-                cached = contents.get(path)
-                if cached is None or cached[0] != key:
-                    with open(path, 'rb') as stream:
-                        cached = contents[path] = (key, stream.read())
-                files[os.path.relpath(path, root)] = cached[1]
+                with open(path, 'rb') as stream:
+                    files[os.path.relpath(path, root)] = stream.read()
     return files
 
 before = snapshot()
+mutations = []
+
+def record_writes(event, args):
+    if event == 'open' and args[2] & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC):
+        mutations.append((event, str(args[0])))
+    elif event in ('os.chmod', 'os.link', 'os.mkdir', 'os.remove', 'os.rename', 'os.rmdir', 'os.symlink', 'os.utime',
+                   'subprocess.Popen', 'os.exec', 'os.system'):
+        mutations.append((event, str(args[0])))
+
+sys.addaudithook(record_writes)
 results = []
 for language in ('zh', 'en'):
     os.environ['PG_LANG'] = language
@@ -87,12 +92,15 @@ for language in ('zh', 'en'):
                     code = e.code or 0
                 else:
                     code = 0
-            after = snapshot()
-            changed = [str(p) for p in before.keys() | after.keys() if before.get(p) != after.get(p)]
-            results.append((language, command, flag, code, out.getvalue(), err.getvalue(), sorted(changed)))
-print(json.dumps(results))
+            results.append((language, command, flag, code, out.getvalue(), err.getvalue(), list(mutations)))
+            mutations.clear()
+after = snapshot()
+print(json.dumps({'cases': results, 'changed': sorted(p for p in before.keys() | after.keys()
+                                                    if before.get(p) != after.get(p))}))
 """, check=True)
-        for language, command, flag, code, out, err, changed in json.loads(result.stdout):
+        report = json.loads(result.stdout)
+        self.assertEqual(report['changed'], [])
+        for language, command, flag, code, out, err, mutations in report['cases']:
             with self.subTest(language=language, command=command, flag=flag):
                 self.assertEqual(code, 0, out + err)
                 self.assertEqual(err, '')
@@ -104,7 +112,7 @@ print(json.dumps(results))
                     self.assertNotIn('--correction-only', out)
                 if command == 'step triage':
                     self.assertIn('--suggest <promote|fix>', out)
-                self.assertEqual(changed, [])
+                self.assertEqual(mutations, [])
 
     def test_帮助可以放在命令路径中间或无效参数旁边(self):
         p = self.p
