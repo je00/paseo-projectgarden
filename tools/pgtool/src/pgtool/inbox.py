@@ -13,6 +13,9 @@ t = translator(__name__)
 
 HEADINGS = {'en': ('Request', 'Response'), 'zh': ('事项', '答复')}
 KINDS = ('ask', 'todo')
+REQUIRED_KEYS = ('name', 'kind', 'created')
+RESOLUTION_KEYS = ('resolved_at', 'prompt_sha')
+KEYS = (*REQUIRED_KEYS, 'blocks', 'created_at', *RESOLUTION_KEYS)
 ACTIONS = {'ask': 'inbox-respond', 'todo': 'inbox-done'}
 LEVEL_TWO = re.compile(r'^ {0,3}##(?:[ \t]+(.*)|$)')
 STAMP = re.compile(r'\d{4}-\d{2}-\d{2}T\d{2}:[0-5]\d:[0-5]\d(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)')
@@ -115,6 +118,36 @@ def _read_card(fields, problems, resolved, kind):
     return fields, problems
 
 
+def read_item(path, text, props, body, *, resolved, date_ok, short_ok):
+    """Read inbox fields after generic frontmatter validation."""
+    kind, created, created_at = (props.get(key) for key in ('kind', 'created', 'created_at'))
+    blocks = props['blocks']
+    stamp = timestamp(props.get('resolved_at'))
+    digest = props.get('prompt_sha')
+    codes = []
+    if kind is not None and kind not in KINDS:
+        codes.append('bad-kind')
+    if created is not None and not date_ok(created):
+        codes.append('bad-created')
+    if 'created_at' in props and timestamp(created_at) is None:
+        codes.append('bad-created_at')
+    if any(not short_ok(ref) for ref in blocks):
+        codes.append('bad-blocks')
+    if 'resolved_at' in props and (not resolved or stamp is None):
+        codes.append('bad-resolved_at')
+    if 'prompt_sha' in props and (not resolved or digest is None or not DIGEST.fullmatch(digest)):
+        codes.append('bad-prompt_sha')
+    fields, body_codes = read_body(body, resolved, kind)
+    if resolved and fields.get('prompt') and digest and DIGEST.fullmatch(digest):
+        if digest != revision(fields['prompt']):
+            codes.append('stale-response')
+    item = {**fields, 'id': props.get('name'), 'kind': kind, 'created': created, 'blocks': blocks,
+            'resolved_at': stamp, 'rev': revision(text), 'path': path}
+    if created_at is not None:
+        item['created_at'] = created_at
+    return item, [*codes, *body_codes]
+
+
 def document(item, language, resolved_at=None):
     """Render a pending or resolved file from normalized content."""
     prompt_heading, response_heading = HEADINGS[language]
@@ -122,6 +155,8 @@ def document(item, language, resolved_at=None):
     if item['blocks']:
         props.append('blocks: [' + ', '.join(item['blocks']) + ']')
     props.append(f"created: {item['created']}")
+    if 'created_at' in item:
+        props.append(f"created_at: {item['created_at']}")
     if resolved_at is not None:
         props.extend([f'resolved_at: {resolved_at}', 'prompt_sha: ' + revision(item['prompt'])])
     lines = ['---', *props, '---', '', '## ' + prompt_heading, '', item['prompt']]
@@ -138,7 +173,12 @@ def entries(lay, *, resolved=False):
     items = (item for item in lay.inbox.values() if (item['resolved_at'] is not None) == resolved)
     if resolved:
         return sorted(items, key=lambda item: (-item['resolved_at'], item['id']))
-    return sorted(items, key=lambda item: (item['created'], item['id']))
+
+    def pending_key(item):
+        stamp = timestamp(item.get('created_at'))
+        return item['created'], stamp is not None, stamp or 0, item['id']
+
+    return sorted(items, key=pending_key)
 
 
 def prompt_text(item):
