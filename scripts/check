@@ -131,7 +131,7 @@ if on plugin; then
   for overview in "$plugin/OVERVIEW.md" "$plugin/OVERVIEW.zh-CN.md"; do
     if [ ! -s "$overview" ]; then
       echo "Missing plugin overview: $overview"; bad=1
-    elif grep -niE 'paseo[[:space:]]+plugin[[:space:]]+add|npm[[:space:]]+(install|i)([^[:alnum:]_]|$)|[—–]' "$overview"; then
+    elif grep -niE 'paseo[[:space:]]+plugin[[:space:]]+add|npm[[:space:]]+(install|i)([^[:alnum:]_]|$)|—|–' "$overview"; then
       echo "Plugin overview contains an installation command or an en or em dash: $overview"; bad=1
     fi
   done
