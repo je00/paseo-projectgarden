@@ -51,22 +51,14 @@ import contextlib
 import io
 import json
 import os
-import stat
 import sys
+from pathlib import Path
 from pgtool.cli import command_help, main
 
 def snapshot():
     # 包括本机列表、项目文件和两个仓库的 Git 引用。
-    root = os.path.dirname(os.getcwd())
-    files = {}
-    for directory, _, names in os.walk(root):
-        for name in names:
-            path = os.path.join(directory, name)
-            info = os.stat(path)
-            if stat.S_ISREG(info.st_mode):
-                with open(path, 'rb') as stream:
-                    files[os.path.relpath(path, root)] = stream.read()
-    return files
+    root = Path.cwd().parent
+    return {str(path.relative_to(root)): path.read_bytes() for path in root.rglob('*') if path.is_file()}
 
 before = snapshot()
 mutations = []

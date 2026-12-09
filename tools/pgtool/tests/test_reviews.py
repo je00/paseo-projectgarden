@@ -16,7 +16,7 @@ class Base(unittest.TestCase):
 class ReviewPaths(Base):
     """安全路径要审查记录（配置 repos[].review_paths，spec「审查记录」）：推 main 的提交碰了安全路径，要有认得到的审查记录。"""
     def setUp(self):
-        self.p = Project.with_layout(hooks=True)
+        self.p = Project(layout=True, hooks=True)
         self.addCleanup(self.p.close)
         self.p.remove_commit_hooks()
 

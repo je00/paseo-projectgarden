@@ -18,7 +18,7 @@ class LayoutCommands(unittest.TestCase):
         legacy_triage = next(case for case in load('files.json') if case['path'] == 'steps/retired-report.md')
         files = {idea: (FIXTURES / 'sample' / idea).read_text(encoding='utf-8'),
                  legacy_triage['path']: text(legacy_triage['lines'])}
-        p = Project.with_layout(files, grill_skill='grilling', repos=[{'name': 'proj', 'path': '.', 'check': 'false'}])
+        p = Project(layout=files, grill_skill='grilling', repos=[{'name': 'proj', 'path': '.', 'check': 'false'}])
         self.addCleanup(p.close)
         plan = p.plan_path()
         idea_id = ''
@@ -63,7 +63,7 @@ class LayoutCommands(unittest.TestCase):
 
     def test_保存顺序和一起立项各是一个提交(self):
         ideas = load('layers.json')['idea_details']['files']
-        p = Project.with_layout({path: text(lines) for path, lines in ideas.items()})
+        p = Project(layout={path: text(lines) for path, lines in ideas.items()})
         self.addCleanup(p.close)
         plan = p.plan_path()
         order_path = 'ideas/order.txt'
@@ -107,7 +107,7 @@ class LayoutCommands(unittest.TestCase):
 class StepGuards(unittest.TestCase):
     def test_req_rm_checks_fresh_branch_facts_and_lists_all_blockers(self):
         fixture = load('req-rm.json')
-        p = Project.with_layout({path: text(lines) for path, lines in fixture['files'].items()})
+        p = Project(layout={path: text(lines) for path, lines in fixture['files'].items()})
         self.addCleanup(p.close)
         plan = p.plan_path()
         tip = p.head(plan)
@@ -152,7 +152,7 @@ class StepGuards(unittest.TestCase):
         self.assertEqual(p.head(plan), tip)
 
     def test_req_rm_reads_pauses_without_writing(self):
-        p = Project.with_layout()
+        p = Project(layout=True)
         self.addCleanup(p.close)
         subrepo = Project()
         self.addCleanup(subrepo.close)

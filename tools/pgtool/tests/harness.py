@@ -441,34 +441,23 @@ def _copy_template(kind, target):
 
 
 class Project:
-    def __init__(self, *, managed=False):
-        self._init_from_template('plan' if managed else 'git')
-
-    def _init_from_template(self, kind):
+    def __init__(self, *, managed=False, layout=None, hooks=False, **config):
+        """layout=True 用默认计划夹具，或传入本用例的计划文件。"""
+        preset = layout is True and not config
+        kind = 'plan' if managed or layout is not None else 'git'
+        if preset:
+            kind = 'hooks' if hooks else 'layout'
         self._prepare()
         try:
             paths = _copy_template(kind, self.tmp)
+            if paths:
+                self._locations[self.root] = paths
+            self._untouched = kind == 'git'
+            if layout is not None and not preset:
+                self.seed_layout(None if layout is True else layout, hooks=hooks, pristine=True, **config)
         except BaseException:
             self.close(scan=True)
             raise
-        if paths:
-            self._locations[self.root] = paths
-        self._untouched = kind == 'git'
-
-    @classmethod
-    def with_layout(cls, files=None, *, hooks=False, **cfg):
-        """直接复制已接入的夹具，跳过先复制未接入仓库的中间步骤。"""
-        if files is None and not cfg:
-            project = cls.__new__(cls)
-            project._init_from_template('hooks' if hooks else 'layout')
-            return project
-        project = cls(managed=True)
-        try:
-            project.seed_layout(files, hooks=hooks, pristine=True, **cfg)
-        except BaseException:
-            project.close(scan=True)
-            raise
-        return project
 
     def _prepare(self):
         self.tmp = os.path.realpath(tempfile.mkdtemp(prefix='%s%d-' % (PREFIX, os.getpid())))   # macOS 的 /var 是 /private/var 的链接
@@ -520,7 +509,6 @@ class Project:
 
     def stub_script(self, name, body):
         """替身目录（PATH 最前面）里放一个叫 name 的 sh 脚本。"""
-        self._untouched = False
         _share_script(Path(self.stub, name), ('#!/bin/sh\n%s\n' % body).encode('utf-8'))
 
     def _share_hooks(self):

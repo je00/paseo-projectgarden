@@ -97,7 +97,7 @@ class Commands(unittest.TestCase):
         sample = Path(__file__).resolve().parents[3] / 'spec/fixtures/layout/sample'
         files = {str(f.relative_to(sample)): f.read_text(encoding='utf-8') for f in sample.rglob('*.md')}
         login_page = files.pop('steps/login-page.md')
-        p = Project.with_layout(files, repos=[{'name': 'proj', 'label': 'app', 'path': '.'}, {'name': 'ops', 'path': 'ops'}])
+        p = Project(layout=files, repos=[{'name': 'proj', 'label': 'app', 'path': '.'}, {'name': 'ops', 'path': 'ops'}])
         self.addCleanup(p.close)
         self.prepare_login_attachments(p, login_page)
         p.pg('take', 'login-page', check=True)

@@ -16,7 +16,7 @@ MB = 1024 * KB
 
 class Base(unittest.TestCase):
     def setUp(self):
-        self.p = Project.with_layout(hooks=True)
+        self.p = Project(layout=True, hooks=True)
         self.addCleanup(self.p.close)
         # 这里只测文件大小钩子。
         Path(self.p.path('.git', 'hooks', 'commit-msg')).unlink()

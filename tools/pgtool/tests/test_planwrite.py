@@ -337,7 +337,7 @@ class PlanMaintenance(unittest.TestCase):
             partial = point == 'partial'
             source = [self.idea, self.second] if partial else [self.idea]
             files = {**layout_files(), **{path: doc for path, doc in self.idea_files.items() if Path(path).stem in source}}
-            with self.subTest(point=point), closing(Project.with_layout(files)) as p:
+            with self.subTest(point=point), closing(Project(layout=files)) as p:
                 plan = p.plan_path()
                 local = Path(p.locations()['local'])
                 args = ['req', 'add', 'interrupted', '中断的写入', '--from-idea', self.idea]
@@ -377,7 +377,7 @@ class PlanMaintenance(unittest.TestCase):
                 self.assertEqual(p.git(plan, 'status', '--porcelain').stdout.splitlines(), [' M ' + draft_path])
 
     def test_恢复中断的远端同步(self):
-        with closing(Project.with_layout()) as p:
+        with closing(Project(layout=True)) as p:
             plan = p.plan_path()
             p.pg('plan', 'sync', 'set', 'origin', '--confirm-private', check=True)
             p.pg('plan', 'push', check=True)

@@ -19,7 +19,7 @@ class Inbox(unittest.TestCase):
         }
 
     def project(self, files=None, **config):
-        project = Project.with_layout(files, **config)
+        project = Project(layout=files, **config)
         self.addCleanup(project.close)
         return project
 
@@ -30,7 +30,7 @@ class Inbox(unittest.TestCase):
         prompt = 'Choose a format?  \r\n\r\n    A | B\r- keep  spaces'
         answer = '  Keep both.  \n\n## Details\n\n| A | B |\n~~~text\n' + 'x' * 350
         for language, headings in [('en', ('Request', 'Response')), ('zh', ('事项', '答复'))]:
-            with self.subTest(language=language), closing(Project.with_layout(self.files, language=language)) as p:
+            with self.subTest(language=language), closing(Project(layout=self.files, language=language)) as p:
                 env = {'PG_LANG': language}
                 initial = p.head(p.plan_path())
                 p.pg('inbox', 'add', 'format', '--kind', 'ask', '--blocks', 'first,feat-x',

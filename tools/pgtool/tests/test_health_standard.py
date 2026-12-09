@@ -234,7 +234,7 @@ class StandardProject(unittest.TestCase):
 
     def commit(self, message='feat: 变更样例'):
         self.p.git(self.p.root, 'add', '-A')
-        self.p.git(self.p.root, 'commit', '-qm', message)
+        self.p.git(self.p.root, 'commit', '-q', '--no-verify', '-m', message)
 
     def health(self, *args):
         return self.p.pg('health', *args, env=IDLE)
