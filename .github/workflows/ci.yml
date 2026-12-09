@@ -30,14 +30,15 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-python@v6
-        if: matrix.os != 'macos-latest' || matrix.python != '3.9'
+        if: matrix.python != '3.9'
         with:
           python-version: ${{ matrix.python }}
-      # Use an ARM64 distribution for the Python 3.9 compatibility job on macOS.
+      # setup-python has no Python 3.9 build for the current ubuntu-latest image or macOS ARM64,
+      # so the 3.9 compatibility jobs use uv's standalone builds.
       - uses: astral-sh/setup-uv@v7
-        if: matrix.os == 'macos-latest' && matrix.python == '3.9'
-      - name: Set up Python 3.9 on macOS
-        if: matrix.os == 'macos-latest' && matrix.python == '3.9'
+        if: matrix.python == '3.9'
+      - name: Set up Python 3.9 with uv
+        if: matrix.python == '3.9'
         run: |
           uv python install --no-bin 3.9
           python39=$(uv python find --managed-python 3.9)
@@ -49,6 +50,38 @@ jobs:
         working-directory: tools/paseo-plugin
         run: npm install --no-package-lock --no-audit --no-fund
       - name: Lint, run core tests, and verify the plugin
-        run: bash scripts/check --ci
+        id: check
+        run: bash scripts/check --ci 2>&1 | tee "$RUNNER_TEMP/check.log"
       - name: Verify the standalone package and Git hooks
-        run: python scripts/check-plugin-package.py
+        id: package
+        run: python scripts/check-plugin-package.py 2>&1 | tee "$RUNNER_TEMP/package.log"
+      # Job logs need a signed-in account; annotations are readable by anyone through the checks API.
+      - name: Annotate the failing output
+        if: failure() && (steps.check.outcome == 'failure' || steps.package.outcome == 'failure')
+        env:
+          FAILED_LOG: ${{ steps.check.outcome == 'failure' && 'check.log' || 'package.log' }}
+        run: |
+          python - "$RUNNER_TEMP/$FAILED_LOG" <<'PY'
+          import os
+          import sys
+
+          # GitHub keeps 10 error annotations per step and cuts each message at 4096 bytes.
+          for path in sys.argv[1:]:
+              with open(path, encoding='utf-8', errors='replace') as f:
+                  # Passing Node tests fill most of the log; drop them so the failure stays in view.
+                  text = ''.join(line for line in f if not line.lstrip().startswith(('\u2714', '\u25b6')))
+              # Ten 4000-byte chunks hold at least 39970 bytes even when a chunk ends short of a multibyte character.
+              text = text.encode('utf-8')[-39000:].decode('utf-8', 'ignore')
+              chunks, current, size = [], [], 0
+              for char in text:
+                  width = len(char.encode('utf-8'))
+                  if size + width > 4000:
+                      chunks.append(''.join(current))
+                      current, size = [], 0
+                  current.append(char)
+                  size += width
+              chunks.append(''.join(current))
+              for n, chunk in enumerate(chunks, 1):
+                  body = chunk.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+                  print('::error title=%s tail %d/%d::%s' % (os.path.basename(path), n, len(chunks), body))
+          PY

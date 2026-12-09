@@ -146,7 +146,8 @@ def make_directory(path, record):
     for folder in (*reversed(path.parents), path):
         try:
             folder.mkdir()
-        except FileExistsError:
+        except (FileExistsError, PermissionError):
+            # Windows reports an existing drive root as access denied.
             if not folder.is_dir():
                 raise
         else:
@@ -166,6 +167,9 @@ def launcher_text(path):
     entry = (pg_dir() / 'pg.py').as_posix()
     if path.suffix == '.cmd':
         # Keep the batch command ASCII even when the installed path uses another code page.
+        # `pg uninstall` deletes this file, and cmd.exe rereads a batch file before each line. `(goto)` ends the
+        # batch on the line that runs pg, after %-expansion, so Python's exit code is the last one cmd.exe returns.
+        # -I ignores PYTHONUTF8; -X utf8 keeps piped input and output UTF-8 under any Windows code page.
         boot = ("import runpy; runpy.run_path(bytes.fromhex('%s').decode('utf-8'), run_name='__main__')"
                 % entry.encode('utf-8').hex())
         return dedent(f'''\
@@ -192,8 +196,7 @@ def launcher_text(path):
               >&2 echo {PYTHON_REQUIRED}
               exit /b 127
             )
-            "%pg_python%" %pg_python_args% -I -c "{boot}" %*
-            exit /b %errorlevel%
+            (goto) 2>nul & "%pg_python%" %pg_python_args% -X utf8 -I -c "{boot}" %*
             ''').replace('\n', '\r\n')
     if sys.platform == 'win32':
         return dedent(f'''\
@@ -214,9 +217,9 @@ def launcher_text(path):
               done
             }}
             python=$(find_python python.exe)
-            [ -n "$python" ] && exec "$python" -I "$entry" "$@"
+            [ -n "$python" ] && exec "$python" -X utf8 -I "$entry" "$@"
             py=$(find_python py.exe -3)
-            [ -n "$py" ] && exec "$py" -3 -I "$entry" "$@"
+            [ -n "$py" ] && exec "$py" -3 -X utf8 -I "$entry" "$@"
             [ "${{1-}}" = hook ] && exit 0
             echo "{PYTHON_REQUIRED}" >&2
             exit 127

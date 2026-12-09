@@ -49,7 +49,8 @@ test("npm pack 从源码组装完整独立包，并清理打包副本", async (t
   const { stdout } = await execCommand("npm", ["pack", "--offline", "--json", "--pack-destination", temp], { cwd: fixture, timeout: 30_000 });
   const [{ filename }] = JSON.parse(stdout);
   assert.match(filename, /^paseo-projectgarden-[\w.-]+\.tgz$/);
-  execFileSync("tar", ["-xf", join(temp, filename), "-C", temp]);
+  // GNU tar reads "C:" in a Windows path as a remote host, so extract by relative name.
+  execFileSync("tar", ["-xf", filename], { cwd: temp });
   const installed = join(temp, "package");
   const packageInfo = JSON.parse(readFileSync(join(installed, "package.json"), "utf8"));
   assert.equal(packageInfo.license, "Apache-2.0");

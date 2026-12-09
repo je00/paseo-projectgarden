@@ -43,7 +43,7 @@ test("Windows 识别两种 pg 入口，Node 用 cmd 或内置模块", async () =
   };
   assert.deepEqual(await resolvePg(env, false, deps, "win32"), { command: cmd, prefix: [], env });
   assert.deepEqual(await resolvePg(env, false, { ...deps, launcher: async () => shellPg }, "win32"), {
-    command: py, prefix: ["-3", "-m", "pgtool"], env: { PYTHONPATH: "bundled", PYTHONDONTWRITEBYTECODE: "1" },
+    command: py, prefix: ["-3", "-m", "pgtool"], env: { PYTHONPATH: "bundled", PYTHONDONTWRITEBYTECODE: "1", PYTHONUTF8: "1" },
   });
 });
 

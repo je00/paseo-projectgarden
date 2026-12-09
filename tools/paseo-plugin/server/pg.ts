@@ -53,7 +53,8 @@ export async function resolvePg(env = process.env, bundled = false, deps = pgDep
   return {
     command: python.command,
     prefix: [...python.prefix, "-m", "pgtool"],
-    env: { ...env, PYTHONPATH: bundle.pgSource, PYTHONDONTWRITEBYTECODE: "1" },
+    // Windows pipes otherwise use the ANSI code page; pg reads and writes UTF-8.
+    env: { ...env, PYTHONPATH: bundle.pgSource, PYTHONDONTWRITEBYTECODE: "1", PYTHONUTF8: "1" },
   };
 }
 

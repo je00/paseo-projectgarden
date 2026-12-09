@@ -43,7 +43,8 @@ export function fakePg(profile: string, source: string) {
 }
 
 export function pgEnv(prefix: string): PgEnv {
-  const tmp = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+  // The native call also expands Windows 8.3 short names, matching the paths pg resolves.
+  const tmp = realpathSync.native(mkdtempSync(join(tmpdir(), prefix)));
   const home = join(tmp, "home");
   const stub = join(tmp, "stub");
   mkdirSync(join(home, ".local", "bin"), { recursive: true });

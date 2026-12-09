@@ -29,7 +29,7 @@
     "postpack": "node scripts/bundle.mjs clean",
     "clean:bundle": "node scripts/bundle.mjs clean",
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit && node node_modules/typescript/bin/tsc -p tsconfig.server.json --noEmit && node node_modules/typescript/bin/tsc -p tsconfig.test.json --noEmit",
-    "test": "node --import ./tests/ts-resolve.mjs --test tests/"
+    "test": "node --import ./tests/ts-resolve.mjs --test \"tests/*.test.mts\""
   },
   "devDependencies": {
     "@getpaseo/plugin": "0.20.1",

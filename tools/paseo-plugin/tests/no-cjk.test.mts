@@ -27,7 +27,8 @@ function sources(): string[] {
   const out: string[] = [];
   const walk = (dir: string) => {
     for (const name of readdirSync(join(ROOT, dir))) {
-      const path = join(dir, name);
+      // Keep "/" on every platform so the dictionary prefixes and ALLOWED keys match.
+      const path = `${dir}/${name}`;
       if (statSync(join(ROOT, path)).isDirectory()) walk(path);
       else if (/\.tsx?$/.test(name)) out.push(path);
     }
