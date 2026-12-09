@@ -6,6 +6,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, test } from "node:test";
+import { projectLang } from "../server/i18n/lang.ts";
+import { LANGUAGE_PUSH_WHY } from "../server/i18n/session.ts";
 import type { PgResult } from "../server/pg.ts";
 
 const { projectCommitMsgSet, projectCommitMsgShow, projectLanguage, timezoneSet, timezoneShow } = await import("../server/settings.ts");
@@ -228,4 +230,12 @@ describe("project commit message checks", () => {
     assert.deepEqual(calls, []);
     assert.deepEqual(read(), {});
   });
+});
+
+test("project messages default to English and honor explicit Chinese", () => {
+  for (const language of [undefined, null, "en", "unknown"]) {
+    assert.equal(projectLang(language), "en");
+  }
+  assert.equal(projectLang("zh"), "zh");
+  assert.match(LANGUAGE_PUSH_WHY[projectLang("zh")], /\p{Script=Han}/u);
 });

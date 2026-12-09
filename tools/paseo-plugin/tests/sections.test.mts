@@ -50,7 +50,7 @@ import {
 import { keepBoard } from "../client/livefeed.ts";
 import { BOARD_LAYOUT, DEFAULT_LAYOUT } from "../shared/layout.ts";
 import { mergeProjectOrder, sortByProjectOrder } from "../shared/project-order.ts";
-import { filterTone, makeStyles } from "../client/style.ts";
+import { filterTone, makeStyles, palette } from "../client/style.ts";
 import { derivePalette, isDark, PASEO_RUNNING, type Palette, type ThemeColors } from "../client/theme.ts";
 import { DEPLOY, FIXES, CANDIDATE_STEPS, NONURGENT, RESOLVED, stepState } from "../client/words.ts";
 import sectionsDict from "../client/i18n/sections.ts";
@@ -783,3 +783,16 @@ describe("最右栏脱离左边时的面包屑", () => {
     assert.equal(paneHolds({ step: "a1" }, "p", "a1"), false);
   });
 });
+
+for (const [scheme, colors] of [["浅色", PASEO_THEMES.light], ["深色", PASEO_THEMES.dark]] as const) {
+  test(`${scheme}：说明页字号阶梯`, () => {
+    const theme = { colors } as never;
+    assert.deepEqual(palette(theme), derivePalette(colors));
+    const [desktop, phone] = [makeStyles(theme, false), makeStyles(theme, true)];
+    const sizes = (s: typeof desktop) => [s.colTitle.fontSize, s.inspectorTitle.fontSize, s.foldHeading.fontSize, s.blockTitle.fontSize];
+    assert.deepEqual(sizes(desktop), [18, 17, 16, 14]);
+    assert.deepEqual([phone.foldHeading.fontSize, phone.blockTitle.fontSize], [17, 14]);
+    assert.ok(desktop.foldHeading.fontSize > 15 && phone.foldHeading.fontSize > 16, "折叠标题比 Paseo 正文（桌面 15、手机 16）大");
+    for (const s of [desktop, phone]) assert.ok(s.foldHeading.fontWeight === "700" && s.foldHeading.lineHeight > s.foldHeading.fontSize);
+  });
+}
