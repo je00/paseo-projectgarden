@@ -126,6 +126,7 @@ export function ProjectLimits({
   const sorted = sortLimitProjects(useProjectSort()(status?.projects ?? [], (p) => p.id));
   const { shown, hidden } = foldLimitProjects(sorted, open, focus);
   const folds = hidden > 0 || (open && foldLimitProjects(sorted, false, focus).hidden > 0);
+  if (!pending && !error && !sorted.length) return null;
   return (
     <SettingsSection title={i18n.t("general.projects")}>
       {pending ? <Text style={styles.muted}>{i18n.t("general.limit.reading")}</Text> : null}
