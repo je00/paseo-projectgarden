@@ -11,7 +11,8 @@ from unittest.mock import patch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'src'))
-from pgtool import inbox, layout as L  # noqa: E402
+from pgtool import inbox, layout as L, planedit, planwrite  # noqa: E402
+from pgtool.i18n import using  # noqa: E402
 
 FIX = os.path.normpath(os.path.join(HERE, '..', '..', '..', 'spec', 'fixtures', 'layout'))
 
@@ -42,6 +43,38 @@ def pick(got, want):
 
 
 class Layout(unittest.TestCase):
+    def test_计划写命令的参数与正文校验(self):
+        files = {
+            'requirements/shop.md': planedit.document(
+                {'name': 'shop', 'title': '商城登录', 'from': 'owner', 'confirmed': '2026-11-27', 'confirmed_with': 'grilling'},
+                '\n## 原始需求\n要能登录\n'),
+            **{f'steps/{name}.md': planedit.document({'name': name, 'title': title, 'kind': 'candidate'}, '\n修正文档。\n')
+               for name, title in (('make-rule', '修正文档命令'), ('archive-note', '修正归档说明'))},
+            'ideas/i20261202-034542.md': planedit.idea_document('i20261202-034542', '2026-12-02T03:45:42Z', '启用日期筛选'),
+        }
+        layout = L.from_files(files)
+        def not_started(_):
+            return False
+
+        ctx = planwrite.Context({}, '2026-11-27', 'grilling', not_started, not_started, None, 'zh', '2026-12-02T03:45:42Z')
+        for case in load('commands.json'):
+            validation = case.get('validation')
+            if validation is None:
+                continue
+            with self.subTest(why=case['why']), using(case.get('language', 'zh')):
+                with self.assertRaises(planedit.Refuse) as refused:
+                    if validation == 'idea-text':
+                        raw = case['stdin'] if 'stdin' in case else case['args'][2]
+                        planedit.idea_document('i20261202-034542', '2026-12-02T03:45:42Z', raw)
+                    else:
+                        op, pos, options = planedit.parse_args(case['args'])
+                        self.assertEqual(validation, 'edit')
+                        if op == 'idea edit':
+                            options['replacement'] = pos[1]
+                        planedit.edit(files, layout, op, pos, options, ctx)
+                for expected in case.get('stderr', ()):
+                    self.assertIn(expected, str(refused.exception))
+
     def test_req_rm_preview(self):
         from pgtool import reqremove
 

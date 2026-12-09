@@ -66,7 +66,7 @@ class Base(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        p = cls.p = Project()
+        p = cls.p = Project(managed=True)
         cls.addClassCleanup(p.close)
         cls.ctl, cls.other = os.path.join(p.tmp, 'ctl'), os.path.join(p.tmp, 'other')
         os.makedirs(cls.ctl)
@@ -84,7 +84,8 @@ class Base(unittest.TestCase):
             repos.append({'name': 'api', 'path': 'api', 'label': 'api', 'merge': 'sh %s {branch}' % os.path.join(p.tmp, 'merge.sh'),
                           'check': 'echo 不该跑; exit 1', 'merge_runs_check': True})     # 合并命令自己带检查：pg land 不先跑 pg check
             p.write('.gitignore', '/api/\n')
-        p.init_layout(plan_files(cls.two_repos), hooks=True, repos=repos, line_limit=10)
+        p.seed_layout(plan_files(cls.two_repos), pristine=not cls.two_repos, hooks=True, repos=repos, line_limit=10)
+        p.remove_commit_hooks()
         p.git(p.tmp, 'clone', '-q', p.remote, cls.other)
 
     def mark(self, name, text=''):

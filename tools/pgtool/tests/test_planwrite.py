@@ -7,9 +7,10 @@ from pathlib import Path
 import sys
 import unittest
 
-from harness import Project, inbox_file, plan_file, req_file, step_file
+from harness import Project, inbox_file, layout_files, plan_file, req_file, step_file
 from test_attachments import PNG, check_named_push
 from test_spec import load
+from pgtool.planedit import idea_document
 
 
 def show(project, path):
@@ -320,20 +321,31 @@ cli.main()
 
 
 class PlanMaintenance(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.idea, cls.second = 'i20261201-120000', 'i20261201-120001'
+        cls.idea_files = {
+            f'ideas/{name}.md': idea_document(name, stamp, title)
+            for name, stamp, title in (
+                (cls.idea, '2026-12-01T12:00:00Z', '要立项的想法'),
+                (cls.second, '2026-12-01T12:00:01Z', '尚未删掉的想法'),
+            )
+        }
+
     def test_中断的落盘补完并保留草稿(self):
         for point in ('before', 'partial', 'after', 'draft', 'index'):
-            with self.subTest(point=point), closing(Project()) as p:
-                p.init_layout()
+            partial = point == 'partial'
+            source = [self.idea, self.second] if partial else [self.idea]
+            files = {**layout_files(), **{path: doc for path, doc in self.idea_files.items() if Path(path).stem in source}}
+            with self.subTest(point=point), closing(Project(layout=files)) as p:
                 plan = p.plan_path()
                 local = Path(p.locations()['local'])
-                idea = p.pg('idea', 'add', '要立项的想法', check=True).stdout.strip()
-                args = ['req', 'add', 'interrupted', '中断的写入', '--from-idea', idea]
-                if point == 'partial':
-                    second = p.pg('idea', 'add', '尚未删掉的想法', check=True).stdout.strip()
-                    args += ['--from-idea', second]
+                args = ['req', 'add', 'interrupted', '中断的写入', '--from-idea', self.idea]
+                if partial:
+                    args += ['--from-idea', self.second]
                 tip = p.head(plan)
                 stopped = p.py(INTERRUPT_INSTALL, env={'INTERRUPT_AT': {'draft': 'before', 'index': 'after'}.get(point, point),
-                                                       'PROMOTED_IDEA': idea, 'PG_TEST_ARGS': json.dumps(args)})
+                                                       'PROMOTED_IDEA': self.idea, 'PG_TEST_ARGS': json.dumps(args)})
                 self.assertEqual(stopped.returncode, 71, stopped.stderr)
                 journal = json.loads(local.read_text())['pending_install']
                 draft_path = 'steps/feat-x.md'
@@ -360,13 +372,12 @@ class PlanMaintenance(unittest.TestCase):
                 self.assertNotIn('pending_install', json.loads(local.read_text()))
                 self.assertEqual(p.git(plan, 'rev-parse', 'HEAD^').stdout.strip(), journal['new'])
                 self.assertIn('name: interrupted', p.read_plan('requirements/interrupted.md'))
-                self.assertFalse(Path(plan, 'ideas', idea + '.md').exists())
+                self.assertFalse(Path(plan, 'ideas', self.idea + '.md').exists())
                 self.assertEqual(Path(plan, draft_path).read_text(encoding='utf-8'), draft)
                 self.assertEqual(p.git(plan, 'status', '--porcelain').stdout.splitlines(), [' M ' + draft_path])
 
     def test_恢复中断的远端同步(self):
-        with closing(Project()) as p:
-            p.init_layout()
+        with closing(Project(layout=True)) as p:
             plan = p.plan_path()
             p.pg('plan', 'sync', 'set', 'origin', '--confirm-private', check=True)
             p.pg('plan', 'push', check=True)

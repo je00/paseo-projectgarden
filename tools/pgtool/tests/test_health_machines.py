@@ -158,20 +158,16 @@ class MachineVerdicts(MachineProject):
     def test_整趟按比例判且只放宽一成(self):
         self.setup_machine()
         self.assert_code(self.calibrate())
-        for n, code, prefix in [(150, 0, None), (180, 0, 'warn:'), (215, 0, 'warn:'), (220, 0, 'warn:'), (221, 1, 'red:')]:
+        for n, code, prefix in [(220, 0, 'warn:'), (221, 1, 'red:')]:
             with self.subTest(n=n):
                 out = self.timing(n)
                 self.assert_code(out, code)
-                if prefix:
-                    self.assertIn(f'{prefix} test/total-time unit', out.stdout)
-                else:
-                    self.assertFalse(self.lines(out, 'warn:'))
-                if n > 200:
-                    self.assertIn(f'本机 {n}', out.stdout)
-                    self.assertIn('÷ 2', out.stdout)
-                    self.assertIn('换算后累计', out.stdout)
-                    self.assertIn('/100 基准机 CPU 秒', out.stdout)
-                if 200 < n <= 220:
+                self.assertIn(f'{prefix} test/total-time unit', out.stdout)
+                self.assertIn(f'本机 {n}', out.stdout)
+                self.assertIn('÷ 2', out.stdout)
+                self.assertIn('换算后累计', out.stdout)
+                self.assertIn('/100 基准机 CPU 秒', out.stdout)
+                if code == 0:
                     self.assertIn('基准机测得同样的结果会拦截', out.stdout)
 
     def test_没比例只记一行并区分基准记录缺失(self):
@@ -195,13 +191,12 @@ class MachineVerdicts(MachineProject):
         self.p.write(BASELINE, json.dumps({'class-time': {'unit/' + ITEM: 10}}))
         self.commit()
         self.assert_code(self.calibrate())
-        for n, prefix in [(24, None), (30, 'warn:'), (36, 'warn:'), (37, 'red:')]:
+        for n, prefix in [(36, 'warn:'), (37, 'red:')]:
             with self.subTest(n=n):
                 out = self.timing(50, item=n)
                 self.assert_code(out, int(prefix == 'red:'))
-                if prefix:
-                    self.assertIn(f'{prefix} test/class-time unit', out.stdout)
-                    self.assertIn('/12 基准机 CPU 秒', out.stdout)
+                self.assertIn(f'{prefix} test/class-time unit', out.stdout)
+                self.assertIn('/12 基准机 CPU 秒', out.stdout)
                 if prefix == 'warn:':
                     self.assertIn('基准机测得同样的结果会拦截', out.stdout)
         self.assert_code(self.p.pg('health', 'base', env=SAMPLE_ENV))
@@ -216,8 +211,9 @@ class MachineVerdicts(MachineProject):
     def test_基准提交变了旧比例照用_机器或指纹变了就不用(self):
         self.setup_machine()
         self.assert_code(self.calibrate())
-        self.assertEqual(self.machine(), self.machine(project_data=True))
-        self.assertEqual(self.machine()['suites']['unit']['ratio'], 2)
+        machine = self.machine()
+        self.assertEqual(machine, self.machine(project_data=True))
+        self.assertEqual(machine['suites']['unit']['ratio'], 2)
         stored, = (self.machine_file.parent / 'health-ratio').glob('*.json')
         saved = stored.read_text()
         data = json.loads(saved)

@@ -501,7 +501,7 @@ class ExternalGuards(PublishedPlan):
         result = p.pg('req', 'body', 'new', input=body, env={'PG_PUSH_REASON': '测试'})
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
         self.assertIn('真实信息', result.stderr)
-        self.assertNotIn('QUUXCORP', p.pg('req', 'show', 'new', check=True).stdout)
+        self.assertNotIn('QUUXCORP', p.read_plan('requirements/new.md'))
         self.assertFalse(p.remote_has(PLAN_REF))
         attachment = Path(p.tmp, 'example.pdf')
         raw = b'%PDF-1.7\nQUUXCORP\n%%EOF\n'
@@ -526,7 +526,7 @@ class ExternalGuards(PublishedPlan):
         self.assertNotIn(str(listing), p.git(custom, 'show', ref + ':config.json').stdout)
         file = str(Path(paths['requirements'], 'new.md').relative_to(paths['dir']))
         previous = p.git(custom, 'rev-parse', ref).stdout
-        good = p.pg('req', 'show', 'new', check=True).stdout
+        good = p.read_plan(file)
         secret = 'tok' + 'en=' + 'abcd1234efgh5678'
         for text in (good + secret + '\n', good):
             result = p.commit(paths['dir'], file, text, 'docs: 编辑正文')
