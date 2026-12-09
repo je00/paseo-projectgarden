@@ -159,7 +159,8 @@ describe("只读副本", () => {
       [dirname(dir) === await realpath(root), basename(first.path!) === "a.png", process.platform === "win32" ? (await mode(dir)) & 0o200 : await mode(dir), (await mode(first.path!)) & 0o222, await readFile(first.path!, "utf8")],
       [true, true, process.platform === "win32" ? 0o200 : 0o555, 0, "abc"],
     );
-    await assert.rejects(writeFile(join(dir, "other.txt"), "x"));
+    // Windows leaves the directory writable (attachment-cache.ts), so check the read-only file there instead.
+    await assert.rejects(writeFile(process.platform === "win32" ? first.path! : join(dir, "other.txt"), "x"));
     const fetched = calls.filter((args) => args.includes("--out")).length;
     assert.equal((await handlers.materialize({ project: "p", path: "draft:steps/s/a.png" })).path, first.path);
     assert.equal(calls.filter((args) => args.includes("--out")).length, fetched);
