@@ -431,7 +431,7 @@ class LandTidy(unittest.TestCase):
         self.assertIn('name: cart', p.read_plan('steps/done/cart.md' if case['done'] else step))
 
 
-class DeferredWorktreeLand(unittest.TestCase):
+class WorktreeLand(unittest.TestCase):
     def test_Windows_占用已摘掉的空副本仍收口并可清理(self):
         p = Project()
         self.addCleanup(p.close)
@@ -491,8 +491,6 @@ cli.run(['land'])
         p.pg('uninstall', '--purge-data', '--yes', '--json', check=True)
         self.assertFalse(wt.parent.parent.exists())
 
-
-class ExternalWorktreeLand(unittest.TestCase):
     def test_外开副本合完保留_移除副本后收口才清本地分支(self):
         for case, state in (({}, 'merged'), ({'deploy': True}, 'live')):
             with self.subTest(state):
