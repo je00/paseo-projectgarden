@@ -46,16 +46,17 @@
   <rect x="227" y="248" width="58" height="38" rx="12" fill="#32A86C"/>
   <rect x="227" y="300" width="58" height="38" rx="12" fill="#A5E5C1"/>
 
-  <!-- Vibrant living sprout rising seamlessly from top of the Live column -->
-  <path d="M369 180 C369 144 374 122 384 106" fill="none" stroke="#1D7F4F" stroke-width="16" stroke-linecap="round"/>
+  <!-- Sprout rising from behind the top edge of the Live column -->
+  <path d="M369 184 C369 146 374 122 384 106" fill="none" stroke="#1D7F4F" stroke-width="16" stroke-linecap="round"/>
 
-  <!-- Column 3: Live / Garden Bed (deep emerald column cleanly capping sprout stem base) -->
-  <rect x="324" y="172" width="90" height="236" rx="22" fill="url(#colDoneG)" filter="url(#miniShadowG)"/>
-  <!-- White checkmark inside the Live column -->
-  <path d="M350 296 L364 310 L390 280" fill="none" stroke="#96F5BC" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Crisp step progress bars at bottom of Live column -->
-  <rect x="342" y="346" width="54" height="14" rx="7" fill="#5CE09A" opacity="0.55"/>
-  <rect x="342" y="370" width="38" height="14" rx="7" fill="#5CE09A" opacity="0.35"/>
+  <!-- Column 3: Live (light bed like the other columns, so it no longer reads as a solid tube) -->
+  <rect x="324" y="172" width="90" height="236" rx="22" fill="#DDF3E6"/>
+  <!-- Done card with checkmark -->
+  <rect x="338" y="204" width="62" height="62" rx="16" fill="url(#colDoneG)" filter="url(#miniShadowG)"/>
+  <path d="M355 236 L366 247 L384 225" fill="none" stroke="#96F5BC" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Step progress bars -->
+  <rect x="340" y="284" width="58" height="22" rx="11" fill="#5ED093" opacity="0.75"/>
+  <rect x="340" y="320" width="40" height="22" rx="11" fill="#A5E5C1"/>
 
   <!-- Sprout leaves hovering crisp above the Live column -->
   <path d="M372 148 C366 96 322 62 272 70 C278 122 322 152 372 148 Z" fill="url(#leafAG)" filter="url(#miniShadowG)"/>
