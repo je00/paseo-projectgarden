@@ -9,6 +9,7 @@ import sys
 
 from . import data_paths as D
 from . import hooks as H
+from . import landfacts as LF
 from . import oscompat as OS
 from . import planstore as PS
 from . import toolchain as T
@@ -151,7 +152,7 @@ def claimed_worktrees(group):
 
 
 def list_worktrees(groups, plan):
-    candidates, seen = set(), set()
+    candidates, seen, registered = set(), set(), set()
     for group in groups:
         expected = claimed_worktrees(group)
         roots = set(map(Path, group['worktrees']))
@@ -164,6 +165,7 @@ def list_worktrees(groups, plan):
             except (OSError, subprocess.SubprocessError) as error:
                 plan.error(shared, 'worktrees', error)
                 continue
+            registered.update(Path(tree['worktree']) for tree in trees)
             for tree in trees[1:]:
                 path = Path(tree['worktree'])
                 if path.parent not in roots or not path.is_dir() or path in seen:
@@ -181,6 +183,14 @@ def list_worktrees(groups, plan):
                         candidates.add(path)
                 except (OSError, ValueError, subprocess.SubprocessError) as error:
                     plan.error(path, 'worktree', error)
+    for root in {Path(path) for group in groups for path in group['worktrees']}:
+        try:
+            for path, receipt, identity in LF.deferred_worktrees(D.checked_path(root)):
+                if path not in registered:
+                    plan.add(path, 'worktree', partial(LF.remove_deferred_worktree, path, receipt, identity))
+                    candidates.add(path)
+        except (OSError, ValueError) as error:
+            plan.error(root, 'worktrees', error)
     return candidates
 
 

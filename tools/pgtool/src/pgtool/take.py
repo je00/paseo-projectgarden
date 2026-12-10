@@ -396,6 +396,7 @@ def take(args):
         die(take_usage())
     repo = W.Repo()
     with W.Lock(repo):
+        LF.reap_deferred_worktrees(C.WTROOT)
         lay, states, wts, q, _, repos = current_queue(repo, locked=True, claiming=True)
         existing = {}
         if args:

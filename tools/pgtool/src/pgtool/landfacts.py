@@ -4,6 +4,9 @@ import json
 import os
 import tempfile
 import time
+from hashlib import sha256
+from pathlib import Path
+from stat import S_ISDIR
 
 from . import oscompat as OS
 from . import data_paths as D
@@ -129,3 +132,76 @@ def clear_paused(directory, repo, branch):
 
 def reconcile_paused(directory, heads, observed_at=None):
     _reconcile(directory, D.PAUSED, heads, observed_at)
+
+
+def _deferred_dir(root):
+    key = sha256(os.fsencode(os.path.normcase(root))).hexdigest()
+    return D.store_path('deferred-worktrees', key)
+
+
+def _empty_directory(path):
+    info = path.lstat()
+    if S_ISDIR(info.st_mode) and not OS.is_link(info) and not any(path.iterdir()):
+        return [info.st_dev, info.st_ino]
+    return None
+
+
+def defer_worktree(root, path):
+    """Record the empty directory left after Git has removed a managed worktree."""
+    path = Path(path)
+    root = Path(root).resolve()
+    if path.parent != root or not (identity := _empty_directory(path)):
+        return False
+    directory = _deferred_dir(root)
+    directory.mkdir(parents=True, exist_ok=True)
+    receipt = D.checked_path(directory, path.name)
+    f = tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=directory, delete=False)
+    staging = Path(f.name)
+    try:
+        with f:
+            json.dump(identity, f)
+        OS.replace(staging, receipt)
+    finally:
+        staging.unlink(missing_ok=True)
+    return True
+
+
+def deferred_worktrees(root):
+    """Yield only unchanged empty directories, excluding the caller's current directory."""
+    root = Path(root).resolve()
+    current = Path.cwd().resolve()
+    directory = _deferred_dir(root)
+    if not directory.is_dir():
+        return
+    for receipt in directory.iterdir():
+        path = root / receipt.name
+        if current.is_relative_to(path):
+            continue
+        try:
+            identity = json.loads(D.checked_path(receipt).read_text(encoding='utf-8'))
+            if identity is not None and _empty_directory(path) == identity:
+                yield path, receipt, identity
+        except (OSError, ValueError):
+            continue
+
+
+def remove_deferred_worktree(path, receipt, identity):
+    try:
+        if _empty_directory(D.checked_path(path)) != identity:
+            return False
+        path.rmdir()
+    except FileNotFoundError:
+        return False
+    receipt.unlink(missing_ok=True)
+    return True
+
+
+def reap_deferred_worktrees(root):
+    try:
+        for candidate in deferred_worktrees(root):
+            try:
+                remove_deferred_worktree(*candidate)
+            except (OSError, ValueError):
+                pass  # A directory still in use can be retried by a later command.
+    except (OSError, ValueError):
+        pass
