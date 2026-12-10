@@ -1,5 +1,10 @@
 # pgtool changes
 
+## 28.2.1
+
+- Convention version 138: `pg inbox add` records the time an item was added in `created_at`, and inbox items added on the same day are listed in that order. Items without the field keep their short-name order.
+- Windows: creating managed directories no longer fails on the drive root, uninstalling through `pg.cmd` returns Python's exit code instead of 1, and the managed launchers run Python in UTF-8 mode so piped input and output stay UTF-8 under any code page.
+
 ## 28.2.0
 
 First public release. Earlier versions were developed in a private repository and are not published.
