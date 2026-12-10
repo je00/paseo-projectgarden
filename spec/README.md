@@ -6,7 +6,7 @@
 - Timing observations for built-in test health: `times.schema.json`. A suite using `runner: times` writes JSON or JUnit XML to `{out}`.
 - Fixtures: files under `fixtures/` pair given inputs with expected outputs. Tests under `tools/pgtool/tests/` run every case. Downstream implementations can pin this directory by commit and run the same fixtures against their own code.
 
-Convention version 138. Bump the version and add an entry under [Changes](#changes) when introducing or changing a documented command or protocol, or when a fixture's expected output changes. Adding fixtures for existing behavior leaves the version unchanged.
+Convention version 139. Bump the version and add an entry under [Changes](#changes) when introducing or changing a documented command or protocol, or when a fixture's expected output changes. Adding fixtures for existing behavior leaves the version unchanged.
 
 ## Fixtures
 
@@ -257,6 +257,7 @@ A step session merges its claimed step into main with `pg land [<step>] [--dry-r
   3. If `review_paths` is touched without a matching patch review record, stop and list the touched files and `pg reviewed` instructions (review subagent suggestions appear in claim output).
   4. Merge. Default mode does not disturb the shared checkout's working tree: constructs a merge commit (first parent = fetched remote main head, second parent = branch head, tree = branch head tree, subject `Merge branch '<branch>'`), validates domain-doc formatting on the merged result (matching the pre-merge-commit hook; stops without pushing on failure), and pushes to remote main (subject to pre-push stamp and review hooks). If push is rejected because main advanced after fetch, loops back to step 1 up to 3 rounds; if main did not advance (hook rejection), stops and prints the hook's message. After push succeeds, fast-forwards the shared checkout if it is clean and on main, otherwise prints a note and leaves it alone. For repos with `repos[].merge`: pushes the branch, then runs the shell command in the shared checkout (`{branch}`, `{root}`, `{dep}` expanded with shell quoting; same env vars as `pg check`), logging to `land-logs/<repo>-<branch>-merge.log` (prints last 40 lines once and log path on failure). Succeeds only when exit code is 0 and the branch head is an ancestor of remote main after fetch.
   5. Cleanup: delete the remote branch (if present in remote mode) and any `depends_on` checkout. Worktrees under `pg`'s worktree directory are removed along with their local branches; external worktrees (such as Paseo-managed ones) and their local branches stay until the workspace is archived. Merging frees the step's slot.
+     On Windows, if the caller is still inside a worktree and Git has removed its registration but left an empty directory, finish branch cleanup and close-out and tell the caller to leave the directory. The next real `pg land`, `pg take`, or worktree purge can remove the recorded directory if it is still the same empty directory.
 - **Local mode**. `pg land` checks the worktree that has main checked out, wherever it lives, and stops if it has uncommitted tracked changes. It merges local main into the step branch, runs checks and constructs the same two-parent merge commit. It fast-forwards the worktree on main or updates the free main ref using the previous tip as a compare-and-swap guard. An advanced main causes a retry. Local landing uses the built-in merge path and has no pushes or remote branch deletions. `pg plan tidy` compares local branch ancestry against the same main ref; `pg deploy` writes local tags. Check and review records stay local.
 - **Progress while waiting**: while running checks or a merge command, prints elapsed minutes and the latest log line every minute.
 - **Stopping on failure**: check or merge failures print next steps and the full log path after the tail output. Fix, commit, and rerun `pg land`. For unrelated reproducible failures, register a candidate (`pg step add --candidate`) and pause (`pg pause <step> --why "<reason>"`) if blocked. Conflicts, failed checks, missing reviews, hook rejections, 3 failed retry rounds, merge command failures, and lock timeouts release the lock and exit 1 (Git errors exit 3, unmet preconditions exit 2). Rerunning after fixing cleans up already-merged repos without re-merging them.
@@ -926,6 +927,7 @@ Status includes prospective installation paths before consent. `pg quota --json`
 
 ## Changes
 
+- 139: Finish Windows merges when Git detaches a worktree but the invoking shell keeps its empty directory open. Retry directory removal during later worktree maintenance.
 - 138: Record second-precision inbox registration timestamps and use them to order pending items within their registration day.
 - 137: Default standing roles recognize English and Chinese names. Code volume covers more languages and ignores common generated files. The versioned line-count cache is rebuilt from Git history on first use.
 

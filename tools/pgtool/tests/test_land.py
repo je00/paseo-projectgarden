@@ -8,6 +8,7 @@ import os
 import shutil
 import sys
 import unittest
+from pathlib import Path
 
 from harness import Project, plan_file, req_file, step_file, wait_for
 from test_spec import load
@@ -428,6 +429,67 @@ class LandTidy(unittest.TestCase):
             log = p.git(p.path(repo_map[name]), 'log', '--first-parent', '--format=%s', 'origin/main').stdout
             self.assertIn("Merge branch 'cart'", log.splitlines())
         self.assertIn('name: cart', p.read_plan('steps/done/cart.md' if case['done'] else step))
+
+
+class DeferredWorktreeLand(unittest.TestCase):
+    def test_Windows_占用已摘掉的空副本仍收口并可清理(self):
+        p = Project()
+        self.addCleanup(p.close)
+        p.init_layout(deploy=True)
+        p.pg('take', 'feat-x', check=True)
+        wt = Path(p.home, '.cache/projectgarden/测试项目/proj-feat-x')
+        self.assertEqual(p.commit(wt, 'x/example.txt', '改动\n', 'fix: 完成样例').returncode, 0)
+        p.git(wt, 'push', '-q', 'origin', 'feat-x')
+
+        # 模拟 Git 摘掉副本后，Windows 因调用方还在这个目录而无法删除空目录。
+        simulate = '''
+import os
+from pathlib import Path
+from subprocess import CompletedProcess
+from unittest.mock import Mock
+from pgtool import cli, land
+
+real_git = land.git
+def git(cwd, *args, **kwargs):
+    if args[:2] == ('worktree', 'remove') and os.environ.get('KEEP_REGISTERED'):
+        return CompletedProcess(args, 255, '', 'error: failed to delete: Permission denied')
+    result = real_git(cwd, *args, **kwargs)
+    if args[:2] == ('worktree', 'remove'):
+        result.check_returncode()
+        Path(args[-1]).mkdir()
+        return CompletedProcess(result.args, 255, '', 'error: failed to delete: Permission denied')
+    return result
+
+land.OS = Mock(wraps=land.OS, WINDOWS=True)
+land.git = git
+cli.run(['land'])
+'''
+        still_registered = p.py(simulate, cwd=wt, env={'KEEP_REGISTERED': '1'})
+        self.assertEqual(still_registered.returncode, 3, still_registered.stdout + still_registered.stderr)
+        self.assertTrue((wt / '.git').is_file())
+
+        result = p.py(simulate, cwd=wt)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('离开这个目录后可删', result.stdout)
+        self.assertNotIn('工作副本删了', result.stdout)
+        self.assertEqual(list(wt.iterdir()), [])
+        self.assertEqual(p.git(p.root, 'log', '-1', '--format=%s', 'origin/main').stdout.strip(), "Merge branch 'feat-x'")
+        self.assertFalse(p.remote_has('refs/heads/feat-x'))
+        self.assertFalse(p.git(p.root, 'branch', '--list', 'feat-x').stdout.strip())
+        self.assertIn('name: feat-x', p.read_plan('steps/done/feat-x.md'))
+
+        options = ('uninstall', '--purge-data', '--dry-run', '--json')
+        preview = json.loads(p.pg(*options, check=True).stdout)
+        removable = {Path(row['path']) for row in preview['remove']}
+        self.assertTrue({wt, wt.parent, wt.parent.parent} <= removable)
+        self.assertTrue(wt.is_dir())
+        p.pg('take', 'feat-y', check=True)
+        self.assertFalse(wt.exists())
+
+        other = wt.with_name('proj-feat-y')
+        p.py(simulate, cwd=other, check=True)
+        p.pg('uninstall', '--purge-data', '--yes', '--json', check=True)
+        self.assertFalse(wt.parent.parent.exists())
 
 
 class ExternalWorktreeLand(unittest.TestCase):

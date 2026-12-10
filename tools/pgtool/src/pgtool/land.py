@@ -16,6 +16,7 @@ import shlex
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 from . import oscompat as OS
 from . import clock
@@ -546,6 +547,17 @@ def merge_cmd(it, r):
     it['sha'] = entry(it, rev(shared, it['main']), after_custom_merge=True) or ''
 
 
+def defer_worktree(shared, wt):
+    """Git can detach a worktree even when Windows cannot remove its empty directory."""
+    path = Path(wt)
+    try:
+        if any(Path(tree['worktree']).resolve() == path.resolve() for tree in H.repository_worktrees(shared)):
+            return False
+        return LF.defer_worktree(C.WTROOT, path.parent.resolve() / path.name)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+
+
 def cleanup(it, here):
     """合上后删远端分支、依赖检出和 pg 开的工作副本；别处开的留到归档。"""
     shared, b, wt = it['shared'], it['branch'], it['wt']
@@ -556,11 +568,14 @@ def cleanup(it, here):
     if keep:
         say(t('Worktree {wt} will be removed when its workspace is archived', wt=wt))
     elif wt and os.path.isdir(wt):
-        if here == os.path.realpath(wt) or here.startswith(os.path.realpath(wt) + os.sep):
+        inside = Path(here).is_relative_to(Path(wt).resolve())
+        if inside:
             os.chdir(shared)
         p = git(shared, 'worktree', 'remove', wt)
         if p.returncode:
-            raise Stop(t('Merged, but could not remove worktree {wt}: {error}', wt=wt, error=(p.stderr or p.stdout).strip()), 3)
+            if not (OS.WINDOWS and inside and defer_worktree(shared, wt)):
+                raise Stop(t('Merged, but could not remove worktree {wt}: {error}', wt=wt, error=(p.stderr or p.stdout).strip()), 3)
+            say(t('Git detached worktree {wt}. Leave this directory before removing it', wt=wt))
     D.remove(it['repo'], b)
     if not keep and (head := rev(shared, GR.LOCAL_HEADS + b)):
         if remote:
@@ -731,6 +746,8 @@ def main(args):
     if len(args) > 1 or any(a.startswith('-') for a in args):
         die(t(USAGE))
     here = os.path.realpath(os.getcwd())
+    if not dry:
+        LF.reap_deferred_worktrees(C.WTROOT)
     r, brs = target(args, not dry)
     items = items_of(brs)
     try:
@@ -763,7 +780,7 @@ def main(args):
         if rc:
             sys.stderr.write(t('Archival failed. Fix the issue and rerun pg plan tidy\n'))
     gone = [it for it in items if it['wt'] and not C.external_worktree(it['wt'])
-            and (here == os.path.realpath(it['wt']) or here.startswith(os.path.realpath(it['wt']) + os.sep))]
+            and not os.path.lexists(it['wt']) and Path(here).is_relative_to(Path(it['wt']).resolve())]
     for it in gone:
         say(t(
             'Worktree {wt} was removed. Return to {shared} (cd {quoted})',

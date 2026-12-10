@@ -254,6 +254,7 @@ MESSAGES = {
     ),
     'Worktree {wt} will be removed when its workspace is archived': '工作副本 {wt} 留着：归档它的工作区时删',
     'Merged, but could not remove worktree {wt}: {error}': '合上了，可删不掉工作副本 {wt}：{error}',
+    'Git detached worktree {wt}. Leave this directory before removing it': 'Git 已移除工作副本登记，空目录 {wt} 离开这个目录后可删',
     '{repo} branch {branch} already merged ({got}). Cleanup only': '{repo} 分支 {branch} 已经合上了（{got}），只清理',
     'docs: record step results in the plan': 'docs: 这一步的产出已写入计划',
     'Could not add the empty commit: {error}': '补空提交出错：{error}',
