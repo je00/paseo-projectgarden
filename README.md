@@ -1,70 +1,78 @@
-English | [简体中文](README.zh-CN.md)
+<p align="center"><img src="tools/paseo-plugin/assets/icon.png" width="176" height="176" alt="Project Garden"></p>
 
-# Project Garden <img src="tools/paseo-plugin/assets/icon.png" width="48" height="48" alt="">
+<h1 align="center">Project Garden</h1>
 
-Take software from idea to delivery with AI agents such as Claude Code and Codex, right from Paseo's **Projects** page.
+<p align="center">English | <a href="README.zh-CN.md">简体中文</a></p>
 
-Project Garden pairs a visual **Projects** sidebar page in Paseo with the `pg` CLI and Agent Skills so plans hold only intent, progress is computed straight from Git and live sessions, and parallel AI sessions ship safely without stepping on each other.
+Take software from idea to delivery with any AI agent supported by Paseo—an open-source Agentic Development Environment (ADE)—right from its **Projects** page.
+
+Treat a long-lived project like a garden—every idea starts as a seed, gets tended through planning, development, and deployment, and blooms into a thriving whole. Keep taste and decisions in your hands; hand execution to a clean, transparent, parallel pipeline.
+
+Project Garden pairs Paseo's visual **Projects** sidebar page with the `pg` CLI and standard Agent Skills: capture thoughts in a model-free **Ideas** inbox with zero friction, clarify requirements with **Question Cards** when ready, and ship **Steps** in isolated parallel sessions—with progress computed straight from Git and live sessions.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="tools/paseo-plugin/assets/projects-dark.png">
   <source media="(prefers-color-scheme: light)" srcset="tools/paseo-plugin/assets/projects-light.png">
-  <img alt="Project Garden Projects page showing the Field Notes project timeline, Trail journal steps, and Filter entries by trail and date progress" src="tools/paseo-plugin/assets/projects-light.png">
+  <img alt="Project Garden Projects page showing the Pulse Studio project timeline, WebGL waveform & plugin canvas steps, Hot-reload protocol plugins & tuning progress, alongside FOC Drive and Plugin Registry" src="tools/paseo-plugin/assets/projects-light.png">
 </picture>
 
-*The **Projects** page in Paseo showing the simulated `Field Notes` project across its five-stage **Project timeline**, requirement **Steps**, and live **Step** progress. Switches automatically between light and dark themes on GitHub.*
+*The **Projects** page in Paseo showing the simulated `Pulse Studio` project (a 50K-LOC cross-platform telemetry analysis platform, alongside `FOC Drive` embedded firmware and `Plugin Registry` in the project rail) across its five-stage **Project timeline**, requirement **Steps**, and live **Step** progress. Switches automatically between light and dark themes on GitHub.*
 
 ## Why Project Garden
 
-Running several AI coding sessions on one repository quickly gets messy. Project Garden replaces ad-hoc prompts and hand-updated checklists with machine-checked structure:
+Stronger coding models are eager to take over everything—one vague prompt often produces a black-box run and a generic local optimum. Models can implement any path; humans decide product taste and the right production approach.
 
-| Common multi-session pain point | How Project Garden handles it |
+Building on "interview-before-coding" skills like `grill-me` and `Superpowers`, Project Garden runs inside Paseo (an open-source ADE that unifies multiple coding agents in isolated Git worktrees across desktop and mobile) to make the whole workflow visually transparent and remove the friction of capturing ideas via a model-free **Ideas** inbox:
+
+| Black-box vibe coding | Project Garden |
 |---|---|
-| Ideas scattered across chats and bloated planning docs | **Two-layer plan for intent only**: capture raw **Ideas** first, then turn them into **Requirements** and independently deliverable **Steps**. Humans write intent; nobody maintains status checkboxes by hand. |
-| Agents guessing requirements and building the wrong thing | **Clarify first with Question Cards**: a **Planning Session** asks structured questions with recommended options and confirms the requirement before splitting **Steps**. |
-| Parallel sessions editing the same files and colliding | **Declared scopes, Dependency Graph, and Parallel Step Limit**: each **Step** lists its file scope and **Depends On** prerequisites, runs in its own Git worktree, and `pg take` refuses claims when scopes overlap, prerequisites haven't merged, or the parallel limit is full. |
-| Losing track of what is running, blocked, merged, or live | **Status computed from Git and Paseo**: requirement stages, step progress, **Needs You** badges, and sidebar **Running Indicators** come directly from Git history, ordinary merge commits, deploy tags, and live sessions. |
-| Fast AI output silently eroding code and test quality | **Only-improve Code Health**: **Architecture Health** and **Test Health** hold one **Baseline** per **Metric**. Improvements tighten baselines automatically, regressions block merges into `main` without an explicit reason, and security-path edits require a clean-context review. |
+| Injecting stray ideas interrupts running chats; opening a new AI thread feels too heavy | **Model-free Ideas inbox**: jot thoughts down on desktop or mobile with zero friction; open a dedicated session to **Promote** whenever you have time. |
+| Gambling on one vague prompt while the agent guesses and builds the wrong thing | **Question Cards interview you first**: a **Planning Session** locks in scope, acceptance criteria, and approach before splitting **Steps**. |
+| Planning, scope changes, and coding pile into one drifting thread | **One step, one session—planning isolated from execution**: Auto-advance tracks the queue while each **Step** runs in fresh context, undisturbed by new ideas. |
+| Terminal scrollback hides progress; even isolated worktrees collide at merge time | **Visual transparency + safe parallelism**: Git and live sessions drive the **Project timeline**, **Dependency Graph**, and **Needs You**; `pg take` blocks scope overlaps and **Model Table** routes each step across any Paseo agent. |
+| One-shot rework; fast AI output silently erodes code and test quality | **Iterative correction + runnable-script Code Health**: post-ship ideas and misses feed straight back into planning; script-backed **Architecture Health** and **Test Health** baselines never regress, with clean-context review on security paths. |
 
-Project Garden stays generic and public: it does not cover business operations or on-call work, and holds nothing specific to any company or project. Machine-local details, accounts, and conventions live in each project's own style page. Skills have a single English master; sessions reply in the language you write in and write requirement pages, step bodies, and inbox items in each project's configured `language` (`en` or `zh`).
+Project Garden stays generic and public with no private project data. Skills have a single English master; sessions reply in the language you write in and write requirement pages, step bodies, and inbox items in each project's configured `language` (`en` or `zh`).
 
 ## How It Works: End-to-End Workflow
 
 ### 1. Capture ideas and follow the Project timeline
 
-Everything starts on the **Projects** page (shown at the top). The left column lists every connected project with its orange **Needs You** count (for example, `Field Notes` with `3` items and `1 step in progress`) and a `+ Add project` button at the bottom.
+Everything starts on the **Projects** page (shown at the top). The left column lists every connected project across both large software and embedded repos with its orange **Needs You** count (for example, `Pulse Studio` with `3` items and `1 step in progress`, alongside `FOC Drive` with `1` item and `Plugin Registry`) and a `+ Add project` button at the bottom.
+
+<p align="center"><img src="docs/assets/illustrations/en/stages.png" width="760" alt="The five-stage Project timeline: Ideas (plant a seed), Promote (till the soil), Develop (water it), Deploy (watch it sprout), Deliver (let it bloom)"></p>
 
 Selecting a project opens its five-stage **Project timeline** alongside two drill-down columns:
 
-- **Ideas**: jot down proposals inline (`Add an idea...` → `Save`) and group or **Promote** them when ready (`Dark-sky stargazing forecast for camps`).
-- **Promote**: unconfirmed requirements wait here with a **Clarify** button (`Elevation & weather alerts`), and confirmed requirements stay here while their **Steps** are being planned.
-- **Develop**: active requirements show live progress bars, clickable running sessions (`In progress: Render contour overlays`), and one-click actions (`Respond`, `Ready to resume`).
-- **Deploy**: merged steps collect into one project deployment card (`Ready to deploy: 2 steps` → **Deploy**) above fully merged requirements (`Camp gear checklist`). Projects with **Deploy Method** set to **None** finish upon merge.
-- **Deliver**: completed requirements settle here (`2 requirements · last Dec 5`).
+- **Ideas**: a lightweight, model-free inbox. Jot down proposals inline (`Add an idea...` → `Save`) without interrupting active sessions; group or **Promote** them when you have time (`Export 5 s pre-fault replay bundle`).
+- **Promote**: unconfirmed requirements wait here with a **Clarify** button (`Multi-tenant RBAC & audit`), and confirmed requirements stay here while their **Steps** are being planned.
+- **Develop**: active requirements show live progress bars, clickable running sessions (`In progress: Build streaming ring-segment ingest`), and one-click actions (`Respond`, `Ready to resume`).
+- **Deploy**: merged steps collect into one project deployment card (`Ready to deploy: 2 steps` → **Deploy**) above fully merged requirements (`Zero-downtime canary & OAuth rotation`). Projects with **Deploy Method** set to **None** finish upon merge.
+- **Deliver**: completed requirements settle here (`2 requirements · last Dec 6`).
 
-Clicking a requirement (`Trail journal`) lists its **Steps** with **Start** / **Resume** buttons and blocked reasons; clicking a **Step** (`Filter entries by trail and date`) opens its five-stage track (**Registered → Detailed → Started → Merged → Live**) with its suggested model, **Difficulty**, **Step Type**, file **Scope**, **Depends on**, and **Needed by**.
+Clicking a requirement (`WebGL waveform & plugin canvas`) lists its **Steps** with **Start** / **Resume** buttons and blocked reasons; clicking a **Step** (`Hot-reload protocol plugins & tuning`) opens its five-stage track (**Registered → Detailed → Started → Merged → Live**) with its suggested model, **Difficulty**, **Step Type**, multi-language file **Scope** (`web/` and `api/`), **Depends on**, and **Needed by**.
 
 ### 2. Clarify requirements with Question Cards and Needs You
 
 Before code is written—or whenever a session hits an undecided product choice—Project Garden surfaces a structured **Question Card** instead of burying questions in terminal scrollback.
 
-![Question Card modal for Confirm offline map cache strategy with single-select and multi-select questions, Recommended badges, and Fill recommended / Submit all recommended / Discuss actions](docs/assets/screenshots/en/question-card.png)
+![Question Card modal for Confirm distributed replay storage & protocol strategy with single-select and multi-select questions, Recommended badges, and Fill recommended / Submit all recommended / Discuss actions](docs/assets/screenshots/en/question-card.png)
 
-In `Confirm offline map cache strategy`, each question carries context, single-choice (`Q1`) or multi-select (`Q2`) options, **Recommended** tags, and an optional per-question note. You can click **Fill recommended** or **Submit all recommended**, pick individual answers, or click **Discuss** to open a **Planning Session** and talk it through. Pending questions, approvals, and in-person actions roll up into each project's orange **Needs You** badge so you always know where your input is needed.
+In `Confirm distributed replay storage & protocol strategy`, each question carries context, single-choice (`Q1` hot/cold storage tiering) or multi-select (`Q2` bundled `JustFloat / FireWater` and `CANopen / OpenTelemetry` protocol plugins) options, **Recommended** tags, and an optional per-question note. You can click **Fill recommended** or **Submit all recommended**, pick individual answers, or click **Discuss** to open a **Planning Session** and talk it through. Pending questions, approvals, and in-person actions roll up into each project's orange **Needs You** badge so you always know where your input is needed.
 
 ### 3. Split into Steps and run safely in parallel with the Dependency Graph
 
-Once confirmed, a requirement splits into **Steps** that each carry a **Difficulty**, **Step Type**, file **Scope**, and **Depends On** links. Open the **Graph** tab to see how unmerged work flows in parallel waves.
+Once confirmed, a requirement splits into **Steps** (one step, one isolated session and Git worktree), each carrying a **Difficulty**, **Step Type**, file **Scope**, and **Depends On** links. Open the **Graph** tab to see how unmerged work flows in parallel waves.
 
-![Dependency Graph tab for Field Notes showing Parallel limit 1/4, Waves 1 to 3 with SVG dependency lines, Scope overlap protection, and Step detail for Compute offline trail turn-by-turn](tools/paseo-plugin/assets/projects-graph.png)
+![Dependency Graph tab for Pulse Studio showing Parallel limit 1/4, Waves 1 to 3 with SVG dependency lines, Scope overlap protection, and Step detail for Merge out-of-order distributed timelines](tools/paseo-plugin/assets/projects-graph.png)
 
-The header tracks your **Parallel Step Limit** (`Parallel limit 1/4 · Ready 1 · Waves 3`). In **Wave 1**, `Render contour overlays` is **In progress** and `Filter entries by trail and date` is **Ready** to run alongside it, while `Download map packs by region` is automatically flagged **Scope overlap** so two sessions cannot edit overlapping paths at once. Downstream in **Wave 2**, `Compute offline trail turn-by-turn` (`Hard · Architecture (primary), Backend`, with **Why hard**: `Concurrency and timing`) stays blocked until both Wave 1 prerequisites merge, and will in turn unlock `Show pack freshness and storage bar` in **Wave 3**.
+The header tracks your **Parallel Step Limit** (`Parallel limit 1/4 · Ready 1 · Waves 3`). In **Wave 1**, `Build streaming ring-segment ingest` is **In progress** and `Hot-reload protocol plugins & tuning` is **Ready** to run alongside it, while `Prune cold segments by time window` is automatically flagged **Scope overlap** (`engine/storage/segment.rs`) so two sessions cannot edit overlapping paths at once. Downstream in **Wave 2**, `Merge out-of-order distributed timelines` (`Hard · Architecture (primary), Backend`, with **Why hard**: `Concurrency and timing`) stays blocked until both Wave 1 prerequisites merge, and will in turn unlock `Show replay cache watermark and drop bar` in **Wave 3**.
 
 ### 4. Dispatch sessions with the Model Table and Auto-advance
 
-You can start a single **Step** or click **Plan** to dispatch a **Planning Session** directly from Paseo using whichever agent providers you have configured (Claude Code, Codex, and others).
+You can start a single **Step** or click **Plan** to dispatch a **Planning Session** directly from Paseo using any agent provider configured in Paseo.
 
-![Plan dispatch dialog for Field Notes showing Interactive, Auto-organize, and Auto-advance planning modes, Model Table assignment, permission mode, Extra instructions, and the sidebar Running Indicator](docs/assets/screenshots/en/dispatch-models.png)
+![Plan dispatch dialog for Pulse Studio showing Interactive, Auto-organize, and Auto-advance planning modes, Model Table assignment, permission mode, Extra instructions, and the sidebar Running Indicator](docs/assets/screenshots/en/dispatch-models.png)
 
 The dispatch dialog offers three planning modes:
 
@@ -76,23 +84,23 @@ Model, effort, and permission mode pre-fill automatically from your **Model Tabl
 
 ### 5. Merge, deploy, and watch Project Data and Code Health
 
-Each step session works in an isolated Git worktree, verifies changes with `pg check` (leaving a tree-matched **Commit Stamp**), runs a clean-context review if security paths changed, and lands on `main` via `pg land` using an ordinary merge commit so the **Projects** page recognizes merges automatically.
+Each step session works in an isolated Git worktree, verifies changes with `pg check` (leaving a tree-matched **Commit Stamp**), runs a clean-context review if security paths changed, and lands on `main` via `pg land` using an ordinary merge commit so the **Projects** page recognizes merges automatically. Post-ship ideas and edge cases feed straight back into **Ideas** for the next iteration.
 
-![Project Data tab for Field Notes showing Lines of code, Test duration in CPU seconds, and Daily merges charts beside the Trail journal step list and Filter entries by trail and date Description tab](tools/paseo-plugin/assets/projects-data.png)
+![Project Data tab for Pulse Studio showing 51.3K Lines of code, 58.4s Test duration in CPU seconds, and Daily merges charts beside the WebGL waveform & plugin canvas step list and Hot-reload protocol plugins & tuning Description tab](tools/paseo-plugin/assets/projects-data.png)
 
-The **Data** tab plots repository metrics derived from Git history and test runs—**Lines of code** (`Code`, `Tests`, `Docs`), **Test duration (CPU s)**, and **Daily merges**—and, further down the same tab, brings together the **Review** button, deploy history, **Architecture Health** and **Test Health** baselines, and housekeeping notes. On the right, switching a step to **Description** shows its **Summary**, **Acceptance Criteria**, **References**, and **Boundaries** right alongside live progress.
+The **Data** tab plots repository metrics derived from Git history and test runs—**Lines of code** (`Code 51.3K`, `Tests 19.8K`, `Docs 2433`), **Test duration (CPU s)** (`58.4s`), and **Daily merges**—and, further down the same tab, brings together the **Review** button, deploy history, **Architecture Health** and **Test Health** baselines, and housekeeping notes. On the right, switching a step to **Description** shows its **Summary**, **Acceptance Criteria**, **References**, and **Boundaries** right alongside live progress.
 
 ### 6. Follow progress on mobile and narrow screens
 
 Because Paseo connects desktop and mobile clients to your host daemon, the **Projects** page collapses cleanly into a single-column compact layout on phones and narrow windows.
 
-<img src="tools/paseo-plugin/assets/projects-compact.png" width="360" alt="Compact mobile view of Field Notes showing the full Project timeline from Ideas to Deliver and the floating Capture idea button">
+<img src="tools/paseo-plugin/assets/projects-compact.png" width="360" alt="Compact mobile view of Pulse Studio showing the full Project timeline from Ideas to Deliver and the floating Capture idea button">
 
-You get the full **Project timeline** (`Ideas` → `Promote` → `Develop` → `Deploy` → `Deliver`), the `Requirements` / `Graph` / `Data` tabs, one-tap **Clarify**, **Respond**, and **Deploy** actions, and a floating **Capture idea** button in the bottom-right corner for capturing ideas on the go.
+You get the full **Project timeline** (`Ideas` → `Promote` → `Develop` → `Deploy` → `Deliver`), the `Requirements` / `Graph` / `Data` tabs, one-tap **Clarify**, **Respond**, and **Deploy** actions, and a floating **Capture idea** button in the bottom-right corner that writes straight to your model-free **Ideas** inbox on the go.
 
 ## Quick Start
 
-**Platforms & prerequisites:** Windows, Linux, and macOS. Your Paseo host needs **Paseo 0.18.2+**, **Python 3.9+**, **Git**, and at least one agent provider already configured in Paseo.
+**Platforms & prerequisites:** Windows, Linux, and macOS. Your Paseo host needs **Paseo 0.18.2+**, **Python 3.9+**, **Git**, and at least one agent provider configured in Paseo (every agent Paseo supports works out of the box).
 
 ### Install the Paseo plugin
 
@@ -110,7 +118,7 @@ paseo plugin install https://github.com/je00/paseo-projectgarden --path tools/pa
 
 1. **Enable Projects in the sidebar**: Open **Settings > Sidebar** in Paseo and turn on **Projects**.
 2. **Install the managed toolchain**: Open **Projects** and use the first-run setup dialog to preview and install the managed `pg` command (`~/.local/bin/pg`, plus `pg.cmd` on Windows) and the three bundled core skills (`projectgarden-rules`, `dev-workflow`, `commit-style`). You can browse the **Projects** page and add projects even before installing the toolchain.
-3. **Add your first project and start planning**: Click **+ Add project** to connect a Git repository (or initialize Git for a plain folder), then jot down an idea or click **Plan** to clarify requirements, split steps, and dispatch sessions.
+3. **Add your first project and start planning**: Click **+ Add project** to connect a Git repository (or initialize Git for a plain folder), then jot down your first idea in **Ideas** or click **Plan** to clarify requirements, split steps, and dispatch sessions.
 
 **Clean uninstall:** Before removing the Paseo plugin, use **Pre-uninstall cleanup** in **General** settings—or run `pg uninstall --dry-run` to preview and `pg uninstall --yes` to remove managed toolchain files cleanly (local plans are kept by default). See the [plugin overview](tools/paseo-plugin/OVERVIEW.md) for data paths and permissions, and the [pgtool README](tools/pgtool/README.md) (including [managed toolchain cleanup](tools/pgtool/README.md#managed-toolchain-cleanup)) for full CLI details.
 
@@ -120,7 +128,7 @@ paseo plugin install https://github.com/je00/paseo-projectgarden --path tools/pa
 
 ### Standalone CLI and agent plugin marketplaces
 
-You can use the `pg` CLI and skills without Paseo, or install the skills directly from the Claude Code and Codex plugin marketplaces:
+You can use the `pg` CLI and standard Agent Skills without Paseo (any coding agent that reads Agent Skills can load them), or install the skills directly from the Claude Code and Codex plugin marketplaces:
 
 ```sh
 # Standalone pg CLI (requires Python 3.9+ and uv or pipx)
