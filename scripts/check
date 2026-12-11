@@ -12,7 +12,7 @@
 # Four sections (pass section names to run a subset; omit to run all):
 #   real-info  Forbidden real-information scan
 #   tests      Python compile check, run pgtool from source, pgtool tests, leftover check, arch health
-#   lint       Naming checks, JSON syntax, skill names, commit-style examples, release reminders
+#   lint       Naming checks, screenshot resolution, JSON syntax, skill names, commit-style examples, release reminders
 #   plugin     Paseo plugin (tools/paseo-plugin/) typecheck, tests, and cross-platform UI check;
 #              installs dependencies if the Paseo SDK is missing or at the wrong version
 set -e
@@ -72,6 +72,7 @@ fi
 if on lint; then
 "$python" scripts/check-neutral-naming.py || bad=1
 "$python" scripts/check-old-names.py || bad=1
+"$python" scripts/check-screenshots.py || bad=1
 if ! "$python" - <<'PY'
 import re
 import subprocess
