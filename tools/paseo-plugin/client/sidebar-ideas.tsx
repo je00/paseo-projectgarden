@@ -398,8 +398,9 @@ const MODAL_HEIGHT_RATIO = 0.7;
 
 /**
  * 命令面板「想法」弹的框：侧栏「项目」那一行和看板各页各挂一个，只有排在最前的那个画（captureStore.owner）。
- * 命令面板拿不到宿主的小框（openPopover），所以用 SDK 的 Modal；正文不用 Modal 的滚动（scrollable={false}），面板里只有列表那一层滚：
- * 宽屏限高照窗口高，窄屏宿主给定高的抽屉、面板撑满。
+ * 命令面板拿不到宿主的小框（openPopover），所以用 SDK 的 Modal，面板里只有列表那一层滚：窄屏宿主给定高的抽屉，正文不用 Modal 的滚动
+ * （scrollable={false}）、面板撑满；宽屏正文要是也定高，想法少时框底空一大片，所以照常随内容长高，面板自己限高（窗口高的 MODAL_HEIGHT_RATIO），
+ * Modal 的那层滚动用不上、不出滚动条。
  * 它一直挂着，顺带把草稿设置交给 draftStore（memory.tsx useDraftSettings）：框都关了也拿得到新的 revision 存草稿。
  */
 export function IdeaModalHost({
@@ -422,7 +423,7 @@ export function IdeaModalHost({
   if (capture.owner !== id) return null;
   return (
     <Modal title={i18n.t("ideas.panel")} open={capture.open} onOpenChange={(open) => (open ? null : captureStore.close())}>
-      <Modal.Content scrollable={false} contentContainerStyle={{ padding: 0, gap: 0 }}>
+      <Modal.Content scrollable={!compact} contentContainerStyle={{ padding: 0, gap: 0 }}>
         {capture.open ? (
           <IdeaPanel
             key={capture.seq}

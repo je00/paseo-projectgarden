@@ -23,6 +23,7 @@ import {
   tabCount,
 } from "../client/ideas-store.ts";
 import ideasWords from "../client/i18n/ideas.ts";
+import { onEscapeIn } from "../client/web.ts";
 import type { Idea } from "../shared/board.ts";
 import { boardPress, createPills, decodeB64, focusedAgentOf, pickPill, placeOf, projectOfSpot, spotOf } from "../client/where.ts";
 import { makeStyles } from "../client/style.ts";
@@ -414,6 +415,34 @@ describe("侧栏种子按钮和命令面板的「想法」面板（client/sideba
     assert.deepEqual(seen, ["close", "later 0", "run"]);
   });
 
+  test("原地改按 Esc：焦点在框上才在窗口捕获阶段先接、不再往下传（宿主的气泡、弹框不先关、不当失焦存）；选字中、焦点在别处不管", () => {
+    const box = { tagName: "TEXTAREA" };
+    let listener: ((event: object) => void) | null = null;
+    const win = {
+      addEventListener: (type: string, fn: (event: object) => void, capture: boolean) => {
+        assert.deepEqual([type, capture], ["keydown", true]);
+        listener = fn;
+      },
+      removeEventListener: () => (listener = null),
+    };
+    const doc = { activeElement: box as object | null, addEventListener: () => undefined, removeEventListener: () => undefined };
+    let cancelled = 0;
+    let stopped = 0;
+    const off = onEscapeIn(box, () => (cancelled += 1), win as never, doc as never);
+    const press = (event: object) => (listener as unknown as (event: object) => void)({ stopPropagation: () => (stopped += 1), ...event });
+    press({ key: "Enter" });
+    press({ key: "Escape", isComposing: true });
+    assert.deepEqual([cancelled, stopped], [0, 0]);
+    press({ key: "Escape" });
+    assert.deepEqual([cancelled, stopped], [1, 1]);
+    doc.activeElement = null;
+    press({ key: "Escape" });
+    assert.equal(cancelled, 1, "焦点不在框上");
+    off();
+    assert.equal(listener, null);
+    assert.match(src("client/ideas.tsx"), /const offEscape = onEscapeIn\(input\.current, session\.cancel\);/);
+  });
+
   test("入口叫「想法」，项目页两个种子按钮仍叫「记想法」；面板记下不关、不弹提示；只有列表一层滚；两处都挂派发宿主", () => {
     assert.deepEqual([ideasWords.en.panel, ideasWords.zh.panel, ideasWords.en.capture, ideasWords.zh.capture], ["Ideas", "想法", "New idea", "记想法"]);
     const panel = src("client/sidebar-ideas.tsx");
@@ -422,7 +451,7 @@ describe("侧栏种子按钮和命令面板的「想法」面板（client/sideba
     const ideas = src("client/ideas.tsx");
     assert.match(entry, /addCommandCenterItem\(\{[\s\S]*?title: messages\.message\("ideas\.panel"\)/);
     assert.match(panel, /export function IdeaButton[\s\S]*?accessibilityLabel=\{i18n\.t\("ideas\.panel"\)\}/);
-    assert.match(panel, /<Modal title=\{i18n\.t\("ideas\.panel"\)\}[\s\S]*?<Modal\.Content scrollable=\{false\}/);
+    assert.match(panel, /<Modal title=\{i18n\.t\("ideas\.panel"\)\}[\s\S]*?<Modal\.Content scrollable=\{!compact\}/);
     assert.equal(ideas.match(/i18n\.t\("ideas\.capture"\)/g)?.length, 3, "栏头种子按钮、手机悬浮按钮和它们弹的框");
     const submit = panel.slice(panel.indexOf("const submit = () => {"), panel.indexOf("const placeholder"));
     assert.match(submit, /submitDraft\(draftStore, null, \(body\) => addIdea\(calls, project, body\)\)/);

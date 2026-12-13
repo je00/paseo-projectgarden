@@ -1,5 +1,5 @@
 // 只有网页端才有的东西放这里（scripts/check 的跨平台检查只放过这个文件）：用之前先看有没有，手机原生端一律当没有。
-// 现在有：地址路径，这一下按完了没有，最近一下是鼠标还是手指，按在了某几块外面，整页按「/」，多行输入框里的字要多高、光标挪到末尾、聚焦不滚，
+// 现在有：地址路径，这一下按完了没有，最近一下是鼠标还是手指，按在了某几块外面，整页按「/」，焦点在某个框上时先接 Esc，多行输入框里的字要多高、光标挪到末尾、聚焦不滚，
 // 附件预览的 blob: 地址、下载、沙盒帧、图的原始宽高，挂在页面最上层的浮层（侧栏进行中悬浮菜单），跟 Paseo 原生运行环同相的转圈。
 import { createElement, type ReactElement, type ReactNode } from "react";
 
@@ -115,6 +115,7 @@ interface KeyLike {
   altKey?: boolean;
   isComposing?: boolean;
   preventDefault?(): void;
+  stopPropagation?(): void;
 }
 
 interface KeyTarget {
@@ -143,6 +144,26 @@ export function onSlashKey(fn: () => void, target = (globalThis as { document?: 
   };
   target.addEventListener("keydown", listener, false);
   return () => target.removeEventListener("keydown", listener, false);
+}
+
+/**
+ * 网页端焦点在 node 上时按 Esc 先跑 fn，这一下不再往下传：在窗口的捕获阶段接，赶在宿主的气泡、弹框拿 Esc 去关自己之前
+ * （「想法」面板里原地改按 Esc 只取消这次修改、面板不关）。输入法选字时的 Esc 不算。返回卸掉的函数；手机原生端什么都不挂。
+ */
+export function onEscapeIn(
+  node: unknown,
+  fn: () => void,
+  target = (globalThis as { window?: KeyTarget }).window,
+  doc = (globalThis as { document?: KeyTarget }).document,
+): () => void {
+  if (!target || !doc) return () => undefined;
+  const listener = (event: KeyLike) => {
+    if (event.key !== "Escape" || event.isComposing || !node || doc.activeElement !== node) return;
+    event.stopPropagation?.();
+    fn();
+  };
+  target.addEventListener("keydown", listener, true);
+  return () => target.removeEventListener("keydown", listener, true);
 }
 
 /** 网页端多行输入框（textarea）量高要用的几样；手机原生端的输入框没有。 */

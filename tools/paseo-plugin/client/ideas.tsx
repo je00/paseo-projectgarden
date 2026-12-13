@@ -88,7 +88,7 @@ import {
   type Styles,
 } from "./style";
 import { useBoxHeight } from "./textbox";
-import { caretToEnd, focusStill, onPressOutside, pressWatch } from "./web";
+import { caretToEnd, focusStill, onEscapeIn, onPressOutside, pressWatch } from "./web";
 import { busyActionLabel } from "./words";
 
 /** 分区里先列几条（最新的在上）。 */
@@ -1190,6 +1190,8 @@ function IdeaEdit({
   useEffect(() => {
     // 赶在让它失焦的那一下按下之前挂上
     pressWatch();
+    // 网页端 Esc 先到这里取消：「想法」面板的气泡、弹框也拿 Esc 关自己，关了框没了会当点到别处存上
+    const offEscape = onEscapeIn(input.current, session.cancel);
     const timer = setTimeout(() => {
       const node = input.current;
       node?.focus();
@@ -1197,6 +1199,7 @@ function IdeaEdit({
     }, 0);
     return () => {
       clearTimeout(timer);
+      offEscape();
       session.submit();
     };
   }, []);
