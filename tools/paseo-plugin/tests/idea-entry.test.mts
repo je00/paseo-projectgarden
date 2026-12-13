@@ -16,6 +16,7 @@ import {
   type IdeaState,
   openIdea,
   pageScope,
+  panelGroups,
   panelHead,
   projectOfRoot,
   removeArm,
@@ -332,18 +333,45 @@ describe("侧栏种子按钮和命令面板的「想法」面板（client/sideba
   const idea = (id: string, text = id) => ({ id, text }) as Idea;
   const state = (over: Partial<IdeaState> = {}): IdeaState => ({ adds: [], edits: new Map(), removed: new Set(), orders: new Map(), ...over });
 
-  test("标签上的数叠过乐观层：刚记的加、删了的减、别的项目的不算，0 条不写", () => {
+  test("标签上的数是面板里列的总条数：想法叠过乐观层（刚记的加、删了的减、别的项目的不算）加立项段需求，0 条不写", () => {
     const items = [idea("i1"), idea("i2")];
-    const cases: [string, IdeaState, number | null][] = [
-      ["只看数据", state(), 2],
-      ["刚记还没回编号", state({ adds: [{ key: "new-1", project: "甲", text: "新", id: null }] }), 3],
-      ["刚记的已在数据里不重算", state({ adds: [{ key: "new-1", project: "甲", text: "i1", id: "i1" }] }), 2],
-      ["别的项目刚记的不算", state({ adds: [{ key: "new-1", project: "乙", text: "新", id: null }] }), 2],
-      ["删了一条", state({ removed: new Set(["甲/i2"]) }), 1],
-      ["全删了不写数", state({ removed: new Set(["甲/i1", "甲/i2"]) }), null],
+    const cases: [string, readonly Idea[], IdeaState, number, number | null][] = [
+      ["只有想法", items, state(), 0, 2],
+      ["只有立项", [], state(), 2, 2],
+      ["两样都有", items, state(), 3, 5],
+      ["刚记还没回编号", items, state({ adds: [{ key: "new-1", project: "甲", text: "新", id: null }] }), 1, 4],
+      ["刚记的已在数据里不重算", items, state({ adds: [{ key: "new-1", project: "甲", text: "i1", id: "i1" }] }), 0, 2],
+      ["别的项目刚记的不算", items, state({ adds: [{ key: "new-1", project: "乙", text: "新", id: null }] }), 0, 2],
+      ["删了一条", items, state({ removed: new Set(["甲/i2"]) }), 1, 2],
+      ["想法全删了还有立项", items, state({ removed: new Set(["甲/i1", "甲/i2"]) }), 1, 1],
+      ["想法全删了、没有立项不写数", items, state({ removed: new Set(["甲/i1", "甲/i2"]) }), 0, null],
+      ["都没有", [], state(), 0, null],
     ];
-    for (const [name, now, want] of cases) assert.equal(tabCount(items, now, "甲"), want, name);
-    assert.equal(tabCount([], state(), "甲"), null, "没有想法");
+    for (const [name, list, now, promoting, want] of cases) assert.equal(tabCount(list, now, "甲", promoting), want, name);
+  });
+
+  test("列表区两组空的不画；窄屏只在两组都空时一打开就聚焦框，宽屏都聚焦", () => {
+    const cases: [string, number, number, boolean, boolean, ReturnType<typeof panelGroups>][] = [
+      ["都空 宽屏", 0, 0, false, false, { ideas: false, promote: false, focus: true }],
+      ["都空 窄屏", 0, 0, false, true, { ideas: false, promote: false, focus: true }],
+      ["只有想法 窄屏", 2, 0, false, true, { ideas: true, promote: false, focus: false }],
+      ["只有立项 窄屏", 0, 1, false, true, { ideas: false, promote: true, focus: false }],
+      ["只有立项 宽屏", 0, 1, false, false, { ideas: false, promote: true, focus: true }],
+      ["两样都有", 1, 2, false, true, { ideas: true, promote: true, focus: false }],
+      ["没想法但归类立项在跑", 0, 0, true, true, { ideas: true, promote: false, focus: true }],
+    ];
+    for (const [name, ideas, promoting, grouping, compact, want] of cases) assert.deepEqual(panelGroups(ideas, promoting, grouping, compact), want, name);
+  });
+
+  test("标签读屏名说的是想法和立项的总条数，中英文都有单复数", () => {
+    for (const [lang, one, other] of [
+      ["en", "P, 1 idea or promotion", "P, 3 ideas and promotions"],
+      ["zh", "P，想法和立项共 1 条", "P，想法和立项共 3 条"],
+    ] as const) {
+      const words = ideasWords[lang];
+      assert.equal(words.tabLabel_one.replace("{{project}}", "P").replace("{{count}}", "1"), one, lang);
+      assert.equal(words.tabLabel_other.replace("{{project}}", "P").replace("{{count}}", "3"), other, lang);
+    }
   });
 
   test("列表顶上的按钮没有拖动排序：0 条没有（归类在跑仍是归类立项中），1 条只有立项，两条以上选择加归类立项", () => {

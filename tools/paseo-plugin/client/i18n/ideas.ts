@@ -21,11 +21,11 @@ const en = {
   capture: "New idea",
   /** 侧栏种子按钮的悬停、读屏名，命令面板那一条和它弹的框的标题（能记也能管的「想法」面板）。 */
   panel: "Ideas",
-  /** 面板顶栏右端进这个项目项目页的链接，和它的读屏名；项目标签有想法时的读屏名（标签上写着条数）。 */
+  /** 面板顶栏右端进这个项目项目页的链接，和它的读屏名；项目标签上写着数时的读屏名（想法和「立项」组需求的条数之和）。 */
   open: "Open ›",
   openLabel: "Open project “{{project}}”",
-  tabLabel_one: "{{project}}, {{count}} idea",
-  tabLabel_other: "{{project}}, {{count}} ideas",
+  tabLabel_one: "{{project}}, {{count}} idea or promotion",
+  tabLabel_other: "{{project}}, {{count}} ideas and promotions",
   noProjects: "No projects on the board yet",
   edit: "Edit idea: {{text}}",
   /** 「想法」段头右边的「选择」（有想法时才有）；「归类立项」、只有一条想法时「立项」的悬浮提示。 */
@@ -82,8 +82,8 @@ const zh: Mirror<En> = {
   panel: "想法",
   open: "打开 ›",
   openLabel: "打开项目「{{project}}」",
-  tabLabel_one: "{{project}}，{{count}} 条想法",
-  tabLabel_other: "{{project}}，{{count}} 条想法",
+  tabLabel_one: "{{project}}，想法和立项共 {{count}} 条",
+  tabLabel_other: "{{project}}，想法和立项共 {{count}} 条",
   noProjects: "看板上还没有项目",
   edit: "修改想法：{{text}}",
   select: "选择",

@@ -953,11 +953,17 @@ export function makeStyles(theme: PluginTheme, compact: boolean) {
     ideaRowOn: { backgroundColor: p.accentTint },
     ideaMoreOn: { backgroundColor: p.accentTint, marginLeft: -4, paddingLeft: 4 },
     // 「想法」面板（client/sidebar-ideas.tsx）：顶上项目标签一排（放不下折行，标签里名字后面跟等宽的条数，没选中的数灰一档），右端「打开 ›」；
-    // 列表顶上那条按钮靠右。选择模式没有轨道：按得到的那块不往左伸（ideaInlineReach），行左留白加宽到放得下勾选框和 8 的间隔（ideaInlineRow，
+    // 「想法」组小标题那行右边是段头按钮。选择模式没有轨道：按得到的那块不往左伸（ideaInlineReach），行左留白加宽到放得下勾选框和 8 的间隔（ideaInlineRow，
     // 勾上的主色淡底铺满整行），勾选框叠在这截留白上（ideaInlineCheck，压在行的底色上面）
     ideaPanelTop: { flexDirection: "row" as const, alignItems: "flex-start" as const, gap: 8 },
     ideaPanelTabs: { flex: 1, minWidth: 0, flexDirection: "row" as const, flexWrap: "wrap" as const, alignItems: "center" as const, gap: 6 },
-    ideaPanelHead: { flexDirection: "row" as const, justifyContent: "flex-end" as const, alignItems: "center" as const },
+    // 列表区两组（「想法」「立项」）在一个滚动区里上下排：组间 ideaPanelGroups 的间隔，组内小标题行和卡片 ideaPanelGroup；小标题灰字，
+    // 行高跟段头按钮（barText）一样，右边有没有按钮这一行都一样高；「立项」行第一行标题右边放「澄清」按钮（ideaPromoteLine）
+    ideaPanelGroups: { gap: 12 },
+    ideaPanelGroup: { gap: 4 },
+    ideaPanelHead: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const, gap: 8 },
+    ideaPanelGroupTitle: { flexShrink: 1, color: c.foregroundMuted, fontSize: 12, lineHeight: 24, fontWeight: "600" as const },
+    ideaPromoteLine: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8 },
     ideaTab: { flexDirection: "row" as const, alignItems: "center" as const, gap: 5, maxWidth: "100%" as const },
     ideaTabCount: { fontVariant: ["tabular-nums" as const] },
     ideaTabCountOff: { color: c.foregroundMuted },
