@@ -7,7 +7,7 @@ import { execCommand } from "@getpaseo/plugin/server";
 import { findPaseoCli } from "./paseo-cli";
 import { cachedNames, type Cell, listInput, listSkip, type modelSetRpc, type modelTableRpc, type Offered } from "../shared/models";
 import { type Problem, problem } from "../shared/problem";
-import { forgetModels } from "./dispatch";
+import { forgetModels, modelTableArgs } from "./dispatch";
 import { pgError, pgProblem, ProblemError, runPg, runPgInput } from "./pg";
 import { readIndex } from "./projects";
 import { modelsFromCli, offeredFromCli, readOffered } from "./providers";
@@ -148,7 +148,7 @@ export async function getModelTable(
   if (sync || !offered.length) await queue("model-list", () => syncFromPaseo(paseo));
   const base = { project, offered, syncedAt, syncError };
   try {
-    const shown = JSON.parse(await runPg(["models", "show", ...(project ? ["--project", project] : [])])) as {
+    const shown = JSON.parse(await runPg(modelTableArgs(project, "show"))) as {
       cells?: Record<string, Cell>;
       model_list?: unknown;
     };
@@ -161,7 +161,7 @@ export async function getModelTable(
 export async function setModelCell({ project, row, value, lang }: RpcInput<typeof modelSetRpc>): Promise<RpcOutput<typeof modelSetRpc>> {
   const cell = value ? { provider: value.provider, model: value.model, ...(value.effort ? { effort: value.effort } : {}) } : null;
   try {
-    await runPg(["models", "set", JSON.stringify({ [row]: cell }), ...(project ? ["--project", project] : [])], undefined, lang);
+    await runPg(modelTableArgs(project, "set", JSON.stringify({ [row]: cell })), undefined, lang);
     forgetModels();
     return { ok: true, error: null };
   } catch (caught) {

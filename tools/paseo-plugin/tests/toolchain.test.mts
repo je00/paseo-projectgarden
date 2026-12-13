@@ -5,6 +5,7 @@ import { resolvePg } from "../server/pg.ts";
 import { modelsMaySync } from "../server/models.ts";
 import type { PluginBundle } from "../server/plugindir.ts";
 import { toolchainHandlers } from "../server/toolchain.ts";
+import * as toolchain from "../shared/toolchain.ts";
 import type { DispatchKind, PlanMode } from "../shared/board.ts";
 import { problem } from "../shared/problem.ts";
 import { ENABLE_TOOLS_PATCH, toolBlock, type ToolNeed, toolNeed, toolSwitch } from "../shared/hosttools.ts";
@@ -50,7 +51,7 @@ test("只在有安装同意或已经接入项目时写模型清单", async () =>
   }
 });
 
-function fixture({ hasLauncher = true, consent = false, refreshError = "" } = {}) {
+function fixture({ hasLauncher = true, consent = false, refreshError = "", project = "sample" } = {}) {
   const calls: string[][] = [];
   const result = { removed: [], kept: [], edited: [], failed: [{ path: "/retained", kind: "runtime", reason: "busy" }] };
   const pg = async (args: string[]) => {
@@ -70,7 +71,7 @@ function fixture({ hasLauncher = true, consent = false, refreshError = "" } = {}
   };
   const deps = { bundle: async (): Promise<PluginBundle | null> => bundle, consented: async () => consent, pg, hasLauncher: async () => hasLauncher,
     waitForPluginList: async () => {},
-    config: async (project: string) => project === "sample" ? "/plans/sample/config.json" : null,
+    config: async (target: string) => target === project ? "/plans/sample/config.json" : null,
     changed: async () => { calls.push(["board refresh"]); }, pauseRefresh: async <T,>(job: () => Promise<T>) => job(), home: () => "/home/user" };
   return { calls, result, deps, handlers: toolchainHandlers(deps) };
 }
@@ -134,6 +135,23 @@ test("目录、钩子和清理操作只传对应的 pg 参数，项目和其他�
     ["uninstall", "--dry-run", "--json", "--purge-data"],
     ["uninstall", "--yes", "--json", "--purge-data", "--keep-hooks"], ["board refresh"],
   ]);
+});
+
+test("钩子按短名对齐项目顺序，装卸优先用项目键，其次短名，旧版才用显示名", async () => {
+  const listed = [{ id: "a-b", name: "a & b" }, { id: "old", name: "旧 项目" }, { id: "c-d", name: "c d" }];
+  const raw = [{ name: "旧 项目" }, { id: "c-d", name: "c d" }, { id: "a-b", key: "local:ab", name: " a & b " }]
+    .map((group) => ({ ...group, path: "/code/" + group.name, worktrees: [], repositories: [] }));
+  const groups = toolchain.toolchainInventorySchema.shape.hooks.parse(raw);
+  assert.deepEqual(groups, raw);
+  const targets = toolchain.sortHookGroups(groups, listed).map(toolchain.hookProject);
+  assert.deepEqual(targets, ["local:ab", "旧 项目", "c-d"]);
+  for (const project of targets) {
+    const { calls, handlers } = fixture({ project });
+    for (const enabled of [true, false]) assert.equal((await handlers.hooks({ project, enabled })).error, null);
+    assert.deepEqual(calls.filter(([cmd]) => cmd === "hooks"), [
+      ["hooks", "--config", "/plans/sample/config.json"], ["hooks", "--remove", "--json", "--config", "/plans/sample/config.json"],
+    ]);
+  }
 });
 
 test("没装稳定的 pg 时仍能浏览和清理，不写会随托管检出消失的 Git 钩子", async () => {
