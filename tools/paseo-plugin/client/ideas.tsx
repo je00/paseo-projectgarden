@@ -17,7 +17,18 @@
 // 勾几条点「立项」起一个规划会话（种类 promote，标签 pg.idea 是几条的编号）：这几条字下面一行「立项中：会话名」（点了进那个会话）、勾不上、改不了，
 // 立成需求后一起从数据里消失，新需求进时间轴「立项」段等你澄清。
 import { Icon, Modal, TextInput, useToast } from "@getpaseo/plugin/client/ui";
-import { createContext, type ReactNode, type RefObject, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  createContext,
+  type ReactNode,
+  type RefObject,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   type GestureResponderEvent,
   Platform,
@@ -88,7 +99,7 @@ import {
   type Styles,
 } from "./style";
 import { useBoxHeight } from "./textbox";
-import { caretToEnd, focusStill, onEscapeIn, onPressOutside, pressWatch } from "./web";
+import { caretToEnd, focusStill, onPressOutside, pressWatch } from "./web";
 import { busyActionLabel } from "./words";
 
 /** 分区里先列几条（最新的在上）。 */
@@ -1166,7 +1177,7 @@ function IdeaEdit({
   const input = useRef<NativeTextInput>(null);
   const line = styles.text.lineHeight;
   const typing = useTyping();
-  const { open } = useScope();
+  const { open, inline } = useScope();
   const box = useBoxHeight(input, text, { min: line, max: Infinity }, { initial: height ?? line, fit: (content) => Math.max(line, Math.ceil(content)) });
   const latest = useRef({ onClose, save: () => {} });
   latest.current = {
@@ -1190,8 +1201,6 @@ function IdeaEdit({
   useEffect(() => {
     // 赶在让它失焦的那一下按下之前挂上
     pressWatch();
-    // 网页端 Esc 先到这里取消：「想法」面板的气泡、弹框也拿 Esc 关自己，关了框没了会当点到别处存上
-    const offEscape = onEscapeIn(input.current, session.cancel);
     const timer = setTimeout(() => {
       const node = input.current;
       node?.focus();
@@ -1199,10 +1208,17 @@ function IdeaEdit({
     }, 0);
     return () => {
       clearTimeout(timer);
-      offEscape();
       session.submit();
     };
   }, []);
+  // 「想法」面板（网页端）：宿主的气泡、弹框在窗口捕获阶段先拿走 Esc 关掉自己，框里收不到 Esc；面板关了框跟着没了时，刚按过（点到外面）照常存，
+  // 没按过就是键盘关的，当取消。赶在拿掉框之前定（layout 的收尾），失焦排的存就不再作数
+  useLayoutEffect(
+    () => () => {
+      if (inline && Platform.OS === "web" && !pressWatch().pressedLately()) session.cancel();
+    },
+    [],
+  );
   // 这一行要收起了（点了别的行、进了选择模式）：趁框还在先失焦。等到拿掉框的那一次提交里再失焦就晚了，安卓把焦点交给栏头记想法的框、键盘不收
   useEffect(
     () =>

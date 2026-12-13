@@ -23,7 +23,7 @@ import {
   tabCount,
 } from "../client/ideas-store.ts";
 import ideasWords from "../client/i18n/ideas.ts";
-import { onEscapeIn } from "../client/web.ts";
+import { createPressWatch, PRESS_RECENT_MS } from "../client/web.ts";
 import type { Idea } from "../shared/board.ts";
 import { boardPress, createPills, decodeB64, focusedAgentOf, pickPill, placeOf, projectOfSpot, spotOf } from "../client/where.ts";
 import { makeStyles } from "../client/style.ts";
@@ -415,32 +415,26 @@ describe("侧栏种子按钮和命令面板的「想法」面板（client/sideba
     assert.deepEqual(seen, ["close", "later 0", "run"]);
   });
 
-  test("原地改按 Esc：焦点在框上才在窗口捕获阶段先接、不再往下传（宿主的气泡、弹框不先关、不当失焦存）；选字中、焦点在别处不管", () => {
-    const box = { tagName: "TEXTAREA" };
-    let listener: ((event: object) => void) | null = null;
-    const win = {
-      addEventListener: (type: string, fn: (event: object) => void, capture: boolean) => {
-        assert.deepEqual([type, capture], ["keydown", true]);
-        listener = fn;
-      },
-      removeEventListener: () => (listener = null),
-    };
-    const doc = { activeElement: box as object | null, addEventListener: () => undefined, removeEventListener: () => undefined };
-    let cancelled = 0;
-    let stopped = 0;
-    const off = onEscapeIn(box, () => (cancelled += 1), win as never, doc as never);
-    const press = (event: object) => (listener as unknown as (event: object) => void)({ stopPropagation: () => (stopped += 1), ...event });
-    press({ key: "Enter" });
-    press({ key: "Escape", isComposing: true });
-    assert.deepEqual([cancelled, stopped], [0, 0]);
-    press({ key: "Escape" });
-    assert.deepEqual([cancelled, stopped], [1, 1]);
-    doc.activeElement = null;
-    press({ key: "Escape" });
-    assert.equal(cancelled, 1, "焦点不在框上");
-    off();
-    assert.equal(listener, null);
-    assert.match(src("client/ideas.tsx"), /const offEscape = onEscapeIn\(input\.current, session\.cancel\);/);
+  test("原地改按 Esc：宿主先拿走 Esc 关面板，框跟着没了时没按过就当取消；按着、刚松开（点到外面）照常存", () => {
+    const listeners = new Map<string, () => void>();
+    const target = { addEventListener: (type: string, fn: () => void) => void listeners.set(type, fn) };
+    let clock = 5000;
+    const watch = createPressWatch(target, (fn) => (fn(), () => undefined), () => clock);
+    assert.equal(watch.pressedLately(), false, "没按过");
+    listeners.get("pointerdown")?.();
+    clock += 3000;
+    assert.equal(watch.pressedLately(), true, "按着");
+    listeners.get("pointerup")?.();
+    clock += PRESS_RECENT_MS - 1;
+    assert.equal(watch.pressedLately(), true, "刚松开");
+    clock += 1;
+    assert.equal(watch.pressedLately(), false, "松开够久");
+    listeners.get("pointerdown")?.();
+    listeners.get("pointercancel")?.();
+    assert.equal(watch.pressedLately(), true, "按下被打断也算刚按过");
+    const ideas = src("client/ideas.tsx");
+    assert.match(ideas, /useLayoutEffect\(\s*\(\) => \(\) => \{\s*if \(inline && Platform\.OS === "web" && !pressWatch\(\)\.pressedLately\(\)\) session\.cancel\(\);/);
+    assert.doesNotMatch(ideas, /onEscapeIn/);
   });
 
   test("入口叫「想法」，项目页两个种子按钮仍叫「记想法」；面板记下不关、不弹提示；只有列表一层滚；两处都挂派发宿主", () => {
