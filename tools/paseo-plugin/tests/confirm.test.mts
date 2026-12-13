@@ -172,6 +172,16 @@ describe("打开时", () => {
     assert.equal(request(c, OFFERED, NO_MODES), null, "没选模型派不了");
   });
 
+  test("连兜底都填不出、选了一个模型：那句红字（原因）不再显示，回确认页也没有", () => {
+    let c = openConfirm(ask("deploy"), table({ fallback: null, sessions: sessions(big, PLANNING, null) }), DESK);
+    assert.equal(c.reason?.code, "fallback-failed");
+    c = chooseModel(c, OFFERED, "zz-beta", "beta-one");
+    assert.equal(reasonOf(ZH, c, OFFERED), null, "还在选择模型那一屏就不再显示");
+    c = backToConfirm(c);
+    assert.equal(c.reason, null);
+    assert.notEqual(request(c, OFFERED, NO_MODES), null, "选了就能派");
+  });
+
   test("pg 已经换成兜底、因为那格没写：照兜底填，收着，来源写明是兜底", () => {
     const t = table({ steps: { s1: beta }, origins: { s1: { row: "backend/hard", fallback: true, gone: false, written: null } } });
     const c = openConfirm(ask("start"), t, DESK);
@@ -311,12 +321,13 @@ describe("切屏和展开", () => {
     assert.equal(modeOf(c, OFFERED, NO_MODES).mode?.id, "free");
   });
 
-  test("模型表对不上时一打开就在「选择模型」：选好返回，原因还在、来源写原来填的", () => {
+  test("模型表对不上时一打开就在「选择模型」：选好返回，原因不再显示、来源写原来填的", () => {
     let c = openConfirm(ask("start"), table({ steps: { s1: { ...big, effort: "turbo" } } }), DESK);
     assert.equal(c.open, "model");
     c = backToConfirm(chooseModel(c, OFFERED, "zz-beta", "beta-one"));
     assert.equal(c.open, null);
-    assert.ok(c.reason);
+    assert.equal(c.reason, null);
+    assert.equal(reasonOf(ZH, c, OFFERED), null);
     assert.equal(modelEdited(c), true);
     assert.match(sourceText(ZH, c, OFFERED)!, /原来是 Alpha Code · Alpha Big · Low/);
   });
