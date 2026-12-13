@@ -6,7 +6,7 @@
 - Timing observations for built-in test health: `times.schema.json`. A suite using `runner: times` writes JSON or JUnit XML to `{out}`.
 - Fixtures: files under `fixtures/` pair given inputs with expected outputs. Tests under `tools/pgtool/tests/` run every case. Downstream implementations can pin this directory by commit and run the same fixtures against their own code.
 
-Convention version 139. Bump the version and add an entry under [Changes](#changes) when introducing or changing a documented command or protocol, or when a fixture's expected output changes. Adding fixtures for existing behavior leaves the version unchanged.
+Convention version 140. Bump the version and add an entry under [Changes](#changes) when introducing or changing a documented command or protocol, or when a fixture's expected output changes. Adding fixtures for existing behavior leaves the version unchanged.
 
 ## Fixtures
 
@@ -15,6 +15,7 @@ Convention version 139. Bump the version and add an entry under [Changes](#chang
 | `fixtures/quota.json` | Sample local `machine.json` (`machine`) | Output shape of `pg quota --json` when idle and when slots are held |
 | `fixtures/parallel-limit.json` | Local default and project override, and `pg limit set` inputs | Effective limit, accepted values, and `pg limit show --json` output |
 | `fixtures/external-plans.json` | Code repository `origin` URLs | Normalized project remote `key`; unnormalizable URLs yield `null` and fall back to a local managed-plan key |
+| `fixtures/project-names.json` | Project `key` and a `name` used as both display name and checkout basename | Board project `slug` and new managed directory `dir` |
 | `fixtures/plan-push-paths.json` | Working-tree edits (`edits`), pre-staged changes (`staged`), and explicit `paths` passed to `pg plan push` | Pushed commit modifies only `committed` files while preserving `remaining` Git status in the working tree |
 | `fixtures/plan-write-drafts.json` | Working-tree edits, pre-staged changes, and structured write commands | Paths committed to the remote, remaining Git status, and paths that block a command |
 | `fixtures/attachments.json` | Attachment paths, file bytes and sizes, Markdown documents and deletion scenarios | Path validation, reference extraction, placeholders, errors, deletion previews, and command results |
@@ -317,7 +318,7 @@ Deploy sessions run `pg deploy [--dry-run]`. Config errors are reported per item
 
 Paseo uses the dispatch action to select the list. Start, resume and reassign use `step`. Deploy and configure deployment use `deploy`. Planning and test health setup use `plan`.
 
-`pg brief` strips the project prefix with `line_key` and matches the session name case-insensitively.
+`pg brief` strips the project prefix with `line_key` and matches the session name case-insensitively. Prefix matching ignores surrounding whitespace in the configured project name, including names saved before version 140.
 
 - `plan` includes `planning` / `规划`, `review` / `复盘`, and `test health setup` / `配测试健康`. Project-wide and specialist planning titles follow [Sessions](#sessions).
 - `deploy` includes `deploy` / `上线` and `deploy setup` / `配上线方式`. Board deploy activity matches only `deploy` / `上线`.
@@ -377,7 +378,10 @@ cache/                       Rebuildable data
   model-list.json  <dir>/<repo>.git  <dir>/wt-<repo>  <dir>/pg-health-*/
 ```
 
-- `projects.json` has `version: 1` and indexes `projects` by project key, storing stable `dir`, primary checkout absolute path `root`, and `repos` (sub-repo key to absolute path). `<dir>` combines the primary repo directory name (alphanumerics, dots, hyphens) with the first 10 hex characters of the project key's SHA-256 and stays stable across renames or key changes. Both index and local state use atomic temp-file replacement.
+- `projects.json` has `version: 1` and indexes `projects` by project key, storing stable `dir`, primary checkout absolute path `root`, and `repos` (sub-repo key to absolute path). Both index and local state use atomic temp-file replacement.
+- Onboarding trims whitespace from both ends of the display name. For a missing or blank name, use the trimmed primary checkout basename, then `project` if still empty.
+- The board project slug (`id`) replaces each run outside Unicode word characters, dots and hyphens in the display name with one hyphen. Strip leading and trailing dots and hyphens, falling back to `project` for an empty result.
+- For a new `<dir>`, apply the same rule to the primary checkout basename using only ASCII letters, digits, dots and hyphens. Limit the stem to 244 characters, strip trailing dots and hyphens again, then append a hyphen and the first 10 hex characters of the project key's SHA-256. Existing index entries keep their directory across renames and key changes, including directories starting with a hyphen.
 - Project lookup resolves the primary checkout via `git --git-common-dir`. SCP-style SSH, `ssh://`, and HTTP(S) `origin` URLs normalize to `remote:<host>[:<port>]/<path>` (lowercase host without trailing dot, default protocol ports omitted, leading/trailing slashes and `.git` stripped, GitHub paths lowercased, credentials stripped). Other repositories use `local:<UUID>` stored in primary Git config `pg.projectid`. Lookup checks remote key and local key across primary and sub-repos, then real path of the primary checkout (updating the index if the key changed). `--project <key>` targets a project from outside a repo (optional `#subdir:...` Paseo suffix may be omitted).
 - `config.json` stores syncable project config. `repos[].path` is relative to the primary checkout (first repo is `.`). When the project root differs from the primary repo, `project_dir` holds the relative path from primary repo to project root for resolving `{root}` and project docs. Claiming, merging, and deploying read config from `refs/pg/validated`.
 - Local `local.json` stores sync target and status, `worktrees`, project-specific `ssh_fallback`, and `real_info` (repo name to list path). `{real_info}` in check commands expands to the current repo's list path; `{plan_dir}` in `read_first` expands to the managed plan store path.
@@ -919,6 +923,8 @@ The [plugin data directory](#managed-plan-store) contains `runtime/toolchain.jso
 | `data` | Entries with `path`, `kind` (`plugin-data` or `worktrees`), and `exists` |
 | `errors` | Paths that could not be inspected and their reasons |
 
+Each `hooks` group includes `id` (board project slug), `key` (managed project key), `name`, `path`, `worktrees` and `repositories`. When configuration is unreadable, the checkout basename supplies the name and slug, and the index still supplies the key. See `hook_groups` in `fixtures/toolchain.json`.
+
 Status includes prospective installation paths before consent. `pg quota --json` also reads without creating directories.
 
 - `pg uninstall [--dry-run] [--purge-data] [--keep-hooks] [--json] [--yes]` previews by default. Only `--yes` without `--dry-run` applies the cleanup. Preview keys are `remove`, `keep`, and `edit`, with optional inspection `errors`. Applied results use `removed`, `kept`, `edited`, and `failed`. Each row names its absolute `path`, `kind`, and a `reason` for retained or failed items. An incomplete inspection or a failed action exits 1 and reports affected paths.
@@ -927,6 +933,7 @@ Status includes prospective installation paths before consent. `pg quota --json`
 
 ## Changes
 
+- 140: Trim project names at onboarding, normalize board slugs and new managed directory names, match sessions with padded project names, and include project IDs and keys in hook groups.
 - 139: Finish Windows merges when Git detaches a worktree but the invoking shell keeps its empty directory open. Retry directory removal during later worktree maintenance.
 - 138: Record second-precision inbox registration timestamps and use them to order pending items within their registration day.
 - 137: Default standing roles recognize English and Chinese names. Code volume covers more languages and ignores common generated files. The versioned line-count cache is rebuilt from Git history on first use.

@@ -9,7 +9,8 @@ import unittest
 
 from harness import Project, plan_file, req_file, step_file, wait_for
 from test_spec import load
-from pgtool.planstore import remote_key
+from pgtool.core import project_slug
+from pgtool.planstore import directory_name, remote_key
 
 
 PLAN_REF = 'refs/pg/plan'
@@ -119,6 +120,20 @@ class ExternalWorkflow(unittest.TestCase):
         for case in load('external-plans.json'):
             with self.subTest(case['why']):
                 self.assertEqual(remote_key(case['origin']), case['key'])
+
+    def test_项目短名与计划仓目录(self):
+        fixture = load('project-names.json')
+        for case in fixture['cases']:
+            name = case['name']
+            with self.subTest(name=name):
+                self.assertEqual(project_slug(name), case['slug'])
+                self.assertEqual(directory_name(name, fixture['key']), case['dir'])
+
+    def test_目录截断后去掉末尾分隔符(self):
+        stem = 'a' * 242
+        for suffix in ('.-b', '-.b'):
+            self.assertEqual(directory_name(' -' + stem + suffix, 'key'), stem + '-2c70e12b7a')
+        self.assertEqual(directory_name(' -' + 'a' * 245, 'key'), 'a' * 244 + '-2c70e12b7a')
 
     def test_从工作副本接入_推计划与正在检查的合并互不干扰(self):
         p = PlanProject()

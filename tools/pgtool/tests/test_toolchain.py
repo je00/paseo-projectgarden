@@ -183,6 +183,19 @@ class Footprint(unittest.TestCase):
 class HookRows(unittest.TestCase):
     """Pure parts of the hook inventory, fed from the spec fixture."""
 
+    def test_project_groups_keep_identifiers_even_if_config_is_unreadable(self):
+        from pgtool import toolchain
+
+        for case in FIXTURE['hook_groups']:
+            project = Mock(key=case['key'], root=case['root'], repos={})
+            config = {'name': case['config_name'], 'repos': [{'name': 'main', 'path': '.'}]}
+            result = ValueError('unreadable') if config['name'] is None else (config, project.root)
+            with self.subTest(case=case), patch.object(toolchain.C, 'read_config', side_effect=[result]), \
+                    patch.object(toolchain, 'repository', return_value={'name': 'main'}):
+                [group], _, errors = toolchain.repositories([project], extras=False)
+                self.assertEqual(bool(errors), config['name'] is None)
+                self.assertEqual({k: group.get(k) for k in case['expect']}, case['expect'])
+
     def test_rows_follow_commit_mode_and_pre_push_exemption(self):
         from pgtool import toolchain
 
