@@ -6,6 +6,7 @@ import { modelsMaySync } from "../server/models.ts";
 import type { PluginBundle } from "../server/plugindir.ts";
 import { toolchainHandlers } from "../server/toolchain.ts";
 import type { DispatchKind, PlanMode } from "../shared/board.ts";
+import { problem } from "../shared/problem.ts";
 import { ENABLE_TOOLS_PATCH, toolBlock, type ToolNeed, toolNeed, toolSwitch } from "../shared/hosttools.ts";
 import bundleInfo from "../shared/toolchain-bundle.json" with { type: "json" };
 
@@ -88,6 +89,21 @@ test("安装同意前启动和查询只读，之后查询会补链", async () =>
     ["toolchain", "install", "--skills", bundle.skills, "--dir", directory, "--json"],
     ...Array.from({ length: 2 }, () => ["toolchain", "refresh", "--skills", bundle.skills, "--json"]),
   ]);
+});
+
+test("工具链刷新缺 Python 或 Git 时直接提示，不再查询状态", async () => {
+  for (const code of ["python-git-missing", "python-missing", "git-missing"]) {
+    const { calls, deps } = fixture();
+    const handlers = toolchainHandlers({
+      ...deps, consented: async () => true,
+      pg: async (args) => {
+        calls.push(args);
+        return { code: null, stdout: "", stderr: code, problem: problem(code) };
+      },
+    });
+    assert.deepEqual((await handlers.status({})).error, problem(code));
+    assert.deepEqual(calls, [["toolchain", "refresh", "--skills", bundle.skills, "--json"]]);
+  }
 });
 
 test("启动时仅在已同意刷新且路径暂缺时重查一次", async () => {
