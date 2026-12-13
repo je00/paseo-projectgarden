@@ -476,7 +476,9 @@ export function editSession({ close, save, afterPress }: { close(): void; save()
  * 「想法」段头「选择」右边那一格（选择模式里换成「已选 N 条」「立项」「完成」）：归类立项的会话在跑、等回话时是「归类立项中」（group-busy）；拿到编号的
  * 想法两条以上是「归类立项」（group）；只有一条、它没在立项时是「立项」（promote，直接立这一条）；别的不画（null）。
  */
-export function headAction(count: number, grouping: boolean, oneHeld: boolean): "group-busy" | "group" | "promote" | null {
+export type HeadAction = "group-busy" | "group" | "promote" | null;
+
+export function headAction(count: number, grouping: boolean, oneHeld: boolean): HeadAction {
   if (grouping) return "group-busy";
   if (count >= 2) return "group";
   return count === 1 && !oneHeld ? "promote" : null;
@@ -1003,7 +1005,7 @@ export const panelScope = createPanelScope();
  * 面板列表顶上那一条的按钮（没有拖动排序）：两条以上才有「选择」；右边一格照 headAction（归类立项中、归类立项、只有一条没在立项时的「立项」）。
  * 所以 0 条什么都没有（归类在跑时仍是「归类立项中」），1 条只有「立项」。count 是拿到编号的想法条数。
  */
-export function panelHead(count: number, grouping: boolean, oneHeld: boolean): { select: boolean; action: ReturnType<typeof headAction> } {
+export function panelHead(count: number, grouping: boolean, oneHeld: boolean): { select: boolean; action: HeadAction } {
   return { select: count >= 2, action: headAction(count, grouping, oneHeld) };
 }
 
