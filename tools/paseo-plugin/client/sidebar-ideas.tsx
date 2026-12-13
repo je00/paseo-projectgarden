@@ -2,7 +2,7 @@
 // 在哪一页都能看、记、改、删、立项、归类立项，不用先进项目页（只有拖动排序留在项目页）。
 // 自上而下：顶栏固定一行，左边是选中项目的标题按钮（小图标、名字一行截断、面板里列的条数、下拉箭头；只有一个项目时没有箭头、点不开），
 // 右边是跳这个项目项目页的图标按钮；点开标题，顶栏下面整块换成项目列表（ProjectPickerView：搜索框加照看板手排先后的项目行，单层滚，
-// 选完、点回当前项目、点右边的关闭或按 Esc 换回来）。再下面是记想法的框（client/ideas.tsx IdeaBox，
+// 选完、点回当前项目、再点标题或点右边的关闭换回来；Esc 照旧是宿主关掉整个面板，草稿留着）。再下面是记想法的框（client/ideas.tsx IdeaBox，
 // 草稿是侧栏和命令面板共用的那一份，不分项目，换项目不丢）、列表顶上一条按钮（两条以上「选择」「归类立项」，一条只有「立项」，选择模式里「立项 N」「完成」），
 // 再是这个项目全部的想法（不折成 3 条）和项目时间轴「立项」段的需求（待澄清、澄清中、待答、待细化、细化中，拆完步骤进了「开发」段才离开），
 // 两组在同一个滚动区里「想法」在上、「立项」在下，各带一行小标题、各一张卡片，空的组不画；只有这一块滚。这几块之外都不滚，整块限高
@@ -268,7 +268,7 @@ function PanelBody({
             )}
           </View>
           {open ? (
-            <ProjectPickerView projects={projects} project={project} onPick={pick} onClose={shut} />
+            <ProjectPickerView projects={projects} project={project} onPick={pick} />
           ) : (
             <>
               <PanelInput project={project} compact={compact} input={input} />
@@ -538,7 +538,7 @@ function TopIcon({ icon, label, tip = false, onPress }: { icon: "ExternalLink" |
   );
 }
 
-/** 输入法选字时按的键（网页端），不算上下移、回车、Esc。 */
+/** 输入法选字时按的键（网页端），不算上下移、回车。 */
 function composing(event: { nativeEvent: unknown }): boolean {
   const key = event.nativeEvent as { isComposing?: boolean; keyCode?: number };
   return !!key.isComposing || key.keyCode === 229;
@@ -547,18 +547,16 @@ function composing(event: { nativeEvent: unknown }): boolean {
 /**
  * 点开项目标题后顶栏下面那一块：搜索框（一直在；宽屏挂上就聚焦，窄屏不聚焦、免得键盘顶上来挡住列表）和一张卡片里单层滚的项目行
  * （照看板手排的先后；小图标、名字一行截断、条数，选着的主色淡底加勾）。没有搜索词时选着的那行不在第一屏就滚过去。
- * 网页端在框里上下键挪高亮（到头绕回）、回车选高亮的那个、Esc 只收起列表。搜索词跟着这块卸掉清空。
+ * 网页端在框里上下键挪高亮（到头绕回）、回车选高亮的那个（Esc 宿主在捕获阶段先拿走、关整个面板，这里收不到）。搜索词跟着这块卸掉清空。
  */
 function ProjectPickerView({
   projects,
   project,
   onPick,
-  onClose,
 }: {
   projects: { id: string; name: string }[];
   project: string;
   onPick(project: string): void;
-  onClose(): void;
 }) {
   const i18n = useI18n();
   const { styles, compact } = useBoardContext();
@@ -581,7 +579,7 @@ function ProjectPickerView({
   const keys =
     Platform.OS === "web"
       ? {
-          onKeyPress: (event: { nativeEvent: unknown; preventDefault(): void; stopPropagation(): void }) => {
+          onKeyPress: (event: { nativeEvent: unknown; preventDefault(): void }) => {
             if (composing(event)) return;
             const key = (event.nativeEvent as { key?: string }).key;
             if (key === "ArrowDown" || key === "ArrowUp") {
@@ -592,10 +590,6 @@ function ProjectPickerView({
             } else if (key === "Enter") {
               event.preventDefault();
               enter();
-            } else if (key === "Escape") {
-              event.preventDefault();
-              event.stopPropagation();
-              onClose();
             }
           },
         }

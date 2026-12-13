@@ -398,7 +398,7 @@ describe("侧栏种子按钮和命令面板的「想法」面板（client/sideba
     for (const [offset, y, want] of shows) assert.equal(scrollToShow(offset, 100, y, 34), want, `${offset} ${y}`);
   });
 
-  test("顶栏是项目标题按钮加跳项目页图标，没有一排标签和「打开 ›」；项目列表的文案中英文都有；Esc 拦住只收列表", () => {
+  test("顶栏是项目标题按钮加跳项目页图标，没有一排标签和「打开 ›」；项目列表的文案中英文都有；Esc 不拦，交宿主关整个面板", () => {
     for (const lang of ["en", "zh"] as const) {
       const words: Record<string, string> = ideasWords[lang];
       for (const key of ["openLabel", "switchProject", "closePicker", "searchProjects", "clearSearch", "noProjectMatch"]) assert.ok(words[key], `${lang} ${key}`);
@@ -409,7 +409,7 @@ describe("侧栏种子按钮和命令面板的「想法」面板（client/sideba
     assert.match(panel, /<TopIcon icon="ExternalLink" label=\{i18n\.t\("ideas\.openLabel", \{ project: name \}\)\} tip onPress=\{openProject\} \/>/);
     assert.match(panel, /<ProjectIcon project=\{project\} size=\{18\} \/>/);
     assert.match(panel, /autoFocus=\{!compact\}/);
-    assert.match(panel, /key === "Escape"\) \{\s*event\.preventDefault\(\);\s*event\.stopPropagation\(\);\s*onClose\(\);/);
+    assert.doesNotMatch(panel, /"Escape"/, "网页端宿主先拿走 Esc，面板里不写收不到的分支");
     assert.match(panel, /if \(id !== project\) onPick\(id\);\s*shut\(\);/, "点回当前项目不换、不重置");
   });
 
