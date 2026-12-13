@@ -63,6 +63,7 @@ import {
   panelGroups,
   panelHead,
   panelScope,
+  scrollToShow,
   stepProjectIndex,
   submitDraft,
   tabCount,
@@ -563,9 +564,10 @@ function ProjectPickerView({
   const { styles, compact } = useBoardContext();
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
+  const field = useRef<NativeTextInput>(null);
   const shown = filterPanelProjects(projects, query);
   const [active, setActive] = useState(() => shown.findIndex((p) => p.id === project));
-  const reveal = useRevealRow();
+  const scroller = usePickerScroll(Math.max(0, shown.findIndex((p) => p.id === project)), !query);
   const search = (text: string) => {
     setQuery(text);
     // 有词时高亮第一个搜到的（回车直接选它），清空了回到选着的那个
@@ -584,7 +586,9 @@ function ProjectPickerView({
             const key = (event.nativeEvent as { key?: string }).key;
             if (key === "ArrowDown" || key === "ArrowUp") {
               event.preventDefault();
-              setActive((at) => stepProjectIndex(at, key === "ArrowDown" ? 1 : -1, shown.length));
+              const next = stepProjectIndex(active, key === "ArrowDown" ? 1 : -1, shown.length);
+              setActive(next);
+              scroller.show(next);
             } else if (key === "Enter") {
               event.preventDefault();
               enter();
@@ -601,6 +605,7 @@ function ProjectPickerView({
       <View style={[styles.pickerSearch, focused ? styles.pickerSearchOn : null]}>
         <Icon name="Search" size={15} color={styles.iconMuted} />
         <TextInput
+          ref={field}
           value={query}
           onChangeText={search}
           onFocus={() => setFocused(true)}
@@ -616,14 +621,26 @@ function ProjectPickerView({
           {...keys}
         />
         {query ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("ideas.clearSearch")} hitSlop={8} onPress={() => search("")}>
+          <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("ideas.clearSearch")} hitSlop={8}
+            onPress={() => {
+              search("");
+              // 清空了光标留在框里接着搜、上下键照常用（宽屏；窄屏不顶出键盘）
+              if (!compact) field.current?.focus();
+            }}
+          >
             <Icon name="X" size={15} color={styles.iconMuted} />
           </Pressable>
         ) : null}
       </View>
       <Card styles={styles} style={styles.ideaPickerList}>
-        <ScrollView ref={reveal.scroll} onLayout={(e) => reveal.view(e.nativeEvent.layout.height)} contentContainerStyle={styles.ideaPickerRows}>
-          <View accessibilityRole="radiogroup">
+        <ScrollView
+          ref={scroller.scroll}
+          onLayout={(e) => scroller.view(e.nativeEvent.layout.height)}
+          onScroll={(e) => scroller.scrolled(e.nativeEvent.contentOffset.y)}
+          scrollEventThrottle={32}
+          contentContainerStyle={styles.ideaPickerRows}
+        >
+          <View accessibilityRole="radiogroup" onLayout={(e) => scroller.base(e.nativeEvent.layout.y)}>
             {shown.map((p, index) => (
               <PickerRow
                 key={p.id}
@@ -631,7 +648,7 @@ function ProjectPickerView({
                 name={p.name}
                 on={p.id === project}
                 active={!compact && index === active}
-                onLayout={p.id === project && !query ? reveal.row : undefined}
+                onLayout={index === 0 ? (e) => scroller.row(e.nativeEvent.layout.height) : undefined}
                 onPress={() => onPick(p.id)}
               />
             ))}
@@ -643,15 +660,20 @@ function ProjectPickerView({
   );
 }
 
-/** 打开项目列表时选着的那行在第一屏下面就滚过去一次：列表可见高、那行在内容里的位置都量到了才定。 */
-function useRevealRow() {
+/**
+ * 项目列表怎么滚：量着列表可见高、滚到哪、行高（项目行都是一行、一样高，第 n 行在 base + n × 行高，筛过以后也照算，不靠每行重报位置）。
+ * 打开时（reveal：没有搜索词）选着的那行（first）在第一屏下面就滚到中间，只一次；键盘挪高亮挪到看不见的行，滚到刚好看全它
+ * （ideas-store.ts scrollToShow）。
+ */
+function usePickerScroll(first: number, reveal: boolean) {
   const scroll = useRef<NativeScrollView>(null);
-  const spot = useRef({ view: null as number | null, y: null as number | null, h: 0, done: false });
+  const spot = useRef({ view: null as number | null, base: 0, offset: 0, row: null as number | null, done: !reveal });
   const settle = () => {
     const s = spot.current;
-    if (s.done || s.view === null || s.y === null) return;
+    if (s.done || s.view === null || s.row === null) return;
     s.done = true;
-    if (s.y + s.h > s.view) scroll.current?.scrollTo({ y: Math.max(0, s.y + s.h / 2 - s.view / 2), animated: false });
+    const y = s.base + first * s.row;
+    if (y + s.row > s.view) scroll.current?.scrollTo({ y: Math.max(0, y + s.row / 2 - s.view / 2), animated: false });
   };
   return {
     scroll,
@@ -659,10 +681,24 @@ function useRevealRow() {
       spot.current.view = height;
       settle();
     },
-    row(event: { nativeEvent: { layout: { y: number; height: number } } }) {
-      spot.current.y = event.nativeEvent.layout.y;
-      spot.current.h = event.nativeEvent.layout.height;
+    base(y: number) {
+      spot.current.base = y;
       settle();
+    },
+    scrolled(y: number) {
+      spot.current.offset = y;
+    },
+    row(height: number) {
+      spot.current.row = height;
+      settle();
+    },
+    show(index: number) {
+      const s = spot.current;
+      if (s.view === null || s.row === null || index < 0) return;
+      const to = scrollToShow(s.offset, s.view, s.base + index * s.row, s.row);
+      if (to === null) return;
+      s.offset = to;
+      scroll.current?.scrollTo({ y: to, animated: false });
     },
   };
 }

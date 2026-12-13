@@ -1040,6 +1040,16 @@ export function stepProjectIndex(current: number, delta: 1 | -1, total: number):
 }
 
 /**
+ * 项目列表滚到哪能看全一行：列表此刻滚到 offset、可见高 view，那行在内容里从 y 起、高 h。已经看全不用滚（null）；在上面贴上沿、
+ * 在下面贴下沿，各留 pad。键盘挪高亮挪到看不见的行时用（回车选的就是看得见的那行）。
+ */
+export function scrollToShow(offset: number, view: number, y: number, h: number, pad = 4): number | null {
+  if (y < offset) return Math.max(0, y - pad);
+  if (y + h > offset + view) return y + h - view + pad;
+  return null;
+}
+
+/**
  * 面板列表区画哪几组（同一个滚动区，「想法」在上、「立项」在下，空的组不画小标题和卡片）：「想法」组有想法或归类立项在跑时画
  * （没有想法时只有小标题和段头按钮那一行），「立项」组有立项段的需求时画。focus 是一打开要不要把光标放进框里：宽屏都放；
  * 窄屏只在两组都空时放（键盘顶上来会挡住列表）。

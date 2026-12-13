@@ -22,6 +22,7 @@ import {
   panelHead,
   projectOfRoot,
   removeArm,
+  scrollToShow,
   selectStore,
   stepProjectIndex,
   tabCount,
@@ -366,7 +367,7 @@ describe("侧栏种子按钮和命令面板的「想法」面板（client/sideba
     for (const [name, ideas, promoting, grouping, compact, want] of cases) assert.deepEqual(panelGroups(ideas, promoting, grouping, compact), want, name);
   });
 
-  test("顶栏项目列表：两个项目以上才点得开；搜索按空白分词、不分大小写、照看板先后，没词原样；上下键到头绕回、空列表 -1", () => {
+  test("顶栏项目列表：两个项目以上才点得开；搜索按空白分词、不分大小写、照看板先后，没词原样；上下键到头绕回、空列表 -1，挪出可见区跟着滚", () => {
     assert.deepEqual([0, 1, 2, 20].map(canOpenProjectPicker), [false, false, true, true]);
     const list = [{ name: "Project Garden" }, { name: "Shop Ops" }, { name: "garden tools" }, { name: "甲项目开发" }];
     const cases: [string, string, string[]][] = [
@@ -387,6 +388,14 @@ describe("侧栏种子按钮和命令面板的「想法」面板（client/sideba
       [0, 1, 0, -1],
     ];
     for (const [at, delta, total, want] of steps) assert.equal(stepProjectIndex(at, delta, total), want, `${at} ${delta} ${total}`);
+    // 高亮挪到看不见的行滚到刚好看全：列表滚到 offset、可见高 100，行 [y, y+34)
+    const shows: [number, number, number | null][] = [
+      [0, 40, null],
+      [0, 90, 28],
+      [200, 150, 146],
+      [200, 2, 0],
+    ];
+    for (const [offset, y, want] of shows) assert.equal(scrollToShow(offset, 100, y, 34), want, `${offset} ${y}`);
   });
 
   test("顶栏是项目标题按钮加跳项目页图标，没有一排标签和「打开 ›」；项目列表的文案中英文都有；Esc 拦住只收列表", () => {

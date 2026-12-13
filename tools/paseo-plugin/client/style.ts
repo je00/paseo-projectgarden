@@ -958,7 +958,8 @@ export function makeStyles(theme: PluginTheme, compact: boolean) {
     // pickerSearch，一张卡片里单层滚的项目行 ideaPickerRow，选着的主色淡底、名字和数主色字、右边勾，键盘高亮浅底，选着又高亮深一档；搜不到居中灰字）。
     // 「想法」组小标题那行右边是段头按钮。选择模式没有轨道：按得到的那块不往左伸（ideaInlineReach），行左留白加宽到放得下勾选框和 8 的间隔（ideaInlineRow，
     // 勾上的主色淡底铺满整行），勾选框叠在这截留白上（ideaInlineCheck，压在行的底色上面）
-    ideaPanelTop: { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const, gap: 6, minHeight: 30 },
+    // 顶栏压在下面几块上面（网页端每块 View 自成一层，不抬高的话悬停提示被记想法的框盖住）
+    ideaPanelTop: { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const, gap: 6, minHeight: 30, zIndex: 2 },
     ideaTrigger: {
       flexDirection: "row" as const,
       alignItems: "center" as const,
