@@ -78,11 +78,11 @@ test("满槽入口跳来的项目在折叠里就先展开，露着的不动", ()
   assert.equal(foldLimitProjects(nine, false, "没有这个").hidden, 3);
 });
 
-test("交给 pg limit set 的参数：项目带 --project，恢复写 default", () => {
-  assert.deepEqual(limitSetArgs({ project: null, value: 6 }), ["limit", "set", "6"]);
-  assert.deepEqual(limitSetArgs({ project: null, value: null }), ["limit", "set", "default"]);
-  assert.deepEqual(limitSetArgs({ project: "甲", value: 2 }), ["limit", "set", "2", "--project", "甲"]);
-  assert.deepEqual(limitSetArgs({ project: "甲", value: null }), ["limit", "set", "default", "--project", "甲"]);
+test("pg limit set：项目短名连同 --project= 只占一个参数，恢复写 default", () => {
+  for (const [project, args] of [[null, []], ["-demo", ["--project=-demo"]], ["甲", ["--project=甲"]]] as const) {
+    assert.deepEqual(limitSetArgs({ project, value: 2 }), ["limit", "set", "2", ...args]);
+    assert.deepEqual(limitSetArgs({ project, value: null }), ["limit", "set", "default", ...args]);
+  }
 });
 
 test("读不了的项目只有 id、name、error，别的键补成 null", () => {
@@ -122,7 +122,7 @@ test("改成了先重算看板再回新读的", async () => {
   const out = await setLimit(f.deps, { project: "甲", value: 2, lang: "zh" });
   assert.equal(out.ok, true);
   assert.equal(out.data?.projects[0]?.override, 2);
-  assert.deepEqual(f.calls, [["limit", "set", "2", "--project", "甲"], ["limit", "show", "--json"]]);
+  assert.deepEqual(f.calls, [["limit", "set", "2", "--project=甲"], ["limit", "show", "--json"]]);
   assert.equal(f.refreshed(), 1);
 });
 

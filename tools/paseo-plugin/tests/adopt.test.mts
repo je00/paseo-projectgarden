@@ -158,38 +158,40 @@ test("真 pg 按真实路径认项目，接入立即可从看板找到，默认�
   assert.deepEqual((await handleCandidates({}, context)).order, { "已接入": 0, "乙项目": 1 });
 });
 
-test("初始化和选装钩子使用 Paseo 根目录和新计划，并在返回项目前刷新看板", async () => {
-  const root = join(env.tmp, "confirmed-folder");
-  mkdirSync(root);
-  const repo = { root, key: "local:plain", keys: [], repos: [{ path: root }], config: "/plan/config.json" };
-  const calls: (string[] | string)[] = [];
-  let initialized = false;
-  let refreshed = false;
-  const handlers = fakeHost({
-    list: async () => [project("folder", root, undefined, "non_git")],
-    realpath: async (path) => realpathSync(path),
-    governed: async () => initialized ? [repo] : [],
-    boardProjects: async () => refreshed ? [{ id: "plain", name: "plain", root, key: repo.key, zero_commit: true }] : [],
-    refresh: async () => { calls.push("refresh"); refreshed = true; },
-    pg: async (args) => {
-      calls.push(args);
-      if (args[1] === "init") initialized = true;
-      return { code: 0, stdout: "", stderr: "" };
-    },
+for (const [name, id] of [["folder", "folder"], [" --Demo & Co ", "Demo-Co"], ["-甲 乙", "甲-乙"]]) {
+  test(`接入「${name}」原样传名，用新计划装钩子，刷新后返回看板短名`, async () => {
+    const root = join(env.tmp, id);
+    mkdirSync(root);
+    const repo = { root, key: "local:plain", keys: [], repos: [{ path: root }], config: "/plan/config.json" };
+    const calls: (string[] | string)[] = [];
+    let initialized = false;
+    let refreshed = false;
+    const handlers = fakeHost({
+      list: async () => [project("folder", root, undefined, "non_git", name)],
+      realpath: async (path) => realpathSync(path),
+      governed: async () => initialized ? [repo] : [],
+      boardProjects: async () => refreshed ? [{ id, name: name.trim(), root, key: repo.key, zero_commit: true }] : [],
+      refresh: async () => { calls.push("refresh"); refreshed = true; },
+      pg: async (args) => {
+        calls.push(args);
+        if (args[1] === "init") initialized = true;
+        return { code: 0, stdout: "", stderr: "" };
+      },
+    });
+    for (const [projectId, initGit, code] of [["folder", false, "adopt-init-required"], [env.tmp, true, "adopt-gone"]] as const) {
+      assert.equal((await handlers.adopt({ projectId, initGit })).error?.code, code);
+    }
+    assert.deepEqual(calls, []);
+    const added = await handlers.adopt({ projectId: "folder", initGit: true, installHooks: true });
+    assert.ok(added.ok && !added.hookError && !added.healthHint);
+    assert.deepEqual([added.project, added.name], [id, name.trim()]);
+    assert.deepEqual(calls, [
+      ["plan", "init", "--root", root, `--name=${name}`, "--init-git"],
+      ["hooks", "--config", repo.config],
+      "refresh",
+    ]);
   });
-  for (const [projectId, initGit, code] of [["folder", false, "adopt-init-required"], [env.tmp, true, "adopt-gone"]] as const) {
-    assert.equal((await handlers.adopt({ projectId, initGit })).error?.code, code);
-  }
-  assert.deepEqual(calls, []);
-  const added = await handlers.adopt({ projectId: "folder", initGit: true, installHooks: true });
-  assert.ok(added.ok && !added.hookError && !added.healthHint);
-  assert.equal(added.project, "plain");
-  assert.deepEqual(calls, [
-    ["plan", "init", "--root", root, "--name=folder", "--init-git"],
-    ["hooks", "--config", repo.config],
-    "refresh",
-  ]);
-});
+}
 
 test("通过 pg 忽略项目、恢复忽略记录、读写自动接入开关", async () => {
   const root = "/code/a";

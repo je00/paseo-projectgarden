@@ -35,33 +35,28 @@ import {
 } from "../client/models-view.ts";
 import { rowLabel, rowName, rowProblemText, typeName, valueIssueText, valueLabel } from "../client/texts.ts";
 import { forgetModelListSync, syncOnRefresh } from "../server/models.ts";
+import * as dispatch from "../server/dispatch.ts";
 import { offeredFromSnapshot, type Snapshot } from "../server/providers.ts";
 import { EN, ZH } from "./i18n.mts";
 
 const MODE = { id: "auto", label: "Auto", description: null, unattended: true };
 const OFFERED: Offered[] = [
-  {
-    provider: "claude",
+  group("claude", {
     label: "Claude",
-    pending: false,
     mode: MODE,
     modes: [MODE],
     models: [
       { id: "claude-opus-5-5", name: "Opus 5.5", efforts: ["low", "medium", "high", "xhigh", "max"], defaultEffort: "medium" },
       { id: "claude-haiku-5-5", name: "Haiku 5.5", efforts: [], defaultEffort: null },
     ],
-    error: null,
-  },
-  {
-    provider: "codex",
+  }),
+  group("codex", {
     label: "Codex",
-    pending: false,
     mode: MODE,
     modes: [MODE],
     models: [{ id: "gpt-6.2-sol", name: "GPT-6.2 Sol", efforts: ["low", "max"], defaultEffort: "low" }],
-    error: null,
-  },
-  { provider: "copilot", label: "Copilot", pending: false, mode: null, modes: [], models: [], error: problem("provider-error", {}, "没装好或没登录") },
+  }),
+  group("copilot", { label: "Copilot", error: problem("provider-error", {}, "没装好或没登录") }),
 ];
 
 function group(provider: string, over: Partial<Offered> = {}): Offered {
@@ -330,6 +325,13 @@ describe("显示名：实时清单、pg 缓存、编号依次取", () => {
     assert.equal(valueLabel(ZH, sol, OFFERED, stale), "Codex · GPT-6.2 Sol · max");
     assert.deepEqual([cachedNames(null), cachedNames([1]), Object.keys(CACHED)], [{}, {}, ["off", "gone"]]);
   });
+});
+
+test("派发和设置读写模型表：项目短名连同 --project= 只占一个参数，本机默认不带项目", () => {
+  for (const [project, args] of [[null, []], ["-demo", ["--project=-demo"]], ["甲", ["--project=甲"]]] as const) {
+    assert.deepEqual(dispatch.modelTableArgs(project, "show"), ["models", "show", ...args]);
+    assert.deepEqual(dispatch.modelTableArgs(project, "set", "{}"), ["models", "set", "{}", ...args]);
+  }
 });
 
 describe("交给 pg 的清单", () => {
