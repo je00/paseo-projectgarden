@@ -16,7 +16,7 @@ Contents: Files · Short names and titles · Requirement page · Step file · PL
 └── steps/<slug>.md              one file per step; when complete, moves to steps/done/
 ```
 - File names, directory names and property keys are English; contents are in the project's `language`.
-- The glossary `GLOSSARY.md` and decision records `docs/adr/` live in the code repository, formatted per the domain-modeling skill. When to update them: the dev-workflow skill, “Step session”.
+- The glossary `GLOSSARY.md` and decision records `docs/adr/` live in the code repository, formatted per the domain-modeling skill (or the dev-workflow skill, `references/questioning-and-modeling.md` “Domain modeling” if unavailable). When to update them: the dev-workflow skill, “Step session”.
 - No separate page for the approach: an approach for one step goes in that step file; one shared by several steps or covering the whole requirement goes in the requirement page's “Approach”. Other working files hang on a step per rule 8 of the projectgarden-rules skill's eight rules.
 - Properties (at the top of requirement pages and step files): first line `---`, up to the next `---`; one `key: value` per line, the value is a string or a `[a, b]` list; no multi-line values, nesting or comments. Unknown keys fail.
 
@@ -185,7 +185,7 @@ Find the managed plan repository with `pg plan path`. The structured write comma
 | Task | Command |
 |---|---|
 | Register a requirement | `pg req add <slug> "<title>" --original "<original text>" [--from owner\|session] [--who "<session>"]` generates the requirement page in the project's language and appends it to `PLAN.md`. `--from session` confirms on the spot. For promotion, follow [Ideas](#ideas) |
-| Confirm | `pg req confirm <requirement> [--skill <skill>] [--on <YYYY-MM-DD>]`: the skill defaults to config `grill_skill`, or `grill-with-docs` if unset; after a change of mind and new questioning, run it again with the new date |
+| Confirm | `pg req confirm <requirement> [--skill <skill>] [--on <YYYY-MM-DD>]`: defaults to config `grill_skill`, or `grill-with-docs` if unset; pass `--skill` when questioning falls back per the dev-workflow skill, `references/questioning-and-modeling.md` “Skill selection”, or `--skill auto` for auto modes; after a change of mind and new questioning, run it again with the new date |
 | List requirements | `pg req list` |
 | Order | `pg req order <requirement> [--before <requirement>\|--after <requirement>]` moves it relative to another active requirement or to the end when neither option is supplied |
 | Rename, set who | `pg req rename <requirement> "<new title>"`; `pg req who <requirement> [--who "<session>"]` (without `--who`, anyone may take it) |
