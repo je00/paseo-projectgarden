@@ -28,13 +28,17 @@ const board = (language: "zh" | "en" = "zh", ideas = items) => layersSchema.pars
   overview: { ...layersInput().overview, waiting: [{ project: "p", req: "alpha", step: null, code: "clarify", action: { id: "clarify", req: "alpha" }, blocking_steps: [] }] },
 });
 
+const say = (lang: "zh" | "en", subject: Omit<DispatchSubject, "project">, extra?: string, data = board(lang), active?: ReturnType<typeof activePromotions>) => {
+  const t = findTarget(data, { ...subject, project: "p" }, active);
+  assert.ok(!("code" in t), JSON.stringify(t));
+  return { t, text: promptFor(subject.kind, t, pick, root, extra) };
+};
+
 test("勾几条一起立项：标题用最早一条，标签和开场白按记录先后去重", () => {
-  const t = findTarget(board(), { kind: "promote", project: "p", ideas: [newer, older, newer] });
-  assert.ok(!("code" in t));
+  const { t, text } = say("zh", { kind: "promote", ideas: [newer, older, newer] });
   assert.equal(t.title, "P 规划｜立项 导入也要能跳过重复的");
   const label = ideaLabel(t.ideas.map((i) => i.id));
   assert.deepEqual([label, labelIdeas(label), labelIdeas(undefined)], [`${older},${newer}`, [older, newer], []]);
-  const text = promptFor("promote", t, pick, root);
   assert.match(text, /^你是项目「P」的规划会话：项目负责人要把 2 条想法（编号 i20261201-213000、i20261202-061547）一起立成一条需求/);
   assert.match(text, /^编号 i20261201-213000：\n> 导入也要能跳过重复的\n编号 i20261202-061547：\n> 导出也支持 --all$/m);
   assert.match(text, /`pg req add <短名> "<标题>" --from-idea i20261201-213000 --from-idea i20261202-061547`/);
@@ -69,10 +73,8 @@ describe("归类立项", () => {
     const locks = makeLocks();
     assert.ok(locks.take(sessionReservation({ kind: "promote", project: "p", ideas: ["i20261201-190000"] })));
     const all = [...items, ...["i20261201-200000", "i20261201-190000"].map((id) => ({ id, text: `已经在立项 ${id}`, created_at: 1796150000 }))];
-    const t = findTarget(board("zh", all), group, [...activePromotions(existing), ...locks.inFlight()]);
-    assert.ok(!("code" in t));
+    const { t, text } = say("zh", group, undefined, board("zh", all), [...activePromotions(existing), ...locks.inFlight()]);
     assert.equal(t.title, "P 规划｜归类立项");
-    const text = promptFor("group", t, pick, root);
     assert.match(text, /^你是项目「P」的规划会话：项目负责人要把想法区的想法归类.*派出时有 2 条空闲想法/);
     assert.doesNotMatch(text, /i20261201-(200000|190000)/);
     assert.match(text, /^编号 i20261202-061547：\n> 导出也支持 --all\n编号 i20261201-213000：\n> 导入也要能跳过重复的$/m);
@@ -116,34 +118,22 @@ describe("勾了自动立项、自动澄清", () => {
       /If you created only one, continue in this session following “Auto promotion”/]],
   ];
 
-  const say = (lang: "zh" | "en", subject: Omit<DispatchSubject, "project">, extra?: string) => {
-    const t = findTarget(board(lang), { ...subject, project: "p" });
-    assert.ok(!("code" in t), JSON.stringify(t));
-    return { t, text: promptFor(subject.kind, t, pick, root, extra) };
-  };
-
-  test("人工澄清、立项和两种归类立项的中英文开场白：保留原命令并提示替代追问补 --skill", () => {
-    const manual: [Omit<DispatchSubject, "project">, string, string][] = [
-      [{ kind: "clarify", req: "alpha" }, "`pg req confirm alpha`（", "`pg req confirm alpha` ("],
-      [{ kind: "promote", ideas: [older] }, "`pg req confirm <短名>`（", "`pg req confirm <short-name>` ("],
-      [{ kind: "promote", candidate: "cand1" }, "`pg req confirm cand1`（短名另起了就换成另起的；", "`pg req confirm cand1` (with the other short name if you picked one; "],
-      [{ kind: "group", clarifyMode: "shared" }, "`pg req confirm <短名>`（", "`pg req confirm <short-name>` ("],
-      [{ kind: "group", clarifyMode: "per-requirement" }, "`pg req confirm <短名>`（", "`pg req confirm <short-name>` ("],
-    ];
-    for (const [lang, hint] of [["zh", "替代追问时按「Questioning」补上 `--skill`）"], ["en", "if questioning fell back, add `--skill` per “Questioning”)"]] as const)
-      for (const [subject, zh, en] of manual) {
-        const { text } = say(lang, subject);
-        assert.ok(text.includes(`${lang === "zh" ? zh : en}${hint}`), `${lang} ${subject.kind}`);
-        assert.doesNotMatch(text, /--skill auto/);
-      }
-  });
-
-  test("四种入口的会话名和开场白都换成自动版：不追问，照「Auto promotion」定，带 --skill auto 敲定，拆完步结束", () => {
+  test("四种入口和两种归类方式的中英文开场白：人工提示替代追问补 --skill，自动版保持 --skill auto", () => {
     for (const [lang, subject, title, want] of cases) {
       const { t, text } = say(lang, { ...subject, auto: true });
       assert.deepEqual([t.title, t.auto], [title, "dialog"]);
       for (const re of want) assert.match(text, re, `${lang} ${subject.kind}`);
       assert.doesNotMatch(text, /Questioning|当面追问|ask them directly|替代追问|fell back/);
+      const zh = lang === "zh";
+      const prefix = subject.kind === "clarify" ? "`pg req confirm alpha`"
+        : "candidate" in subject ? (zh ? "`pg req confirm cand1`（短名另起了就换成另起的；" : "`pg req confirm cand1` (with the other short name if you picked one; ")
+        : (zh ? "`pg req confirm <短名>`" : "`pg req confirm <short-name>`");
+      const manualHint = `${prefix}${"candidate" in subject ? "" : zh ? "（" : " ("}${zh ? "替代追问时按「Questioning」补上 `--skill`）" : "if questioning fell back, add `--skill` per “Questioning”)"}`;
+      for (const s of subject.kind === "group" ? [{ ...subject, clarifyMode: "shared" as const }, { ...subject, clarifyMode: "per-requirement" as const }] : [subject]) {
+        const manual = say(lang, s).text;
+        assert.ok(manual.includes(manualHint), `${lang} ${s.kind}`);
+        assert.doesNotMatch(manual, /--skill auto/);
+      }
     }
     const { t, text } = say("zh", { kind: "clarify", req: "alpha", auto: true }, "先做导出");
     assert.match(promptFor("clarify", { ...t, auto: "group" }, pick, root), /项目负责人在「归类立项」的确认框勾了「自动立项」，这个会话由归类会话开出，不追问/);
