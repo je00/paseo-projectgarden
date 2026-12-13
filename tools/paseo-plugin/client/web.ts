@@ -14,6 +14,9 @@ export interface PressTarget {
   addEventListener(type: string, listener: () => void, capture: boolean): void;
 }
 
+/** 松开以后多久（毫秒）里还算刚按过：点在气泡、弹框外面时宿主等点击派完才关，这一下早就松开了。 */
+export const PRESS_RECENT_MS = 1000;
+
 /** 排一个下一轮跑的 fn，返回取消的函数（测试换成手动放的）。 */
 export type Soon = (fn: () => void) => () => void;
 
@@ -25,13 +28,16 @@ const realSoon: Soon = (fn) => {
 /**
  * 失焦以后要做的，等让它失焦的这一下按完、点到的按钮先办完再做（想法原地改：失焦算保存，按在「取消」上的那一下却不能存，
  * client/ideas.tsx IdeaEdit）。鼠标按下就失焦，要等松开；手指是松开以后才失焦、紧接着派点击，所以没按着也排到下一轮。
- * 手机原生端没有网页的按下松开，一律排到下一轮。
+ * 手机原生端没有网页的按下松开，一律排到下一轮。pressedLately：此刻按着、或松开不到 PRESS_RECENT_MS（「想法」面板里原地改的框跟着面板没了，
+ * 刚按过是点到了外面、照常存，没按过是键盘 Esc 关的、不存）。
  */
-export function createPressWatch(target: PressTarget | undefined, soon: Soon = realSoon) {
+export function createPressWatch(target: PressTarget | undefined, soon: Soon = realSoon, now: () => number = Date.now) {
   let down = false;
+  let released = -Infinity;
   let waiting: (() => void)[] = [];
   const release = () => {
     down = false;
+    released = now();
     const run = waiting;
     waiting = [];
     for (const fn of run) soon(fn);
@@ -40,6 +46,7 @@ export function createPressWatch(target: PressTarget | undefined, soon: Soon = r
   target?.addEventListener("pointerup", release, true);
   target?.addEventListener("pointercancel", release, true);
   return {
+    pressedLately: (): boolean => down || now() - released < PRESS_RECENT_MS,
     /** 这一下按完、点击派完再跑 fn。返回取消的函数。 */
     afterPress(fn: () => void): () => void {
       if (!down) return soon(fn);

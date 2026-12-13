@@ -1,10 +1,10 @@
 // 想法（client/ideas.tsx）不碰界面的那部分：记、改、删先在界面上画出来，等 pg 写完、看板重取回来再收掉（pg idea add 0.6 秒、
 // 看板重取再 1 到 2 秒）；pg 没成也先不撤，重取回来以数据为准，真没写进去才撤回、交回原因给界面提示。三个入口（项目页、
-// 侧栏「项目」行的种子按钮、命令面板）共用这一份，侧栏的小框记完马上关，后面的事也照样做完。
+// 侧栏「项目」行的种子按钮、命令面板）共用这一份，面板关了后面的事也照样做完。
 // 挪先后也先画出来（顺序叠加层）：每拖一下把整份顺序交给服务端，服务端停手 2 秒存一次（server/ideas.ts），最后那一下写完、
 // 看板取回来再收掉叠加层，数据跟叠加层不一样（别处又改过、没存上）以数据为准。还有选择模式（勾了哪几条）、操作行的删除点了一下
 // 等确认的是哪一条、点开着哪一行、操作行有什么、原地改怎么收场，输入框的按键、一条想法画几行，想法草稿（框里没记下的字，存在这台设备上），
-// 「记想法」默认记到哪个项目、命令面板要弹的框归谁画。
+// 「记想法」默认记到哪个项目、命令面板要弹的框归谁画；侧栏和命令面板「想法」面板的那组状态、按钮、标签条数、派会话交给哪个宿主。
 // 不引 react、react-native，离线测试直接引（tests/ideas.test.mts）。
 import type { Idea } from "../shared/board";
 import type { IdeaDrafts } from "../shared/layout";
@@ -476,7 +476,9 @@ export function editSession({ close, save, afterPress }: { close(): void; save()
  * 「想法」段头「选择」右边那一格（选择模式里换成「已选 N 条」「立项」「完成」）：归类立项的会话在跑、等回话时是「归类立项中」（group-busy）；拿到编号的
  * 想法两条以上是「归类立项」（group）；只有一条、它没在立项时是「立项」（promote，直接立这一条）；别的不画（null）。
  */
-export function headAction(count: number, grouping: boolean, oneHeld: boolean): "group-busy" | "group" | "promote" | null {
+export type HeadAction = "group-busy" | "group" | "promote" | null;
+
+export function headAction(count: number, grouping: boolean, oneHeld: boolean): HeadAction {
   if (grouping) return "group-busy";
   if (count >= 2) return "group";
   return count === 1 && !oneHeld ? "promote" : null;
@@ -954,3 +956,109 @@ export function createBoxCall() {
 }
 
 export const boxCall = createBoxCall();
+
+// ---------- 侧栏种子按钮和命令面板的「想法」面板 ----------
+
+type CreateOpenStore = typeof createOpenStore;
+type CreateSelectStore = typeof createSelectStore;
+type CreateRemoveArm = typeof createRemoveArm;
+export type OpenStore = ReturnType<CreateOpenStore>;
+export type SelectStore = ReturnType<CreateSelectStore>;
+export type RemoveArm = ReturnType<CreateRemoveArm>;
+
+/**
+ * 一组想法的行跟着哪几份状态走（client/ideas.tsx IdeaRow、段头按钮）：点开着哪一行、选择模式、删除等确认的是哪一条。
+ * 项目页用全局那几份（pageScope）；侧栏和命令面板的「想法」面板用自己的一组（panelScope），两边各点各的、各选各的。
+ * inline：选择模式的勾选框画在行里左边（面板里没有时间轴轨道），也没有拖动把手。
+ */
+export interface IdeaScope {
+  open: OpenStore;
+  select: SelectStore;
+  arm: RemoveArm;
+  inline: boolean;
+}
+
+export const pageScope: IdeaScope = { open: openIdea, select: selectStore, arm: removeArm, inline: false };
+
+/** 面板那一组：reset 在换项目标签、面板关掉时叫，收起点开的行、退出选择模式、等确认的删除恢复。 */
+export function createPanelScope(later: Later = realLater): IdeaScope & { reset(project: string | null): void } {
+  const open = createOpenStore();
+  const select = createSelectStore();
+  const arm = createRemoveArm(later);
+  return {
+    open,
+    select,
+    arm,
+    inline: true,
+    reset(project) {
+      arm.clear();
+      if (!project) return;
+      open.close(project);
+      select.finish(project);
+    },
+  };
+}
+
+export const panelScope = createPanelScope();
+
+/**
+ * 面板列表顶上那一条的按钮（没有拖动排序）：两条以上才有「选择」；右边一格照 headAction（归类立项中、归类立项、只有一条没在立项时的「立项」）。
+ * 所以 0 条什么都没有（归类在跑时仍是「归类立项中」），1 条只有「立项」。count 是拿到编号的想法条数。
+ */
+export function panelHead(count: number, grouping: boolean, oneHeld: boolean): { select: boolean; action: HeadAction } {
+  return { select: count >= 2, action: headAction(count, grouping, oneHeld) };
+}
+
+/** 面板顶上项目标签旁的数：叠过还没写完的记、删之后这个项目画几条；0 条不写数（null）。 */
+export function tabCount(items: readonly Idea[], state: IdeaState, project: string): number | null {
+  const count = shownIdeas(items, state, project).length;
+  return count > 0 ? count : null;
+}
+
+/**
+ * 面板里点了「立项」「立项 N」「归类立项」、点了进行中的会话：先收起面板（close），下一轮再弹派会话确认框、跳会话（run）。
+ * Paseo 网页端气泡、弹框还没收掉就开新的弹框会卡死，所以不在同一轮里开。
+ */
+export function handOff(close: () => void, run: () => void, later: Later = realLater): void {
+  close();
+  later(run, 0);
+}
+
+/**
+ * 面板派会话交给谁：侧栏「项目」行和看板各页各挂一个全局派发宿主（client/dispatch.tsx SidebarDispatchHost），只有排在最前的那个画确认框、
+ * 接派发（owner）；它撤了换下一个。Run 是宿主交来的那份起会话控制器。
+ */
+export function createDispatchBridge<Run>() {
+  const hosts: { id: string; run: Run }[] = [];
+  let owner: { id: string; run: Run } | null = null;
+  const listeners = new Set<Listener>();
+  const settle = () => {
+    const next = hosts[0] ?? null;
+    if (next === owner) return;
+    owner = next;
+    for (const listener of [...listeners]) listener();
+  };
+  return {
+    /** 此刻画确认框的那个宿主（没挂是 null）。 */
+    owner: (): string | null => owner?.id ?? null,
+    /** 它的控制器（没挂是 null）。 */
+    run: (): Run | null => owner?.run ?? null,
+    subscribe(listener: Listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    /** 挂一个宿主；返回撤掉的函数。 */
+    host(id: string, run: Run): () => void {
+      const entry = { id, run };
+      hosts.push(entry);
+      settle();
+      return () => {
+        const at = hosts.indexOf(entry);
+        if (at >= 0) hosts.splice(at, 1);
+        settle();
+      };
+    },
+  };
+}

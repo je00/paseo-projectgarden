@@ -1,6 +1,7 @@
 // 想法的入口：项目栏「需求」页时间轴「想法」段里的框（段头下面、列表正上方，段折着、没有想法也在），项目栏头「规划」左边的种子按钮
 // （「需求」页翻回段里的框、聚焦；「依赖图」「项目数据」页就地弹小框，宽屏是插件自己画的浮层、窄屏从底下弹，直接记到这个项目），
-// 侧栏「项目」行尾的种子按钮弹的小框，命令面板「记想法」弹的框。几处的输入框是同一个（IdeaBox）：能分行、跟着长高，回车记下，
+// 侧栏「项目」行尾的种子按钮和命令面板「想法」弹的面板（client/sidebar-ideas.tsx，复用这里的框、行、段头按钮；行和段头按钮跟着
+// IdeaScopeContext 给的那组状态走，面板里点开的行、选择模式跟项目页各管各的）。几处的输入框是同一个（IdeaBox）：能分行、跟着长高，回车记下，
 // 「记下」在框里：字短时在右端，字长到碰到它或换了行挪到最下面单独一行，字用满框宽。框里没记下的字是想法草稿，存在这台设备上
 // （段里的框和栏头小框按项目共用一份，侧栏种子按钮和命令面板共用一份不分项目；ideas-store.ts createDraftStore）。
 // 记、改、删、挪先画在界面上，等写完、看板重取回来再收（client/ideas-store.ts）；pg 没成以重取的数据为准，真没写进去才撤回、
@@ -15,10 +16,19 @@
 // 只有一条想法时「归类立项」的位置是「立项」，直接立这一条（跟选择模式里勾一条点「立项」一样）。
 // 勾几条点「立项」起一个规划会话（种类 promote，标签 pg.idea 是几条的编号）：这几条字下面一行「立项中：会话名」（点了进那个会话）、勾不上、改不了，
 // 立成需求后一起从数据里消失，新需求进时间轴「立项」段等你澄清。
-import type { PluginTheme } from "@getpaseo/plugin";
-import type { PluginPopoverProps } from "@getpaseo/plugin/client";
 import { Icon, Modal, TextInput, useToast } from "@getpaseo/plugin/client/ui";
-import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  createContext,
+  type ReactNode,
+  type RefObject,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   type GestureResponderEvent,
   Platform,
@@ -34,26 +44,22 @@ import { groupIdeas, type Idea, sessionReservation } from "../shared/board";
 import { IDEA_MAX, ideaText } from "../shared/ideas";
 import { problem } from "../shared/problem";
 import { Card } from "./card";
-import { useProjectSort } from "./adopt";
-import { useBoard, useIdeaCalls } from "./data";
+import { useIdeaCalls } from "./data";
 import { useDispatchBusy } from "./dispatch";
 import { DragHandle, DragRow, type DragSort, useDragSort } from "./drag";
 import { placeIdeaPop, type Rect, type Size } from "./bubble";
 import { measureIn, useHover, useTip } from "./hover";
 import { GardenGlyph } from "./icon";
-import { pressedSpot } from "./here";
 import { useI18n } from "./i18n";
 import {
-  boardProjectNow,
   boxCall,
-  captureStore,
   createPopStore,
-  defaultProject,
   type DraftKey,
   draftStore,
   editSession,
   headAction,
   IDEA_TEXT_BOX,
+  type IdeaScope,
   ideaActs,
   type IdeaCalls,
   ideaClamp,
@@ -61,17 +67,15 @@ import {
   ideaLong,
   ideaStore,
   ideaTextHeight,
-  lastIdeaProjectNow,
   noteIdeaProject,
   NOT_SELECTING,
   openAdded,
-  openIdea,
-  removeArm,
+  pageScope,
+  panelHead,
   savePlace,
   savesOnKey,
   type SavePlace,
   type Selecting,
-  selectStore,
   type ShownIdea,
   shownIdeas,
   slot,
@@ -79,7 +83,7 @@ import {
   submitDraft,
   typingStore,
 } from "./ideas-store";
-import { timelineFold, unfold, useDraftSettings, useIdeaDraft, useOpen, useScroll } from "./memory";
+import { timelineFold, unfold, useIdeaDraft, useOpen, useScroll } from "./memory";
 import { useIdeaFlash, useIdeaFocusIn } from "./search-store";
 import { groupHeld, type Holder, ideaHeld, livePromotions, planningBlocker, type SessionLook, sessionLook } from "./live";
 import { liveNow, useLive } from "./livefeed";
@@ -90,7 +94,6 @@ import {
   IDEA_POP_W,
   IDEA_SAVE,
   ideaTextRoom,
-  makeStyles,
   PROJECT_HEAD,
   PROJECT_TIMELINE,
   type Styles,
@@ -98,18 +101,24 @@ import {
 import { useBoxHeight } from "./textbox";
 import { caretToEnd, focusStill, onPressOutside, pressWatch } from "./web";
 import { busyActionLabel } from "./words";
-import { projectOfSpot } from "./where";
 
 /** 分区里先列几条（最新的在上）。 */
 const SHOWN = 3;
 /** 侧栏小框、窄屏底下弹的框弹出来时宿主连收几次键盘（马上、下一帧、150 毫秒后），过了这么久再聚焦输入框（探路实测）。 */
-const FOCUS_DELAY_MS = 220;
+export const FOCUS_DELAY_MS = 220;
 /** 弹框标题里想法写多长。 */
 const WHERE_MAX = 40;
 
 const NO_IDEAS: readonly Idea[] = [];
 
-function useIdeaState() {
+/** 行和段头按钮跟着哪一组状态走（ideas-store.ts IdeaScope）：项目页是全局那组，侧栏和命令面板的「想法」面板换成自己的。 */
+export const IdeaScopeContext = createContext(pageScope as IdeaScope);
+
+function useScope(): IdeaScope {
+  return useContext(IdeaScopeContext);
+}
+
+export function useIdeaState() {
   return useSyncExternalStore(ideaStore.subscribe, ideaStore.get, ideaStore.get);
 }
 
@@ -120,13 +129,15 @@ function useIdeaHolder(project: string, idea: string | null): SessionLook | null
 
 /** 这个项目点开着哪一行（编号），没有是 null。 */
 function useOpenIdea(project: string): string | null {
-  const get = () => openIdea.of(project);
-  return useSyncExternalStore(openIdea.subscribe, get, get);
+  const { open } = useScope();
+  const get = () => open.of(project);
+  return useSyncExternalStore(open.subscribe, get, get);
 }
 
 /** 这个项目的选择模式（开没开、勾了哪几条）。 */
 export function useSelecting(project: string): Selecting {
-  const all = useSyncExternalStore(selectStore.subscribe, selectStore.get, selectStore.get);
+  const { select } = useScope();
+  const all = useSyncExternalStore(select.subscribe, select.get, select.get);
   return all.get(project) ?? NOT_SELECTING;
 }
 
@@ -282,7 +293,7 @@ function useTyping(): Typing {
  * 按键说明在按钮的悬停提示里（网页端）。onEscape：网页端在框里按 Esc 做什么（栏头小框关掉）。typing：聚焦、失焦要告诉谁（「想法」段的框
  * 告诉手机的悬浮种子按钮）。
  */
-function IdeaBox({
+export function IdeaBox({
   value,
   onChangeText,
   onSubmit,
@@ -422,7 +433,7 @@ function IdeaBox({
  * 记一条（ideaStore.add）。saved 是记上了要做的（弹「已记到…」）：pg 一成就叫，不等看板重取（要多 1 到 2 秒）；pg 没成、
  * 重取回来却已记上（推送被拒）的收尾时叫。opens（项目栏的框）：记上了、看板重取回来后把这一条点开（ideas-store.ts openAdded）。
  */
-function addIdea(
+export function addIdea(
   calls: IdeaCalls,
   project: string,
   body: string,
@@ -453,7 +464,7 @@ function addIdea(
 }
 
 /** 看板上的项目都交给草稿：已经没有的项目的草稿清掉。 */
-function usePruneDrafts(ids: readonly string[] | undefined) {
+export function usePruneDrafts(ids: readonly string[] | undefined) {
   const joined = ids?.join("\n") ?? null;
   useEffect(() => {
     if (joined !== null) draftStore.prune(joined ? joined.split("\n") : []);
@@ -463,9 +474,10 @@ function usePruneDrafts(ids: readonly string[] | undefined) {
 /** 栏头种子按钮翻回「想法」段的框时框上面再留多高：段头一行（最矮的）加段身上留白，再空一点，段头跟着露出来。 */
 const HEAD_ABOVE = PROJECT_TIMELINE.headMinH + PROJECT_TIMELINE.bodyPadTop + 8;
 
-/** 弹出来过 delay 毫秒把光标放进框里、挪到末尾（带着草稿弹出来的接着写）。 */
-function useFocusLater(input: RefObject<NativeTextInput | null>, draft: DraftKey, delay: number) {
+/** 弹出来过 delay 毫秒把光标放进框里、挪到末尾（带着草稿弹出来的接着写）；delay 是 null 不聚焦。 */
+export function useFocusLater(input: RefObject<NativeTextInput | null>, draft: DraftKey, delay: number | null) {
   useEffect(() => {
+    if (delay === null) return;
     const timer = setTimeout(() => {
       const node = input.current;
       node?.focus();
@@ -767,7 +779,7 @@ export function IdeaPopLayer({ rootSize }: { rootSize: Size }) {
  * 行左边的时间轴轨道上（style.ts IDEA_PICK），按得到的那块往左伸到它（ideaReach），点勾选框、点字一样；把手叠在行右上角，
  * 按在它上面只点不拖也算点了这一行。勾选的那块不包着把手（网页端拖完松手不勾）。edge 是贴着卡片上下边时的圆角。
  */
-function IdeaRow({
+export function IdeaRow({
   project,
   idea,
   selecting,
@@ -784,6 +796,7 @@ function IdeaRow({
 }) {
   const i18n = useI18n();
   const { styles } = useBoardContext();
+  const scope = useScope();
   const [full, setFull] = useState(null as number | null);
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -807,8 +820,11 @@ function IdeaRow({
     const locked = !id || !!holder;
     const on = checked && !locked;
     const toggle = () => {
-      if (id) selectStore.toggle(project, id);
+      if (id) scope.select.toggle(project, id);
     };
+    // 面板里没有轨道：勾选框画在行里左边（styles.ideaInlineReach、ideaInlineCheck）
+    const reach = scope.inline ? styles.ideaInlineReach : styles.ideaReach;
+    const check = scope.inline ? [styles.ideaCheck, styles.ideaInlineCheck] : styles.ideaCheck;
     const box = (
       <View style={[styles.ideaCheckBox, on ? styles.ideaCheckOn : null, locked ? { opacity: 0.4 } : null]}>
         {on ? <Icon name="Check" size={11} color={styles.p.accentForeground} /> : null}
@@ -820,13 +836,13 @@ function IdeaRow({
       <View>
         {locked ? (
           // 锁着的行不套 disabled 的 Pressable：灰掉的勾选框只是画出来的，底下的会话子行网页端、手机上都点得进
-          <View style={styles.ideaReach}>
+          <View style={reach}>
             <View
               accessible
               accessibilityRole="checkbox"
               accessibilityLabel={i18n.t("ideas.pick", { text: idea.text })}
               accessibilityState={{ checked: false, disabled: true }}
-              style={styles.ideaCheck}
+              style={check}
             >
               {box}
             </View>
@@ -847,9 +863,9 @@ function IdeaRow({
             onHoverIn={() => setHovered(true)}
             onHoverOut={() => setHovered(false)}
             onPress={toggle}
-            style={styles.ideaReach}
+            style={reach}
           >
-            <View style={styles.ideaCheck}>{box}</View>
+            <View style={check}>{box}</View>
             <View style={[styles.ideaRow, edge, on ? styles.ideaRowOn : hovered ? styles.outlineHover : null]}>
               <View style={styles.ideaBody}>{words}</View>
             </View>
@@ -870,7 +886,7 @@ function IdeaRow({
     );
   }
   const setOpen = (next: boolean) => {
-    if (id) (next ? openIdea.open : openIdea.closeIf)(project, id);
+    if (id) (next ? scope.open.open : scope.open.closeIf)(project, id);
   };
   return (
     <View ref={row} collapsable={false} style={[styles.ideaRow, flash ? styles.ideaFlash : null]}>
@@ -1019,20 +1035,21 @@ function RemoveAct({ project, id, text }: { project: string; id: string; text: s
   const i18n = useI18n();
   const calls = useIdeaCalls();
   const toast = useToast();
-  const armed = useSyncExternalStore(removeArm.subscribe, removeArm.get, removeArm.get) === slot(project, id);
+  const { arm, open } = useScope();
+  const armed = useSyncExternalStore(arm.subscribe, arm.get, arm.get) === slot(project, id);
   const node = useRef(null as View | null);
   useEffect(() => {
     if (!armed) return;
-    const off = onPressOutside(node.current, removeArm.clear);
+    const off = onPressOutside(node.current, arm.clear);
     return () => {
       off();
       // 行收起了、删掉了时别留着等确认
-      removeArm.clearIf(project, id);
+      arm.clearIf(project, id);
     };
-  }, [armed, project, id]);
+  }, [armed, arm, project, id]);
   const remove = () => {
-    removeArm.clear();
-    openIdea.closeIf(project, id);
+    arm.clear();
+    open.closeIf(project, id);
     void ideaStore.remove(calls, project, id).then((failure) => {
       if (failure) toast.error(i18n.t("ideas.removeFailed", { reason: failureText(i18n, failure) }));
     });
@@ -1044,7 +1061,7 @@ function RemoveAct({ project, id, text }: { project: string; id: string; text: s
       label={i18n.t(armed ? "ideas.confirmRemove" : "ideas.remove")}
       a11y={i18n.t(armed ? "ideas.confirmRemoveLabel" : "ideas.removeLabel", { text })}
       tone={armed ? "danger" : undefined}
-      onPress={() => (armed ? remove() : removeArm.arm(project, id))}
+      onPress={() => (armed ? remove() : arm.arm(project, id))}
     />
   );
 }
@@ -1160,6 +1177,7 @@ function IdeaEdit({
   const input = useRef<NativeTextInput>(null);
   const line = styles.text.lineHeight;
   const typing = useTyping();
+  const { open, inline } = useScope();
   const box = useBoxHeight(input, text, { min: line, max: Infinity }, { initial: height ?? line, fit: (content) => Math.max(line, Math.ceil(content)) });
   const latest = useRef({ onClose, save: () => {} });
   latest.current = {
@@ -1193,13 +1211,21 @@ function IdeaEdit({
       session.submit();
     };
   }, []);
+  // 「想法」面板（网页端）：宿主的气泡、弹框在窗口捕获阶段先拿走 Esc 关掉自己，框里收不到 Esc；面板关了框跟着没了时，刚按过（点到外面）照常存，
+  // 没按过就是键盘关的，当取消。赶在拿掉框之前定（layout 的收尾），失焦排的存就不再作数
+  useLayoutEffect(
+    () => () => {
+      if (inline && Platform.OS === "web" && !pressWatch().pressedLately()) session.cancel();
+    },
+    [],
+  );
   // 这一行要收起了（点了别的行、进了选择模式）：趁框还在先失焦。等到拿掉框的那一次提交里再失焦就晚了，安卓把焦点交给栏头记想法的框、键盘不收
   useEffect(
     () =>
-      openIdea.subscribe(() => {
-        if (openIdea.of(project) !== id) input.current?.blur();
+      open.subscribe(() => {
+        if (open.of(project) !== id) input.current?.blur();
       }),
-    [project, id],
+    [open, project, id],
   );
   return (
     <>
@@ -1243,15 +1269,19 @@ function IdeaEdit({
 export function IdeasHeadButtons({ project, ideas }: { project: string; ideas: ShownIdea[] }) {
   const i18n = useI18n();
   const { styles } = useBoardContext();
+  const scope = useScope();
   const selecting = useSelecting(project);
   const holder = useLive((live) => groupHeld(live, project).holder);
   const ids = ideas.flatMap((i) => (i.id ? [i.id] : []));
   const oneHeld = useLive((live) => ids.length === 1 && ideaHeld(live, project, ids).holder !== null);
   if (selecting.on) return <SelectHead project={project} ideas={ideas} picked={selecting.picked} />;
-  const action = headAction(ids.length, holder !== null, oneHeld);
+  // 面板里（inline）一条时不给「选择」（ideas-store.ts panelHead）
+  const { select, action } = scope.inline
+    ? panelHead(ids.length, holder !== null, oneHeld)
+    : { select: ids.length > 0, action: headAction(ids.length, holder !== null, oneHeld) };
   return (
     <View style={styles.ideasHead}>
-      {ids.length ? <MiniButton label={i18n.t("ideas.select")} onPress={() => startSelecting(project)} /> : null}
+      {select ? <MiniButton label={i18n.t("ideas.select")} onPress={() => startSelecting(project, scope.open, scope.select)} /> : null}
       {action === "promote" ? (
         <PromoteOneButton project={project} ideas={ideas} id={ids[0]} />
       ) : action ? (
@@ -1347,6 +1377,7 @@ function SelectHead({ project, ideas, picked: chosen }: { project: string; ideas
   const i18n = useI18n();
   const board = useBoardContext();
   const { styles } = board;
+  const { select } = useScope();
   const order = ideas.flatMap((i) => (i.id ? [i.id] : []));
   const held = useLive((live) => order.filter((id) => ideaHeld(live, project, [id]).holder));
   const picked = chosen.filter((id) => order.includes(id) && !held.includes(id));
@@ -1359,9 +1390,9 @@ function SelectHead({ project, ideas, picked: chosen }: { project: string; ideas
         a11y={picked.length ? i18n.t("ideas.promotePickedLabel", { count: picked.length }) : undefined}
         tip={{ key: `idea-promote:${project}`, line: i18n.t("ideas.promoteTip") }}
         disabled={!picked.length || pending}
-        onPress={() => dispatchPromote(picked, () => selectStore.finish(project))}
+        onPress={() => dispatchPromote(picked, () => select.finish(project))}
       />
-      <BarText label={i18n.t("ideas.finish")} onPress={() => selectStore.finish(project)} />
+      <BarText label={i18n.t("ideas.finish")} onPress={() => select.finish(project)} />
     </View>
   );
 }
@@ -1445,171 +1476,5 @@ function BarText({ label, onPress }: { label: string; onPress(): void }) {
         {label}
       </Text>
     </Pressable>
-  );
-}
-
-// ---------- 侧栏的种子按钮和命令面板：记到哪个项目自己挑 ----------
-
-/**
- * 输入框（IdeaBox，跟「想法」段里的一样）加一排项目签，记到选中的项目、框关掉；写进计划了提示「已记到…」，真没记上提示原因、
- * 字放回草稿。框里的字是种子按钮和命令面板共用的那份想法草稿（不分项目）：关掉再开、换了入口都还在，记下了才清。
- * 默认选中照 ideas-store.ts defaultProject：按下时看的会话所在的项目（client/here.ts pressHere）、看板上选中的、上次记想法用的、第一个。
- * 宽屏气泡一打开会挂两次，挂上时只排一个聚焦，不做别的。
- */
-export function IdeaCapture({
-  theme,
-  compact,
-  width,
-  onDone,
-}: {
-  theme: PluginTheme;
-  compact: boolean;
-  /** 宽屏气泡宽高随内容，给个宽度；弹框、抽屉里撑满。 */
-  width?: number;
-  onDone(): void;
-}) {
-  const i18n = useI18n();
-  const styles = useMemo(() => makeStyles(theme, compact), [theme, compact]);
-  const data = useBoard().data?.data;
-  const calls = useIdeaCalls();
-  const toast = useToast();
-  const sortProjects = useProjectSort();
-  // 选项目照项目列表的先后（手拖的）
-  const projects = sortProjects(
-    (data?.projects ?? []).filter((p) => !p.error),
-    (p) => p.id,
-  );
-  const [picked, setPicked] = useState(null as string | null);
-  const [text, setText] = useIdeaDraft(null);
-  usePruneDrafts(data?.projects.map((p) => p.id));
-  const input = useRef<NativeTextInput>(null);
-  useFocusLater(input, null, FOCUS_DELAY_MS);
-  const chosen =
-    picked && projects.some((p) => p.id === picked)
-      ? picked
-      : defaultProject(projects, {
-          workspace: projectOfSpot(projects, pressedSpot()),
-          selected: boardProjectNow(),
-          last: lastIdeaProjectNow(),
-        });
-  const placeholder = i18n.t("ideas.placeholder");
-  const submit = () => {
-    if (!chosen || !ideaText(text)) return;
-    const name = projects.find((p) => p.id === chosen)?.name ?? chosen;
-    const saved = () => toast.show(i18n.t("ideas.saved", { project: name }), { variant: "success" });
-    const adding = submitDraft(draftStore, null, (body) => addIdea(calls, chosen, body, { saved }));
-    onDone();
-    void adding?.then((failure) => {
-      if (failure) toast.error(i18n.t("ideas.addFailed", { reason: failureText(i18n, failure) }));
-    });
-  };
-  return (
-    <View style={{ padding: 12, gap: 10, width, maxWidth: "100%" }}>
-      <IdeaBox
-        input={input}
-        value={text}
-        onChangeText={setText}
-        onSubmit={submit}
-        styles={styles}
-        label={placeholder}
-        placeholder={placeholder}
-        hint={i18n.t("ideas.hint")}
-        save={i18n.t("ideas.save")}
-      />
-      {projects.length ? (
-        <View accessibilityRole="radiogroup" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-          <Text style={styles.small}>{i18n.t("ideas.to")}</Text>
-          {projects.map((p) => (
-            <ProjectPill
-              key={p.id}
-              name={p.name}
-              on={p.id === chosen}
-              styles={styles}
-              onPress={() => {
-                setPicked(p.id);
-                // 选完项目回到框里接着打字，不用再点一下
-                input.current?.focus();
-              }}
-            />
-          ))}
-        </View>
-      ) : (
-        <Text style={styles.small}>{i18n.t("ideas.noProjects")}</Text>
-      )}
-    </View>
-  );
-}
-
-function ProjectPill({ name, on, styles, onPress }: { name: string; on: boolean; styles: Styles; onPress(): void }) {
-  const [hovered, setHovered] = useState(false);
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: on }}
-      aria-checked={on}
-      accessibilityLabel={name}
-      onHoverIn={() => setHovered(true)}
-      onHoverOut={() => setHovered(false)}
-      onPress={onPress}
-      style={[styles.pill, on ? styles.pillOn : hovered ? styles.outlineHover : null]}
-    >
-      <Text numberOfLines={1} style={on ? styles.pillOnText : styles.pillText}>
-        {name}
-      </Text>
-    </Pressable>
-  );
-}
-
-/** 侧栏种子按钮弹的气泡（宽屏贴着侧栏，窄屏是底部抽屉）。 */
-export function IdeaPopover({ theme, close, layout }: PluginPopoverProps) {
-  return <IdeaCapture theme={theme} compact={layout.compact} width={layout.compact ? undefined : 360} onDone={close} />;
-}
-
-/** 侧栏「项目」行尾的种子按钮（记想法）：22 见方，窄屏的抽屉里行高 44，按区上下撑满。 */
-export function IdeaButton({ theme, onPress }: { theme: PluginTheme; onPress(): void }) {
-  const i18n = useI18n();
-  const styles = useMemo(() => makeStyles(theme, false), [theme]);
-  const [hovered, setHovered] = useState(false);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={i18n.t("ideas.capture")}
-      hitSlop={{ top: 11, bottom: 11, left: 6, right: 8 }}
-      onHoverIn={() => setHovered(true)}
-      onHoverOut={() => setHovered(false)}
-      onPress={(event: GestureResponderEvent) => {
-        event.stopPropagation();
-        onPress();
-      }}
-      style={({ pressed }) => [
-        { width: 22, height: 22, borderRadius: 5, alignItems: "center", justifyContent: "center" },
-        pressed ? styles.ghostIconPressed : hovered ? styles.ghostIconHover : null,
-      ]}
-    >
-      <GardenGlyph icon="seed" size={15} color={hovered ? theme.colors.foreground : theme.colors.foregroundMuted} />
-    </Pressable>
-  );
-}
-
-let hosts = 0;
-
-/**
- * 命令面板「记想法」弹的框：侧栏「项目」那一行和看板各页各挂一个，只有排在最前的那个画（captureStore.owner）。
- * 命令面板拿不到宿主的小框（openPopover），所以用 SDK 的 Modal；正文不另设定高，宽屏的框随内容长高（窄屏宿主给定高的抽屉）。
- * 它一直挂着，顺带把草稿设置交给 draftStore（memory.tsx useDraftSettings）：框都关了也拿得到新的 revision 存草稿。
- */
-export function IdeaModalHost({ theme, compact }: { theme: PluginTheme; compact: boolean }) {
-  const i18n = useI18n();
-  useDraftSettings();
-  const id = useMemo(() => `host-${++hosts}`, []);
-  const capture = useSyncExternalStore(captureStore.subscribe, captureStore.get, captureStore.get);
-  useEffect(() => captureStore.host(id), [id]);
-  if (capture.owner !== id) return null;
-  return (
-    <Modal title={i18n.t("ideas.capture")} open={capture.open} onOpenChange={(open) => (open ? null : captureStore.close())}>
-      <Modal.Content contentContainerStyle={{ padding: 12, gap: 0 }}>
-        {capture.open ? <IdeaCapture key={capture.seq} theme={theme} compact={compact} onDone={captureStore.close} /> : null}
-      </Modal.Content>
-    </Modal>
   );
 }

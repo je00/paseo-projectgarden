@@ -13,6 +13,8 @@
 // 派自动推进时按项目记住自动上线开关与时机（PLAN_AUTO_DEPLOY）。
 // 立项、归类立项、澄清的框顶上有勾选框「自动立项」（澄清叫「自动澄清」）：每次打开都不勾、不记；归类立项勾上时「澄清方式」收起来。
 // 宿主没给这次派发要的看板工具时框里提醒（client/hosttools.tsx）；自动推进、自动整理、归类立项缺了不让派，派出按钮和 ⌘回车都挡。
+// 侧栏和命令面板的「想法」面板不在看板页里：派会话交给侧栏行、看板各页各挂一个的全局派发宿主（SidebarDispatchHost），只有排在最前的那个画框。
+import type { PluginTheme } from "@getpaseo/plugin";
 import { type PluginHostNavigationActions, useSettings } from "@getpaseo/plugin/client";
 import { Icon, Modal, ScrollView, TextInput, useToast } from "@getpaseo/plugin/client/ui";
 import { useQueryClient } from "@tanstack/react-query";
@@ -92,13 +94,15 @@ import { liveNow, waitForAgent } from "./livefeed";
 import { advanceAutoDeploy, heldBy, planningBlocker, replyTarget } from "./live";
 import { cacheUsable, createDispatchStore, dispatchBusyKey, type DispatchStore, type LoadError, loadErrorText, missingStep } from "./dispatch-store";
 import { type Lang, useI18n } from "./i18n";
+import { createDispatchBridge } from "./ideas-store";
+import { openSession } from "./jump";
 import { problemText } from "./problem";
 import { ModelPicker } from "./modelpicker";
 import { ApplyBox, useApplyToConfig } from "./dispatch-apply";
 import { openModelTable } from "./models";
 import { pickerHeight } from "./picker";
 import type { DeployGroup } from "./sections";
-import type { Styles } from "./style";
+import { makeStyles, type Styles } from "./style";
 import { useBoxHeight } from "./textbox";
 import { Tag } from "./tag";
 import { DispatchToolchainWarn } from "./toolchain";
@@ -1255,4 +1259,50 @@ export function DispatchModals({ controller, styles }: { controller: DispatchCon
       </Modal>
     </>
   );
+}
+
+/** 侧栏和命令面板的「想法」面板派会话交给的那个宿主（client/ideas-store.ts createDispatchBridge）。 */
+export const dispatchBridge = createDispatchBridge<DispatchController>();
+
+let bridgeHosts = 0;
+
+/**
+ * 全局派发宿主：侧栏「项目」行、看板各页各挂一个，只有排在最前的那个画派会话的三个弹框、接派发（dispatchBridge.owner），
+ * 不管侧栏开没开、在不在看板页都只有一份。「想法」面板（client/sidebar-ideas.tsx）拿不到看板的控制器，派会话交给它。
+ * 没有宿主给的导航（侧栏行）时，闲置会话提示、读回对不上提示里的「打开会话」走 client/jump.tsx openSession（冷启动也能经跳转屏接力），
+ * 接力不成开上回派的那个项目的页。
+ */
+export function SidebarDispatchHost({
+  theme,
+  compact,
+  navigation,
+}: {
+  theme: PluginTheme;
+  compact: boolean;
+  navigation?: PluginHostNavigationActions;
+}) {
+  const styles = useMemo(() => makeStyles(theme, compact), [theme, compact]);
+  const id = useMemo(() => `dispatch-host-${++bridgeHosts}`, []);
+  const project = useRef("");
+  const jump = useMemo(
+    (): PluginHostNavigationActions => ({
+      openAgent: ({ agentId }) => openSession(agentId, project.current),
+      openWorkspace: () => undefined,
+    }),
+    [],
+  );
+  const controller = useDispatchController(navigation ?? jump, compact);
+  const run = useMemo(
+    (): DispatchController => ({
+      ...controller,
+      dispatch: (ask, options) => {
+        project.current = ask.project;
+        controller.dispatch(ask, options);
+      },
+    }),
+    [controller],
+  );
+  useEffect(() => dispatchBridge.host(id, run), [id, run]);
+  const owner = useSyncExternalStore(dispatchBridge.subscribe, dispatchBridge.owner, dispatchBridge.owner);
+  return owner === id ? <DispatchModals controller={controller} styles={styles} /> : null;
 }

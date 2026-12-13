@@ -26,9 +26,10 @@ import {
 import type { Action, Layers } from "../shared/board";
 import { RAIL_MODES, type RailMode, railModeSvg } from "../shared/layout";
 import { useBoardView } from "./data";
-import { type DispatchAsk, DispatchModals, useDispatchController } from "./dispatch";
+import { type DispatchAsk, DispatchModals, SidebarDispatchHost, useDispatchController } from "./dispatch";
 import { HoverContext, HoverLayer, useHoverStore, useTip } from "./hover";
-import { IdeaModalHost, ideaPop, IdeaPopLayer } from "./ideas";
+import { ideaPop, IdeaPopLayer } from "./ideas";
+import { IdeaModalHost } from "./sidebar-ideas";
 import { noteBoardProject } from "./ideas-store";
 import { InboxModals } from "./inbox";
 import { createInboxStore, hostInboxDiscuss, type InboxAsk, openAskCard, pruneInboxDrafts } from "./inbox-store";
@@ -220,7 +221,8 @@ function useFrame(props: PluginScreenProps) {
     <>
       <InboxModals store={inboxStore} styles={styles} compact={layout.compact} />
       <DispatchModals controller={controller} styles={styles} />
-      <IdeaModalHost theme={theme} compact={layout.compact} />
+      <IdeaModalHost theme={theme} compact={layout.compact} hostId={props.host.id} openScreen={(input) => openScreen?.(input)} />
+      <SidebarDispatchHost theme={theme} compact={layout.compact} navigation={props.navigation} />
       <QuestionDetailHost theme={theme} compact={layout.compact} />
       <AdoptHost />
       <ArrivalHost />

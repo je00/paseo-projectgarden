@@ -16,7 +16,8 @@ import { HEALTH_SETTINGS, HealthSettings } from "./client/health";
 import { startHostTools } from "./client/hosttools";
 import { noteHost, pressHere, showHerePill, startHere } from "./client/here";
 import { HowSettings } from "./client/how";
-import { IdeaButton, IdeaModalHost, IdeaPopover } from "./client/ideas";
+import { SidebarDispatchHost } from "./client/dispatch";
+import { IdeaButton, IdeaModalHost, IdeaPopover } from "./client/sidebar-ideas";
 import { captureStore } from "./client/ideas-store";
 import { type I18n, provideTitles, useI18n } from "./client/i18n";
 import { showHeaderButtons, startLive, useLive } from "./client/livefeed";
@@ -36,8 +37,9 @@ import { QUESTION_TIMELINE_KIND, questionRoundSchema } from "./shared/questions"
 import { adoptRpc, autoAdoptRpc, candidatesRpc } from "./shared/sync";
 
 /**
- * 侧栏顶上的入口「项目」，后面带进行中会话的阶段指示（client/sidebar-runs.tsx，悬停或点了列出会话）和记想法的种子按钮（宽屏弹贴着侧栏的小框，窄屏弹底部抽屉）。
- * 这一行一直挂着，命令面板「记想法」的弹框也由它画（client/ideas.tsx IdeaModalHost），提问卡的单题详情弹窗也挂一个宿主（client/question-detail.tsx），
+ * 侧栏顶上的入口「项目」，后面带进行中会话的阶段指示（client/sidebar-runs.tsx，悬停或点了列出会话）和「想法」种子按钮（宽屏弹贴着侧栏的气泡，窄屏弹底部抽屉，
+ * 能看、记、改、删、立项，client/sidebar-ideas.tsx）。这一行一直挂着，命令面板「想法」的弹框也由它画（IdeaModalHost），面板里立项要的派会话确认框
+ * 也挂一个全局宿主（client/dispatch.tsx SidebarDispatchHost），提问卡的单题详情弹窗也挂一个宿主（client/question-detail.tsx），
  * 手机、窄屏点进行中图标的底部抽屉也挂在这里（client/sidebar-runs.tsx RunsDrawerHost，挂在行外面，抽屉里点的不冒泡成点「项目」行），
  * Paseo 新项目自动接入后的轻提示也由它弹（client/adopt.tsx ArrivalHost，看板页开着时那边也挂一份，弹过的不再弹）。
  */
@@ -75,7 +77,8 @@ function BoardItem({ currentScreen, openScreen, openPopover, theme, layout, host
           onPress={press}
         />
       </View>
-      <IdeaModalHost theme={theme} compact={layout.compact} />
+      <IdeaModalHost theme={theme} compact={layout.compact} hostId={host.id} openScreen={openScreen} />
+      <SidebarDispatchHost theme={theme} compact={layout.compact} />
       <QuestionDetailHost theme={theme} compact={layout.compact} />
       <RunsDrawerHost theme={theme} hostId={host.id} compact={layout.compact} openScreen={openScreen} />
       <ArrivalHost />
@@ -155,10 +158,10 @@ export default function contribute(client: PluginClientContext) {
       ),
       client.addScreen({ id: JUMP_SCREEN, title: messages.message("nav.projects"), Component: JumpScreen }),
       client.addSidebarHeaderItem({ id: "board", title: messages.message("nav.projects"), Component: BoardItem }),
-      // 命令面板「记想法」：拿不到小框，翻开关由一直挂着的组件画弹框；一个都没挂着（侧栏没画）就开看板页，那一页挂上就弹
+      // 命令面板「想法」：拿不到小框，翻开关由一直挂着的组件画弹框；一个都没挂着（侧栏没画）就开看板页，那一页挂上就弹
       client.addCommandCenterItem({
         id: "idea",
-        title: messages.message("ideas.capture"),
+        title: messages.message("ideas.panel"),
         // 种子图标（shared/garden-icons.ts），颜色跟着命令面板给的走
         icon: { svg: gardenSvg("seed", "currentColor") },
         context: "global",
