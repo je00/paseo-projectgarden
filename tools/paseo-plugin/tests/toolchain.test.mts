@@ -50,12 +50,12 @@ test("只在有安装同意或已经接入项目时写模型清单", async () =>
   }
 });
 
-function fixture(hasLauncher = true) {
+function fixture({ hasLauncher = true, consent = false, refreshError = "" } = {}) {
   const calls: string[][] = [];
-  let consent = false;
   const result = { removed: [], kept: [], edited: [], failed: [{ path: "/retained", kind: "runtime", reason: "busy" }] };
   const pg = async (args: string[]) => {
     calls.push(args);
+    if (args[1] === "refresh" && refreshError) return { code: null, stdout: "", stderr: refreshError, problem: problem(refreshError) };
     if (args[1] === "install") consent = true;
     if (args[0] === "uninstall") {
       if (args.includes("--dry-run")) return { code: 0, stdout: '{"remove":[],"edit":[],"keep":[]}', stderr: "" };
@@ -93,14 +93,7 @@ test("安装同意前启动和查询只读，之后查询会补链", async () =>
 
 test("工具链刷新缺 Python 或 Git 时直接提示，不再查询状态", async () => {
   for (const code of ["python-git-missing", "python-missing", "git-missing"]) {
-    const { calls, deps } = fixture();
-    const handlers = toolchainHandlers({
-      ...deps, consented: async () => true,
-      pg: async (args) => {
-        calls.push(args);
-        return { code: null, stdout: "", stderr: code, problem: problem(code) };
-      },
-    });
+    const { calls, handlers } = fixture({ consent: true, refreshError: code });
     assert.deepEqual((await handlers.status({})).error, problem(code));
     assert.deepEqual(calls, [["toolchain", "refresh", "--skills", bundle.skills, "--json"]]);
   }
@@ -144,7 +137,7 @@ test("目录、钩子和清理操作只传对应的 pg 参数，项目和其他�
 });
 
 test("没装稳定的 pg 时仍能浏览和清理，不写会随托管检出消失的 Git 钩子", async () => {
-  const { calls, handlers } = fixture(false);
+  const { calls, handlers } = fixture({ hasLauncher: false });
   assert.equal((await handlers.hooks({ enabled: true })).error?.code, "pg-not-run");
   await handlers.hooks({ enabled: false });
   assert.deepEqual(calls, [["hooks", "--remove", "--json", "--all"], ["toolchain", "status", "--json"]]);
