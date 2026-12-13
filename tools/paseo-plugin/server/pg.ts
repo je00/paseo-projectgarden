@@ -38,11 +38,16 @@ export async function hasPgLauncher(): Promise<boolean> {
   return Boolean(await findPgLauncher());
 }
 
+export function isPrereqMissing(code: string): boolean {
+  return code === "python-missing" || code === "git-missing" || code === "python-git-missing";
+}
+
 /** 每次检查入口是否还在，清理过的主机下一次立即回落到内置源码。 */
 export async function resolvePg(env = process.env, bundled = false, deps = pgDeps, platform = process.platform): Promise<PgInvocation> {
-  const python = await deps.python(env, platform);
+  const [python, gitOk] = await Promise.all([deps.python(env, platform), deps.git(env, platform)]);
+  if (!python && !gitOk) throw new ProblemError(problem("python-git-missing"));
   if (!python) throw new ProblemError(problem("python-missing"));
-  if (!await deps.git(env, platform)) throw new ProblemError(problem("git-missing"));
+  if (!gitOk) throw new ProblemError(problem("git-missing"));
   const launcher = bundled ? undefined : await deps.launcher(platform);
   // On Windows the extensionless launcher is for Git Bash. Node can run the .cmd shim.
   if (launcher && (platform !== "win32" || launcher.toLowerCase().endsWith(".cmd"))) {

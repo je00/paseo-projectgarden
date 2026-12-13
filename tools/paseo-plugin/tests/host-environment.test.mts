@@ -79,14 +79,15 @@ test("打开代理时仅给已装托管 pg 的 Windows 会话补 PATH", async ()
   assert.deepEqual(env, { PATH: String.raw`C:\custom` });
 });
 
-test("缺 Python 和 Git 时返回结构化代号，错误渲染给出双语安装指引", async () => {
+test("查全 Python 和 Git，按缺失项给出双语安装指引", async (t) => {
   const base = { launcher: async () => undefined, bundle: async () => null };
-  const noGit = async () => hasGit({ PATH: "/usr/bin" }, "linux", async () => false);
-  for (const [python, code, en, zh] of [
-    [undefined, "python-missing", /Install Python 3\.9/, /安装 Python 3\.9/],
-    [{ command: "python3", prefix: [] as string[] }, "git-missing", /Install Git/, /安装 Git/],
+  for (const [python, gitOk, code, en, zh] of [
+    [undefined, false, "python-git-missing", /Install Python 3\.9 or later and Git.*PATH.*restart Paseo/, /安装 Python 3\.9 或更高版本和 Git.*PATH.*重启 Paseo/],
+    [undefined, true, "python-missing", /Install Python 3\.9 or later on/, /安装 Python 3\.9 或更高版本，/],
+    [{ command: "python3", prefix: [] as string[] }, false, "git-missing", /Install Git/, /安装 Git/],
   ] as const) {
-    await assert.rejects(resolvePg({}, true, { ...base, python: async () => python, git: noGit }), (error) => {
+    const git = t.mock.fn(async () => hasGit({ PATH: "/usr/bin" }, "linux", async () => gitOk, async () => "git version 2.40"));
+    await assert.rejects(resolvePg({}, true, { ...base, python: async () => python, git }), (error) => {
       const problem = pgProblem(error);
       const fromResult = resultProblem({ code: null, stdout: "", stderr: "ENOENT", problem });
       assert.deepEqual(fromResult, { code, params: {}, detail: null });
@@ -94,6 +95,7 @@ test("缺 Python 和 Git 时返回结构化代号，错误渲染给出双语安�
       assert.match(problemText(ZH, fromResult)!, zh);
       return true;
     });
+    assert.equal(git.mock.callCount(), 1);
   }
   assert.match(EN.t("toolchain.windows.path"), /external terminal.*user Path/);
   assert.match(ZH.t("toolchain.windows.path"), /外部终端.*用户 Path/);

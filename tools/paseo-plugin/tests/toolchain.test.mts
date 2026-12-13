@@ -6,6 +6,7 @@ import { modelsMaySync } from "../server/models.ts";
 import type { PluginBundle } from "../server/plugindir.ts";
 import { toolchainHandlers } from "../server/toolchain.ts";
 import type { DispatchKind, PlanMode } from "../shared/board.ts";
+import { problem } from "../shared/problem.ts";
 import { ENABLE_TOOLS_PATCH, toolBlock, type ToolNeed, toolNeed, toolSwitch } from "../shared/hosttools.ts";
 import bundleInfo from "../shared/toolchain-bundle.json" with { type: "json" };
 
@@ -49,12 +50,12 @@ test("只在有安装同意或已经接入项目时写模型清单", async () =>
   }
 });
 
-function fixture(hasLauncher = true) {
+function fixture({ hasLauncher = true, consent = false, refreshError = "" } = {}) {
   const calls: string[][] = [];
-  let consent = false;
   const result = { removed: [], kept: [], edited: [], failed: [{ path: "/retained", kind: "runtime", reason: "busy" }] };
   const pg = async (args: string[]) => {
     calls.push(args);
+    if (args[1] === "refresh" && refreshError) return { code: null, stdout: "", stderr: refreshError, problem: problem(refreshError) };
     if (args[1] === "install") consent = true;
     if (args[0] === "uninstall") {
       if (args.includes("--dry-run")) return { code: 0, stdout: '{"remove":[],"edit":[],"keep":[]}', stderr: "" };
@@ -88,6 +89,14 @@ test("安装同意前启动和查询只读，之后查询会补链", async () =>
     ["toolchain", "install", "--skills", bundle.skills, "--dir", directory, "--json"],
     ...Array.from({ length: 2 }, () => ["toolchain", "refresh", "--skills", bundle.skills, "--json"]),
   ]);
+});
+
+test("工具链刷新缺 Python 或 Git 时直接提示，不再查询状态", async () => {
+  for (const code of ["python-git-missing", "python-missing", "git-missing"]) {
+    const { calls, handlers } = fixture({ consent: true, refreshError: code });
+    assert.deepEqual((await handlers.status({})).error, problem(code));
+    assert.deepEqual(calls, [["toolchain", "refresh", "--skills", bundle.skills, "--json"]]);
+  }
 });
 
 test("启动时仅在已同意刷新且路径暂缺时重查一次", async () => {
@@ -128,7 +137,7 @@ test("目录、钩子和清理操作只传对应的 pg 参数，项目和其他�
 });
 
 test("没装稳定的 pg 时仍能浏览和清理，不写会随托管检出消失的 Git 钩子", async () => {
-  const { calls, handlers } = fixture(false);
+  const { calls, handlers } = fixture({ hasLauncher: false });
   assert.equal((await handlers.hooks({ enabled: true })).error?.code, "pg-not-run");
   await handlers.hooks({ enabled: false });
   assert.deepEqual(calls, [["hooks", "--remove", "--json", "--all"], ["toolchain", "status", "--json"]]);

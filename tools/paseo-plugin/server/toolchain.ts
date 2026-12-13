@@ -12,7 +12,7 @@ import {
   type toolchainUninstallPlanRpc, type toolchainUninstallRpc,
 } from "../shared/toolchain";
 import { configOf, notLocal, refreshAfterChange } from "./board";
-import { hasPgLauncher, type PgResult, pgProblem, ProblemError, resultProblem, runBundledPg } from "./pg";
+import { hasPgLauncher, isPrereqMissing, type PgResult, pgProblem, ProblemError, resultProblem, runBundledPg } from "./pg";
 import { BUNDLE_UNAVAILABLE, type PluginBundle, pluginBundle } from "./plugindir";
 import { pathApi, pathKey, unquote } from "./host-path";
 import { hasManagedWindowsPg, PG_BIN } from "./pg-launcher";
@@ -110,7 +110,7 @@ export function toolchainHandlers(deps = realDeps) {
       if (refresh && await deps.consented()) return inventory(["toolchain", "refresh", "--skills", bundle.skills], lang);
       return inventory(undefined, lang);
     });
-    if (!refresh || !status.bundleLocated || !status.error || status.error.code === "python-missing" || status.error.code === "git-missing") return status;
+    if (!refresh || !status.bundleLocated || !status.error || isPrereqMissing(status.error.code)) return status;
     // 即使自动补链失败，仍把足迹给设置页，以便修复或清理。
     const current = await withStatus(() => inventory(undefined, lang));
     return { ...current, error: status.error };
