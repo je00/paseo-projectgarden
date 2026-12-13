@@ -144,11 +144,16 @@ interface ModelsTable {
 
 const tables = new Map<string, { at: number; loading: Promise<ModelsTable> }>();
 
+/** 派发和设置共用。旧项目短名可能以连字符开头，和 --project= 连写才不会被当成选项。 */
+export function modelTableArgs(project: string | null, ...command: ["show"] | ["set", string]): string[] {
+  return ["models", ...command, ...(project ? [`--project=${project}`] : [])];
+}
+
 async function loadModelsTable(project: string, paseo: Paseo): Promise<ModelsTable> {
   if (!hasBoardProject(project) && !(await configOf(project))) throw new ProblemError(notLocal(project));
   const [table, base, offered] = await Promise.all([
-    runPg(["models", "show", "--project", project]),
-    runPg(["models", "show"]),
+    runPg(modelTableArgs(project, "show")),
+    runPg(modelTableArgs(null, "show")),
     within("providers.snapshot", readOffered(paseo)),
   ]);
   const shown = JSON.parse(table) as { cells?: Record<string, Cell | undefined>; model_list?: unknown };

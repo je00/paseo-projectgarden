@@ -52,7 +52,7 @@ export const limitSetRpc = defineRpc({
 
 /** pg limit set 的参数。 */
 export function limitSetArgs({ project, value }: Pick<LimitSetInput, "project" | "value">): string[] {
-  return ["limit", "set", value === null ? "default" : String(value), ...(project === null ? [] : ["--project", project])];
+  return ["limit", "set", value === null ? "default" : String(value), ...(project === null ? [] : [`--project=${project}`])];
 }
 
 // ---------- 设置页用的纯函数 ----------

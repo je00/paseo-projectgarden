@@ -10,8 +10,7 @@ import { Icon, SettingsCard, SettingsRow, SettingsSection, SettingsSwitch, useTo
 import { type ReactNode, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import type { Problem } from "../shared/problem";
-import { sortByProjectOrder } from "../shared/project-order";
-import type { ToolchainInventory } from "../shared/toolchain";
+import { hookProject, sortHookGroups, type ToolchainInventory } from "../shared/toolchain";
 import { useListedProjects } from "./adopt";
 import { useToolchainDir, useToolchainHooks, useToolchainInstall, useToolchainStatus } from "./data";
 import { type I18n, useI18n } from "./i18n";
@@ -361,15 +360,13 @@ function HooksRow({ inventory, home, styles }: { inventory: ToolchainInventory; 
   const launcher = inventory.pg.state !== "missing";
   const everything = [...inventory.hooks.flatMap((group) => group.repositories), ...inventory.hook_repos];
   const all = hookActions(everything);
-  // 项目分组照项目列表的先后（手拖的，pg 给的组名是项目名）；其他仓库照旧在最后
-  const names = useListedProjects().map((p) => p.name);
-  const groups = sortByProjectOrder(inventory.hooks, names, (group) => group.name);
+  const groups = sortHookGroups(inventory.hooks, useListedProjects());
   const failed = failure(i18n, hooks.data, hooks.error);
   const run = (input: { project?: string; extras?: boolean; enabled: boolean }) =>
     hooks.mutate(input, {
       onSuccess: (result) => {
         if (result.error || !result.data) return;
-        const projects = result.data.hooks.filter((group) => !input.extras && (!input.project || group.name === input.project));
+        const projects = result.data.hooks.filter((group) => !input.extras && (!input.project || hookProject(group) === input.project));
         const repos = [...projects.flatMap((group) => group.repositories), ...(input.project ? [] : result.data.hook_repos)];
         const skipped = input.enabled && repos.some((repo) => repo.hooks.some((hook) => hook.state === "unreadable"));
         if (skipped) {
@@ -397,7 +394,7 @@ function HooksRow({ inventory, home, styles }: { inventory: ToolchainInventory; 
         canInstall={launcher}
         home={home}
         styles={styles}
-        onRun={(enabled) => run({ project: group.name, enabled })}
+        onRun={(enabled) => run({ project: hookProject(group), enabled })}
       />
     )),
     ...(inventory.hook_repos.length

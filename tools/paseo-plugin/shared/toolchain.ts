@@ -1,6 +1,7 @@
 import { defineRpc, defineSettings } from "@getpaseo/plugin";
 import { z } from "zod";
 import { problemSchema } from "./problem";
+import { sortByProjectOrder } from "./project-order";
 import { pgLangSchema } from "./settings";
 
 /** 跳过只影响引导卡片，安装同意和目录开关由 pg 保存。 */
@@ -34,13 +35,28 @@ export const toolchainInventorySchema = z.object({
   relay: z.object({ path: z.string(), state: z.enum(["ok", "dangling", "missing"]), mode: mode.nullable(), target: z.string().nullable() }),
   pg: pgEntry.extend({ entrypoints: z.array(pgEntry) }),
   skills: z.array(z.object({ path: z.string(), state: z.enum(["on", "off"]), mode, exists: z.boolean(), skills: z.array(skill) })),
-  hooks: z.array(z.object({ name: z.string(), path: z.string(), worktrees: z.array(z.string()), repositories: z.array(repo) })),
+  hooks: z.array(z.object({
+    id: z.string().optional(), key: z.string().optional(), name: z.string(),
+    path: z.string(), worktrees: z.array(z.string()), repositories: z.array(repo),
+  })),
   hook_repos: z.array(repo),
   legacy: z.array(z.string()),
   data: z.array(z.object({ path: z.string(), kind: z.enum(["plugin-data", "worktrees"]), exists: z.boolean() })),
   errors: z.array(z.object({ path: z.string(), reason: z.string() })),
 });
 export type ToolchainInventory = z.infer<typeof toolchainInventorySchema>;
+type HookGroup = ToolchainInventory["hooks"][number];
+
+/** 单项目装卸和核对结果用同一个标识。旧版 pg 只给显示名。 */
+export function hookProject(group: HookGroup): string {
+  return group.key ?? group.id ?? group.name;
+}
+
+/** 照看板短名排，只有旧分组按名称排，避免把显示名当成另一个项目的短名。 */
+export function sortHookGroups(groups: readonly HookGroup[], projects: readonly { id: string; name: string }[]): HookGroup[] {
+  const order = projects.flatMap(({ id, name }) => [`id:${id}`, `name:${name}`]);
+  return sortByProjectOrder(groups, order, (group) => group.id === undefined ? `name:${group.name}` : `id:${group.id}`);
+}
 
 /** home：服务端的家目录，界面把路径缩写成 ~/…。 */
 const status = z.object({
