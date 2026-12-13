@@ -291,7 +291,7 @@ function PanelList({ project }: { project: string }) {
                 idea={idea}
                 selecting={selecting.on}
                 checked={!!idea.id && selecting.picked.includes(idea.id)}
-                edge={[index === 0 ? styles.ideaRowTop : null, index === ideas.length - 1 ? styles.ideaRowBottom : null]}
+                edge={[index === 0 ? styles.ideaRowTop : null, index === ideas.length - 1 ? styles.ideaRowBottom : null, styles.ideaInlineRow]}
               />
             ))}
           </Card>
