@@ -980,7 +980,7 @@ export interface IdeaScope {
 
 export const pageScope: IdeaScope = { open: openIdea, select: selectStore, arm: removeArm, inline: false };
 
-/** 面板那一组：reset 在换项目标签、面板关掉时叫，收起点开的行、退出选择模式、等确认的删除恢复。 */
+/** 面板那一组：reset 在换了项目、面板关掉时叫（点回当前项目、收起项目列表不叫），收起点开的行、退出选择模式、等确认的删除恢复。 */
 export function createPanelScope(later: Later = realLater): IdeaScope & { reset(project: string | null): void } {
   const open = createOpenStore();
   const select = createSelectStore();
@@ -1010,12 +1010,43 @@ export function panelHead(count: number, grouping: boolean, oneHeld: boolean): {
 }
 
 /**
- * 面板顶上项目标签旁的数，跟点开这个标签看到的条数一样：叠过还没写完的记、删之后这个项目画几条想法，加上「立项」组列的需求条数
+ * 面板顶栏项目标题、项目列表各行写的数，跟选这个项目时看到的条数一样：叠过还没写完的记、删之后这个项目画几条想法，加上「立项」组列的需求条数
  * （promoting，立项段的需求）；0 条不写数（null）。
  */
 export function tabCount(items: readonly Idea[], state: IdeaState, project: string, promoting: number): number | null {
   const count = shownIdeas(items, state, project).length + promoting;
   return count > 0 ? count : null;
+}
+
+/** 面板顶栏的项目标题能不能点开项目列表：两个项目以上才能（只有一个时不画下拉箭头、点了也不开）。 */
+export function canOpenProjectPicker(projectCount: number): boolean {
+  return projectCount > 1;
+}
+
+/**
+ * 项目列表的搜索：词按空白拆开，每个词都得出现在项目名里（不分大小写）；没有词原样返回（看板上手排的先后），有词时也照这个先后。
+ */
+export function filterPanelProjects<P extends { name: string }>(projects: readonly P[], query: string): P[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [...projects];
+  return projects.filter((p) => words.every((w) => p.name.toLowerCase().includes(w)));
+}
+
+/** 项目列表里键盘上下挪高亮：照 delta 走一格，到头绕回另一头；还没高亮（-1）时往下到第一项、往上到最后一项；列表空了是 -1。 */
+export function stepProjectIndex(current: number, delta: 1 | -1, total: number): number {
+  if (total <= 0) return -1;
+  if (current < 0 || current >= total) return delta > 0 ? 0 : total - 1;
+  return (current + delta + total) % total;
+}
+
+/**
+ * 项目列表滚到哪能看全一行：列表此刻滚到 offset、可见高 view，那行在内容里从 y 起、高 h。已经看全不用滚（null）；在上面贴上沿、
+ * 在下面贴下沿，各留 pad。键盘挪高亮挪到看不见的行时用（回车选的就是看得见的那行）。
+ */
+export function scrollToShow(offset: number, view: number, y: number, h: number, pad = 4): number | null {
+  if (y < offset) return Math.max(0, y - pad);
+  if (y + h > offset + view) return y + h - view + pad;
+  return null;
 }
 
 /**

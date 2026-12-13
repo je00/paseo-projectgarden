@@ -6,12 +6,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import {
+  canOpenProjectPicker,
   createBoxCall,
   createCaptureStore,
   createDispatchBridge,
   createPanelScope,
   createPopStore,
   defaultProject,
+  filterPanelProjects,
   handOff,
   type IdeaState,
   openIdea,
@@ -20,7 +22,9 @@ import {
   panelHead,
   projectOfRoot,
   removeArm,
+  scrollToShow,
   selectStore,
+  stepProjectIndex,
   tabCount,
 } from "../client/ideas-store.ts";
 import ideasWords from "../client/i18n/ideas.ts";
@@ -363,6 +367,52 @@ describe("侧栏种子按钮和命令面板的「想法」面板（client/sideba
     for (const [name, ideas, promoting, grouping, compact, want] of cases) assert.deepEqual(panelGroups(ideas, promoting, grouping, compact), want, name);
   });
 
+  test("顶栏项目列表：两个项目以上才点得开；搜索按空白分词、不分大小写、照看板先后，没词原样；上下键到头绕回、空列表 -1，挪出可见区跟着滚", () => {
+    assert.deepEqual([0, 1, 2, 20].map(canOpenProjectPicker), [false, false, true, true]);
+    const list = [{ name: "Project Garden" }, { name: "Shop Ops" }, { name: "garden tools" }, { name: "甲项目开发" }];
+    const cases: [string, string, string[]][] = [
+      ["没词原样", "  ", ["Project Garden", "Shop Ops", "garden tools", "甲项目开发"]],
+      ["不分大小写、照原先后", "GARDEN", ["Project Garden", "garden tools"]],
+      ["多个词都得有", "garden  pro", ["Project Garden"]],
+      ["中文", "甲项目", ["甲项目开发"]],
+      ["搜不到", "zzz", []],
+    ];
+    for (const [name, query, want] of cases) assert.deepEqual(filterPanelProjects(list, query).map((p) => p.name), want, name);
+    const steps: [number, 1 | -1, number, number][] = [
+      [0, 1, 3, 1],
+      [2, 1, 3, 0],
+      [0, -1, 3, 2],
+      [-1, 1, 3, 0],
+      [-1, -1, 3, 2],
+      [5, 1, 3, 0],
+      [0, 1, 0, -1],
+    ];
+    for (const [at, delta, total, want] of steps) assert.equal(stepProjectIndex(at, delta, total), want, `${at} ${delta} ${total}`);
+    // 高亮挪到看不见的行滚到刚好看全：列表滚到 offset、可见高 100，行 [y, y+34)
+    const shows: [number, number, number | null][] = [
+      [0, 40, null],
+      [0, 90, 28],
+      [200, 150, 146],
+      [200, 2, 0],
+    ];
+    for (const [offset, y, want] of shows) assert.equal(scrollToShow(offset, 100, y, 34), want, `${offset} ${y}`);
+  });
+
+  test("顶栏是项目标题按钮加跳项目页图标，没有一排标签和「打开 ›」；项目列表的文案中英文都有；Esc 不拦，交宿主关整个面板", () => {
+    for (const lang of ["en", "zh"] as const) {
+      const words: Record<string, string> = ideasWords[lang];
+      for (const key of ["openLabel", "switchProject", "closePicker", "searchProjects", "clearSearch", "noProjectMatch"]) assert.ok(words[key], `${lang} ${key}`);
+      assert.equal(words.open, undefined, `${lang} 没有「打开 ›」`);
+    }
+    const panel = src("client/sidebar-ideas.tsx");
+    assert.doesNotMatch(panel, /ProjectTab|OpenLink|ideas\.open"/);
+    assert.match(panel, /<TopIcon icon="ExternalLink" label=\{i18n\.t\("ideas\.openLabel", \{ project: name \}\)\} tip onPress=\{openProject\} \/>/);
+    assert.match(panel, /<ProjectIcon project=\{project\} size=\{18\} \/>/);
+    assert.match(panel, /autoFocus=\{!compact\}/);
+    assert.doesNotMatch(panel, /"Escape"/, "网页端宿主先拿走 Esc，面板里不写收不到的分支");
+    assert.match(panel, /if \(id !== project\) onPick\(id\);\s*shut\(\);/, "点回当前项目不换、不重置");
+  });
+
   test("标签读屏名说的是想法和立项的总条数，中英文都有单复数", () => {
     for (const [lang, one, other] of [
       ["en", "P, 1 idea or promotion", "P, 3 ideas and promotions"],
@@ -465,7 +515,7 @@ describe("侧栏种子按钮和命令面板的「想法」面板（client/sideba
     assert.doesNotMatch(ideas, /onEscapeIn/);
   });
 
-  test("入口叫「想法」，项目页两个种子按钮仍叫「记想法」；面板记下不关、不弹提示；只有列表一层滚；两处都挂派发宿主", () => {
+  test("入口叫「想法」，项目页两个种子按钮仍叫「记想法」；面板记下不关、不弹提示；列表区、项目列表各一层滚；两处都挂派发宿主", () => {
     assert.deepEqual([ideasWords.en.panel, ideasWords.zh.panel, ideasWords.en.capture, ideasWords.zh.capture], ["Ideas", "想法", "New idea", "记想法"]);
     const panel = src("client/sidebar-ideas.tsx");
     const entry = src("index.client.tsx");
@@ -479,7 +529,8 @@ describe("侧栏种子按钮和命令面板的「想法」面板（client/sideba
     assert.match(submit, /submitDraft\(draftStore, null, \(body\) => addIdea\(calls, project, body\)\)/);
     assert.doesNotMatch(submit, /close|saved|toast\.show/);
     assert.match(panel, /maxHeight=\{layout\.compact \? drawerHeight\(height\) : POPOVER_H\}/);
-    assert.equal(panel.match(/<ScrollView/g)?.length, 1, "只有列表那一层滚");
+    assert.equal(panel.match(/<ScrollView/g)?.length, 2, "列表区、项目列表各一层滚，同一时刻只挂一个");
+    assert.match(panel, /\{open \? \(\s*<ProjectPickerView[\s\S]*?\) : \(\s*<>\s*<PanelInput[\s\S]*?<PanelList/);
     assert.match(panel, /dispatch: \(ask\) => handOff\(close, /);
     assert.match(panel, /openAgent: \(agentId, reply\) => handOff\(close, /);
     assert.match(entry, /<SidebarDispatchHost theme=\{theme\} compact=\{layout\.compact\} \/>/);
