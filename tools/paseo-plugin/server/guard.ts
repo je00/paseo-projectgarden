@@ -7,6 +7,7 @@ import { advanceInProgress, autoAllowed, byRecord, clarificationHolder, discusse
 import type { Offered } from "../shared/models";
 import { type Problem, problem } from "../shared/problem";
 import { titleFor } from "../shared/i18n/session-titles";
+import { pendingQuestionFrom } from "../shared/questions";
 import { type ProjectLang, projectLang } from "./i18n/lang";
 import { SESSION_WORDS, type SessionWords } from "./i18n/session";
 import type { ReadFirst } from "./projects";
@@ -368,13 +369,23 @@ export interface AgentLike extends SessionActivity {
   workspaceId?: string | null;
 }
 
-/** 查互斥会话。澄清会话空闲仍占用，同一件事的讨论会话没归档、没关闭也占着，其余看正在做或在跑的后台任务。 */
+/** 停在提问卡上等回话（元数据 pg.ask，shared/questions.ts）、没关没归档的会话：跟在跑的一样占着（客户端 client/live.ts isDoing 同口径）。 */
+function asking(agent: AgentLike): boolean {
+  return agent.status !== "closed" && !agent.archivedAt && pendingQuestionFrom(agent.metadata) !== null;
+}
+
+/** 在做：在跑、等批准，或停在提问卡上等回话。 */
+function busy(agent: AgentLike): boolean {
+  return sessionActive(agent) || sessionWaiting(agent) || asking(agent);
+}
+
+/** 查互斥会话。澄清会话空闲仍占用，同一件事的讨论会话没归档、没关闭也占着，其余看正在做（含停在提问卡上）或在跑的后台任务。 */
 export function occupant(agents: readonly AgentLike[], reservation: SessionReservation, groupId?: string): Problem | undefined {
   for (const agent of agents) {
     const code = sessionConflict(reservation, agent);
     if (!code || (reservation.kind === "clarify" && code === "planning-session-running")) continue;
     if (code === "planning-session-running" && discussionOpen(agent)) return problem(code, { title: agent.title ?? agent.id });
-    if (plannerMode(agent.labels) === "advance" ? advanceInProgress(agent, agents) : sessionActive(agent) || sessionWaiting(agent)) {
+    if (asking(agent) || (plannerMode(agent.labels) === "advance" ? advanceInProgress(agent, agents) : sessionActive(agent) || sessionWaiting(agent))) {
       return problem(code, { title: agent.title ?? agent.id });
     }
   }
@@ -385,7 +396,7 @@ export function occupant(agents: readonly AgentLike[], reservation: SessionReser
 /** 归类立项要避开的运行中会话，和 occupant 对「在做」的判法一致。 */
 export function activePromotions(agents: readonly AgentLike[]): SessionReservation[] {
   return agents.flatMap((agent) => {
-    if (agent.labels["pg.kind"] !== "promote" || (!sessionActive(agent) && !sessionWaiting(agent))) return [];
+    if (agent.labels["pg.kind"] !== "promote" || !busy(agent)) return [];
     const reservation = labeledReservation(agent.labels);
     return reservation ? [reservation] : [];
   });
@@ -398,7 +409,7 @@ export function activePromotions(agents: readonly AgentLike[]): SessionReservati
 export function inboxSessions(agents: readonly AgentLike[]): SessionReservation[] {
   return agents.flatMap((agent) => {
     const kind = agent.labels["pg.kind"];
-    const holds = kind === "discuss" ? discussionOpen(agent) : kind === "digest" && (sessionActive(agent) || sessionWaiting(agent));
+    const holds = kind === "discuss" ? discussionOpen(agent) : kind === "digest" && busy(agent);
     const reservation = holds ? labeledReservation(agent.labels) : null;
     return reservation ? [reservation] : [];
   });

@@ -4,9 +4,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { type DispatchSubject, groupIdeas, ideaLabel, labelIdeas, layersSchema, sessionReservation } from "../shared/board.ts";
-import { livePromotions } from "../client/live.ts";
+import { groupHeld, ideaHeld, livePromotions } from "../client/live.ts";
 import { problem } from "../shared/problem.ts";
-import { activePromotions, findTarget, makeLocks, promptFor } from "../server/guard.ts";
+import { activePromotions, findTarget, makeLocks, occupant, promptFor } from "../server/guard.ts";
 import { agent, layersInput, live, plugin, req, step } from "./fixtures.mts";
 
 const pick = { provider: "claude", model: "haiku", effort: "low" };
@@ -146,4 +146,26 @@ describe("勾了自动立项、自动澄清", () => {
     for (const kind of ["plan", "start", "resume", "reassign", "detail", "deploy", "configure", "sync", "health", "initial-commit", "digest", "review", "triage"] as const)
       assert.deepEqual(findTarget(board(), { kind, project: "p", mode: "interactive", step: "cand1", auto: true }), problem("auto-not-available"), kind);
   });
+});
+
+test("还没登记需求页的立项、归类立项会话停在提问卡上等回话：客户端、服务端都照样占着，关了放开", () => {
+  const ask = { "pg.ask": { v: 1, round: 1, title: "问", count: 2, project: "p" } };
+  const promote = sessionReservation({ kind: "promote", project: "p", ideas: [older] });
+  const group = sessionReservation({ kind: "group", project: "p" });
+  for (const [status, metadata, held] of [
+    ["idle", ask, true],
+    ["running", undefined, true],
+    ["idle", undefined, false],
+    ["closed", ask, false],
+  ] as const) {
+    const what = `${status}${metadata ? " + 提问卡" : ""}`;
+    const one = agent("one", { status, metadata, labels: plugin("p", "promote", { "pg.key": "plan:p", "pg.idea": older }) });
+    const all = agent("all", { status, metadata, labels: plugin("p", "group", { "pg.key": "plan:p" }) });
+    assert.equal(ideaHeld(live(one), "p", [older]).holder?.agentId ?? null, held ? "one" : null, `ideaHeld ${what}`);
+    assert.equal(livePromotions(live(one)).length, held ? 1 : 0, `livePromotions ${what}`);
+    assert.equal(activePromotions([one]).length, held ? 1 : 0, `activePromotions ${what}`);
+    assert.equal(occupant([one], promote) !== undefined, held, `occupant 立项 ${what}`);
+    assert.equal(groupHeld(live(all), "p").holder?.agentId ?? null, held ? "all" : null, `groupHeld ${what}`);
+    assert.equal(occupant([all], group) !== undefined, held, `occupant 归类立项 ${what}`);
+  }
 });

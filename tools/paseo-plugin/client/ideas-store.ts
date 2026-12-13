@@ -1009,10 +1009,22 @@ export function panelHead(count: number, grouping: boolean, oneHeld: boolean): {
   return { select: count >= 2, action: headAction(count, grouping, oneHeld) };
 }
 
-/** 面板顶上项目标签旁的数：叠过还没写完的记、删之后这个项目画几条；0 条不写数（null）。 */
-export function tabCount(items: readonly Idea[], state: IdeaState, project: string): number | null {
-  const count = shownIdeas(items, state, project).length;
+/**
+ * 面板顶上项目标签旁的数，跟点开这个标签看到的条数一样：叠过还没写完的记、删之后这个项目画几条想法，加上「立项」组列的需求条数
+ * （promoting，立项段的需求）；0 条不写数（null）。
+ */
+export function tabCount(items: readonly Idea[], state: IdeaState, project: string, promoting: number): number | null {
+  const count = shownIdeas(items, state, project).length + promoting;
   return count > 0 ? count : null;
+}
+
+/**
+ * 面板列表区画哪几组（同一个滚动区，「想法」在上、「立项」在下，空的组不画小标题和卡片）：「想法」组有想法或归类立项在跑时画
+ * （没有想法时只有小标题和段头按钮那一行），「立项」组有立项段的需求时画。focus 是一打开要不要把光标放进框里：宽屏都放；
+ * 窄屏只在两组都空时放（键盘顶上来会挡住列表）。
+ */
+export function panelGroups(ideas: number, promoting: number, grouping: boolean, compact: boolean): { ideas: boolean; promote: boolean; focus: boolean } {
+  return { ideas: ideas > 0 || grouping, promote: promoting > 0, focus: !compact || (ideas === 0 && promoting === 0) };
 }
 
 /**

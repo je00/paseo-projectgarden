@@ -619,7 +619,9 @@ export function clarifyHolder(live: Live, project: string, req?: Pick<Requiremen
   return req ? heldBy(live, sessionReservation({ kind: "clarify", project, req: req.req }, req)).holder : null;
 }
 
+/** 在做：在跑、等批准，或没关、停在提问卡上等回话（服务端 server/guard.ts occupant 同口径）；自动推进会话看推进还有没有活在做。 */
 function isDoing(agent: LiveAgent, live: Live): boolean {
+  if (agent.status !== "closed" && askOf(agent)) return true;
   if (plannerMode(agent.labels) === "advance") return advanceInProgress(agent, live.agents.values());
   const state = liveState(agent);
   return state === "run" || state === "wait";

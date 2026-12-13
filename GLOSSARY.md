@@ -123,7 +123,7 @@ Text typed into an idea box and awaiting save as an **Idea**. It stays on the de
 The seed shortcut on the project header, or the floating button on a phone, that only opens an idea box saving to that **Project**.
 
 **Ideas** (timeline stage, `zh-CN`: 想法):
-The **Project** timeline section for saved **Idea** entries awaiting promotion. Also the panel opened from the sidebar seed icon or the command palette, which lists, records, edits, deletes, promotes and groups a chosen **Project**'s **Idea** entries from any page; only reordering stays in the timeline section.
+The **Project** timeline section for saved **Idea** entries awaiting promotion. Also the panel opened from the sidebar seed icon or the command palette, which lists, records, edits, deletes, promotes and groups a chosen **Project**'s **Idea** entries from any page; only reordering stays in the timeline section. Below its **Idea** entries the panel also lists that **Project**'s **Promote** stage requirements until they move to **Develop**, so a promotion stays in sight after its requirement page is registered; each project tab counts both. The panel keeps the name **Ideas**.
 
 **Candidate** (`zh-CN`: 候选):
 A standalone **Step** registered by a session for assessment. The candidate state sits outside the **Step** track; candidates are reached from the buttons at the top of the project column's Requirements tab.
