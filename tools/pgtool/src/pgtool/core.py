@@ -82,8 +82,7 @@ def read_config(project, *, plan_config=None):
 
 
 def project_slug(name):
-    slug = re.sub(r'[^\w.-]+', '-', name)
-    return slug if slug not in ('', '.', '..') else 'project'
+    return re.sub(r'[^\w.-]+', '-', name).strip('.-') or 'project'
 
 
 def portfolio(*, include_plan_config=False):

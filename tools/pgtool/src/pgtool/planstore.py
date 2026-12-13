@@ -663,7 +663,8 @@ def project_language(configured=None):
 
 def _skeleton(plan, root, name, language):
     language = project_language(language)
-    config = {'name': name or os.path.basename(root), 'repos': [{'name': 'main', 'path': '.'}],
+    name = (name or '').strip() or os.path.basename(root).strip() or 'project'
+    config = {'name': name, 'repos': [{'name': 'main', 'path': '.'}],
               'deploy': True, 'language': language}
     branch = gitrefs.default_branch(root)
     if branch != gitrefs.DEFAULT_BRANCH:
@@ -675,7 +676,8 @@ def _skeleton(plan, root, name, language):
 
 
 def directory_name(root, key):
-    stem = re.sub(r'[^a-zA-Z0-9.-]+', '-', os.path.basename(root))[:244] or 'project'
+    stem = re.sub(r'[^a-zA-Z0-9.-]+', '-', os.path.basename(root)).strip('.-')
+    stem = stem[:244].rstrip('.-') or 'project'
     return '%s-%s' % (stem, hashlib.sha256(key.encode('utf-8', 'surrogateescape')).hexdigest()[:10])
 
 

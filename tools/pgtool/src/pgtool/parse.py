@@ -295,6 +295,7 @@ PLANNING_SESSION_NAMES = ('规划', 'planning')
 def line_key(s, project=''):
     """线名的比较键：会话名「｜」前那段；会话名写「<项目> <线名>」的，开头的项目名（写全，或项目名开头的一段，
     如「商城」之于「商城开发」）连空格去掉；再去掉末尾的「线」。project 不给就不去开头；全机只有一个的角色不带项目名，照旧。"""
+    project = (project or '').strip()
     s = SESSION_TASK_SEPARATOR.split(s or '', maxsplit=1)[0].strip()
     head, _, rest = s.partition(' ')
     if project and s.lower().startswith(project.lower() + ' '):
