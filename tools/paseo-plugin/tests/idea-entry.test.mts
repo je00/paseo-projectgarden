@@ -1,10 +1,29 @@
 // 从哪儿记想法（client/ideas.tsx、client/ideas-store.ts）：记想法的框在「想法」段里哪儿、长什么样，栏头种子按钮怎么叫框、怎么弹小框，
-// 小框同时开着哪个；侧栏种子按钮、命令面板默认记到哪个项目；命令面板的框归谁画；「项目」页布局偏好（选中的项目随会话切也存在这里）怎么存。
+// 小框同时开着哪个；侧栏种子按钮、命令面板默认记到哪个项目；命令面板的框归谁画；侧栏和命令面板的「想法」面板（标签条数、顶栏按钮、
+// 跟项目页分开的展开和选择、派会话交给哪个宿主、先收起再开确认框）；「项目」页布局偏好（选中的项目随会话切也存在这里）怎么存。
 // 想法本身的记、改、删、挪和草稿在 ideas.test.mts。跑法：npm test。
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
-import { createBoxCall, createCaptureStore, createPopStore, defaultProject, projectOfRoot } from "../client/ideas-store.ts";
+import {
+  createBoxCall,
+  createCaptureStore,
+  createDispatchBridge,
+  createPanelScope,
+  createPopStore,
+  defaultProject,
+  handOff,
+  type IdeaState,
+  openIdea,
+  pageScope,
+  panelHead,
+  projectOfRoot,
+  removeArm,
+  selectStore,
+  tabCount,
+} from "../client/ideas-store.ts";
+import ideasWords from "../client/i18n/ideas.ts";
+import type { Idea } from "../shared/board.ts";
 import { boardPress, createPills, decodeB64, focusedAgentOf, pickPill, placeOf, projectOfSpot, spotOf } from "../client/where.ts";
 import { makeStyles } from "../client/style.ts";
 import { contrast } from "../client/theme.ts";
@@ -304,6 +323,116 @@ describe("命令面板的框归谁画", () => {
     stopPage();
     assert.equal(capture.hasHost(), false);
     assert.equal(capture.get().owner, null);
+  });
+});
+
+describe("侧栏种子按钮和命令面板的「想法」面板（client/sidebar-ideas.tsx）", () => {
+  const src = (name: string) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
+  const idea = (id: string, text = id) => ({ id, text }) as Idea;
+  const state = (over: Partial<IdeaState> = {}): IdeaState => ({ adds: [], edits: new Map(), removed: new Set(), orders: new Map(), ...over });
+
+  test("标签上的数叠过乐观层：刚记的加、删了的减、别的项目的不算，0 条不写", () => {
+    const items = [idea("i1"), idea("i2")];
+    const cases: [string, IdeaState, number | null][] = [
+      ["只看数据", state(), 2],
+      ["刚记还没回编号", state({ adds: [{ key: "new-1", project: "甲", text: "新", id: null }] }), 3],
+      ["刚记的已在数据里不重算", state({ adds: [{ key: "new-1", project: "甲", text: "i1", id: "i1" }] }), 2],
+      ["别的项目刚记的不算", state({ adds: [{ key: "new-1", project: "乙", text: "新", id: null }] }), 2],
+      ["删了一条", state({ removed: new Set(["甲/i2"]) }), 1],
+      ["全删了不写数", state({ removed: new Set(["甲/i1", "甲/i2"]) }), null],
+    ];
+    for (const [name, now, want] of cases) assert.equal(tabCount(items, now, "甲"), want, name);
+    assert.equal(tabCount([], state(), "甲"), null, "没有想法");
+  });
+
+  test("列表顶上的按钮没有拖动排序：0 条没有（归类在跑仍是归类立项中），1 条只有立项，两条以上选择加归类立项", () => {
+    const cases: [number, boolean, boolean, ReturnType<typeof panelHead>][] = [
+      [0, false, false, { select: false, action: null }],
+      [0, true, false, { select: false, action: "group-busy" }],
+      [1, false, false, { select: false, action: "promote" }],
+      [1, false, true, { select: false, action: null }],
+      [1, true, false, { select: false, action: "group-busy" }],
+      [2, false, false, { select: true, action: "group" }],
+      [5, true, false, { select: true, action: "group-busy" }],
+    ];
+    for (const [count, grouping, oneHeld, want] of cases) assert.deepEqual(panelHead(count, grouping, oneHeld), want, `${count} ${grouping} ${oneHeld}`);
+  });
+
+  test("面板的展开行、选择、删除确认跟项目页各管各的；换项目标签、关面板 reset 收起、退出、恢复", () => {
+    const timers: (() => void)[] = [];
+    const panel = createPanelScope((fn) => {
+      timers.push(fn);
+      return () => undefined;
+    });
+    assert.equal(panel.inline, true);
+    assert.equal(pageScope.inline, false);
+    assert.deepEqual([pageScope.open, pageScope.select, pageScope.arm], [openIdea, selectStore, removeArm]);
+    panel.open.open("甲", "i1");
+    panel.select.start("乙");
+    panel.select.toggle("乙", "i2");
+    panel.arm.arm("甲", "i1");
+    assert.deepEqual([openIdea.of("甲"), selectStore.of("乙").on, removeArm.get()], [null, false, null], "项目页那组不动");
+    panel.reset("乙");
+    assert.deepEqual([panel.open.of("甲"), panel.select.of("乙").on, panel.arm.get()], ["i1", false, null], "只收起这个项目的，删除确认都恢复");
+    panel.reset("甲");
+    assert.equal(panel.open.of("甲"), null);
+    panel.arm.arm("甲", "i3");
+    panel.reset(null);
+    assert.equal(panel.arm.get(), null, "还没选中项目也恢复删除确认");
+  });
+
+  test("派会话交给全局派发宿主：先挂的接，它撤了换下一个，都撤了没有；换了才通知", () => {
+    const bridge = createDispatchBridge<{ name: string }>();
+    let heard = 0;
+    bridge.subscribe(() => (heard += 1));
+    assert.deepEqual([bridge.owner(), bridge.run()], [null, null]);
+    const stopSidebar = bridge.host("sidebar", { name: "侧栏" });
+    const stopPage = bridge.host("page", { name: "看板" });
+    assert.deepEqual([bridge.owner(), bridge.run()?.name, heard], ["sidebar", "侧栏", 1], "后挂的不抢");
+    stopSidebar();
+    assert.deepEqual([bridge.owner(), bridge.run()?.name, heard], ["page", "看板", 2]);
+    stopSidebar();
+    assert.equal(heard, 2, "撤两次不乱");
+    stopPage();
+    assert.deepEqual([bridge.owner(), bridge.run(), heard], [null, null, 3]);
+  });
+
+  test("立项、跳会话先收起面板，下一轮再开确认框、跳过去", () => {
+    const seen: string[] = [];
+    let later: (() => void) | null = null;
+    handOff(
+      () => seen.push("close"),
+      () => seen.push("run"),
+      (fn, ms) => {
+        seen.push(`later ${ms}`);
+        later = fn;
+        return () => undefined;
+      },
+    );
+    assert.deepEqual(seen, ["close", "later 0"]);
+    (later as unknown as () => void)();
+    assert.deepEqual(seen, ["close", "later 0", "run"]);
+  });
+
+  test("入口叫「想法」，项目页两个种子按钮仍叫「记想法」；面板记下不关、不弹提示；只有列表一层滚；两处都挂派发宿主", () => {
+    assert.deepEqual([ideasWords.en.panel, ideasWords.zh.panel, ideasWords.en.capture, ideasWords.zh.capture], ["Ideas", "想法", "New idea", "记想法"]);
+    const panel = src("client/sidebar-ideas.tsx");
+    const entry = src("index.client.tsx");
+    const screens = src("client/screens.tsx");
+    const ideas = src("client/ideas.tsx");
+    assert.match(entry, /addCommandCenterItem\(\{[\s\S]*?title: messages\.message\("ideas\.panel"\)/);
+    assert.match(panel, /export function IdeaButton[\s\S]*?accessibilityLabel=\{i18n\.t\("ideas\.panel"\)\}/);
+    assert.match(panel, /<Modal title=\{i18n\.t\("ideas\.panel"\)\}[\s\S]*?<Modal\.Content scrollable=\{false\}/);
+    assert.equal(ideas.match(/i18n\.t\("ideas\.capture"\)/g)?.length, 3, "栏头种子按钮、手机悬浮按钮和它们弹的框");
+    const submit = panel.slice(panel.indexOf("const submit = () => {"), panel.indexOf("const placeholder"));
+    assert.match(submit, /submitDraft\(draftStore, null, \(body\) => addIdea\(calls, project, body\)\)/);
+    assert.doesNotMatch(submit, /close|saved|toast\.show/);
+    assert.match(panel, /maxHeight=\{layout\.compact \? drawerHeight\(height\) : POPOVER_H\}/);
+    assert.equal(panel.match(/<ScrollView/g)?.length, 1, "只有列表那一层滚");
+    assert.match(panel, /dispatch: \(ask\) => handOff\(close, /);
+    assert.match(panel, /openAgent: \(agentId, reply\) => handOff\(close, /);
+    assert.match(entry, /<SidebarDispatchHost theme=\{theme\} compact=\{layout\.compact\} \/>/);
+    assert.match(screens, /<SidebarDispatchHost theme=\{theme\} compact=\{layout\.compact\} navigation=\{props\.navigation\} \/>/);
   });
 });
 

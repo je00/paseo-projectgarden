@@ -117,13 +117,13 @@ The final stage after a **Step** has been deployed.
 A short proposal recorded by the Owner in a **Project** before promotion. Its text can span several lines.
 
 **Idea Draft** (`zh-CN`: 想法草稿):
-Text typed into an idea box and awaiting save as an **Idea**. It stays on the device until saved, one per **Project**, plus one shared by the sidebar and command palette **Capture idea** shortcuts.
+Text typed into an idea box and awaiting save as an **Idea**. It stays on the device until saved, one per **Project**, plus one shared by the sidebar and command palette **Ideas** panel.
 
 **Capture idea** (`zh-CN`: 记想法):
-The seed shortcut that opens an idea box from the sidebar, project header, command palette, or floating button on a phone.
+The seed shortcut on the project header, or the floating button on a phone, that only opens an idea box saving to that **Project**.
 
 **Ideas** (timeline stage, `zh-CN`: 想法):
-The **Project** timeline section for saved **Idea** entries awaiting promotion.
+The **Project** timeline section for saved **Idea** entries awaiting promotion. Also the panel opened from the sidebar seed icon or the command palette, which lists, records, edits, deletes, promotes and groups a chosen **Project**'s **Idea** entries from any page; only reordering stays in the timeline section.
 
 **Candidate** (`zh-CN`: 候选):
 A standalone **Step** registered by a session for assessment. The candidate state sits outside the **Step** track; candidates are reached from the buttons at the top of the project column's Requirements tab.
