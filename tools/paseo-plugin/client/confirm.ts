@@ -379,12 +379,12 @@ export function backToConfirm(c: Confirm): Confirm {
 
 /**
  * 点了一个具体模型：原来的档新模型也有就留着，没有用新模型的默认档（没有档的空着）。换了家，这次选的权限丢掉，
- * 回到新那一家的预设（设置里选的，没选过 Auto）。
+ * 回到新那一家的预设（设置里选的，没选过 Auto）。选了就不再提一打开时的原因（reason），原来填的由来源那行写。
  */
 export function chooseModel(c: Confirm, offered: Offered[], provider: string, model: string): Confirm {
   const effort = effortFor(findOffered(offered, { provider, model }), c.pick?.effort);
   const switched = c.pick?.provider !== provider;
-  return { ...c, pick: { provider, model, effort }, mode: switched ? null : c.mode };
+  return { ...c, pick: { provider, model, effort }, mode: switched ? null : c.mode, reason: null };
 }
 
 export function chooseEffort(c: Confirm, effort: string): Confirm {
