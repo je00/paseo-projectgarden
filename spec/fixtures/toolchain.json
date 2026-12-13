@@ -4,6 +4,12 @@
   "status_keys": ["state", "runtime", "relay", "pg", "skills", "hooks", "hook_repos", "legacy", "data"],
   "preview_keys": ["remove", "keep", "edit"],
   "uninstall_keys": ["removed", "kept", "edited", "failed"],
+  "hook_groups": [
+    {"key": "remote:example.com/team/app", "root": "checkout", "config_name": " Demo App ",
+     "expect": {"name": " Demo App ", "id": "Demo-App", "key": "remote:example.com/team/app"}},
+    {"key": "local:sample", "root": "-Old Checkout", "config_name": null,
+     "expect": {"name": "-Old Checkout", "id": "Old-Checkout", "key": "local:sample"}}
+  ],
   "hook_rows": [
     {"kind": "commit-msg", "state": "missing", "off": false, "spare": true, "row": {"state": "missing"}},
     {"kind": "commit-msg", "state": "missing", "off": true, "spare": true, "row": null},

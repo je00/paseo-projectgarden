@@ -540,15 +540,17 @@ def repositories(projects=None, *, extras=True):
                 dependency = aliases.get(repo.get('depends_on'))
                 if dependency and dependency != row['name']:
                     row['depends_on'] = dependency
-            groups.append({'name': config['name'], 'path': root,
+            groups.append({'id': slug, 'key': project.key, 'name': config['name'], 'path': root,
                            'worktrees': list(dict.fromkeys(str(absolute(D.worktrees(slug, base)))
                                                           for base in (None, config.get('worktrees')))),
                            'repositories': rows})
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             errors.append({'path': str(project.config), 'reason': str(error)})
             paths = dict(project.repos) or {'': project.root}
-            groups.append({'name': Path(project.root).name, 'path': project.root, 'worktrees': [],
-                           'repositories': [repository(path, 'warn', managed=True, name=name) for name, path in paths.items()]})
+            name = Path(project.root).name
+            groups.append({'id': C.project_slug(name), 'key': project.key, 'name': name, 'path': project.root,
+                           'worktrees': [], 'repositories': [repository(path, 'warn', managed=True, name=repo)
+                                                             for repo, path in paths.items()]})
     standalone += [repository(entry['path'], entry.get('commit_msg', 'warn'), spare=True) for entry in extra]
     return groups, standalone, errors
 

@@ -1,0 +1,16 @@
+{
+  "key": "remote:example.com/team/app",
+  "cases": [
+    {"name": " app", "slug": "app", "dir": "app-3e38f6e889"},
+    {"name": "app ", "slug": "app", "dir": "app-3e38f6e889"},
+    {"name": "-app-", "slug": "app", "dir": "app-3e38f6e889"},
+    {"name": ".app.", "slug": "app", "dir": "app-3e38f6e889"},
+    {"name": " .-Demo + App-.. ", "slug": "Demo-App", "dir": "Demo-App-3e38f6e889"},
+    {"name": "app.v2-dev_1", "slug": "app.v2-dev_1", "dir": "app.v2-dev-1-3e38f6e889"},
+    {"name": "商城", "slug": "商城", "dir": "project-3e38f6e889"},
+    {"name": "---", "slug": "project", "dir": "project-3e38f6e889"},
+    {"name": "..", "slug": "project", "dir": "project-3e38f6e889"},
+    {"name": "   ", "slug": "project", "dir": "project-3e38f6e889"},
+    {"name": "?!", "slug": "project", "dir": "project-3e38f6e889"}
+  ]
+}

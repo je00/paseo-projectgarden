@@ -29,6 +29,39 @@ def init_git(project, path, branch='main'):
 
 
 class LocalOnboarding(unittest.TestCase):
+    def test_project_settings_from_a_folder_with_a_leading_space(self):
+        p = new_project(self)
+        path = folder(p, ' Demo App')
+        p.pg('plan', 'init', '--root', str(path), '--init-git', '--name', ' -Sample App. ', check=True)
+        locations = p.locations(cwd=path)
+        plan = Path(locations['dir'])
+        self.assertEqual(json.loads(Path(locations['config']).read_text())['name'], '-Sample App.')
+        self.assertRegex(plan.name, r'^Demo-App-[0-9a-f]{10}$')
+
+        # Simulate an index written before leading hyphens were stripped.
+        index = p.data_path('projects.json')
+        data = json.loads(index.read_text())
+        legacy = '-' + plan.name
+        for directory in (plan, Path(locations['state'])):
+            directory.rename(directory.with_name(legacy))
+        data['projects'][locations['key']]['dir'] = legacy
+        index.write_text(json.dumps(data))
+
+        [group] = json.loads(p.pg('groups', '--layers', check=True).stdout)['projects']
+        self.assertEqual(group['id'], 'Sample-App')
+        selected = ('--project', group['id'])
+        self.assertEqual(json.loads(p.pg('models', 'show', *selected, check=True).stdout)['project'], group['id'])
+        [row] = run_json(p, 'limit', 'show', *selected)['projects']
+        self.assertEqual(row['key'], locations['key'])
+        self.assertEqual(Path(p.locations(cwd=path, fresh=True)['dir']).name, legacy)
+
+    def test_blank_project_name_uses_trimmed_folder_or_default(self):
+        p = new_project(self)
+        for base, expected in [(' sample', 'sample'), ('   ', 'project')]:
+            path = folder(p, base)
+            p.pg('plan', 'init', '--name', '  ', '--init-git', cwd=path, check=True)
+            self.assertEqual(json.loads(Path(p.locations(cwd=path)['config']).read_text())['name'], expected)
+
     def test_non_git_directory_requires_explicit_opt_in(self):
         p = new_project(self)
         path = folder(p, 'unregistered')
