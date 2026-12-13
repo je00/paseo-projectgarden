@@ -535,10 +535,19 @@ let hosts = 0;
 const MODAL_HEIGHT_RATIO = 0.7;
 
 /**
+ * 宿主宽屏弹框正文最多能给的高（Paseo AdaptiveModalSheet 桌面版）：卡片限高是覆盖层的 85%，覆盖层上下各留 24；
+ * 卡片里扣掉标题栏（最矮 64 加 1 的分隔线）和上下边框各 1。窗口矮时它比 MODAL_HEIGHT_RATIO 那个高小，面板照它限，免得框外层也滚。
+ */
+export function modalPanelMaxHeight(windowHeight: number): number {
+  const hostBody = Math.floor(0.85 * (windowHeight - 2 * 24)) - 65 - 2;
+  return Math.max(0, Math.min(Math.round(windowHeight * MODAL_HEIGHT_RATIO), hostBody));
+}
+
+/**
  * 命令面板「想法」弹的框：侧栏「项目」那一行和看板各页各挂一个，只有排在最前的那个画（captureStore.owner）。
  * 命令面板拿不到宿主的小框（openPopover），所以用 SDK 的 Modal，面板里只有列表那一层滚：窄屏宿主给定高的抽屉，正文不用 Modal 的滚动
- * （scrollable={false}）、面板撑满；宽屏正文要是也定高，想法少时框底空一大片，所以照常随内容长高，面板自己限高（窗口高的 MODAL_HEIGHT_RATIO），
- * Modal 的那层滚动用不上、不出滚动条。
+ * （scrollable={false}）、面板撑满；宽屏正文要是也定高（scrollable={false} 时宿主把框定成 85% 高），想法少时框底空一大片，
+ * 所以照常随内容长高，面板自己限高（modalPanelMaxHeight，不超过宿主正文能给的高），Modal 的那层滚动用不上、不出滚动条。
  * 它一直挂着，顺带把草稿设置交给 draftStore（memory.tsx useDraftSettings）：框都关了也拿得到新的 revision 存草稿。
  */
 export function IdeaModalHost({
@@ -569,7 +578,7 @@ export function IdeaModalHost({
             compact={compact}
             hostId={hostId}
             fill={compact}
-            maxHeight={compact ? undefined : Math.round(height * MODAL_HEIGHT_RATIO)}
+            maxHeight={compact ? undefined : modalPanelMaxHeight(height)}
             close={captureStore.close}
             openScreen={openScreen}
           />
