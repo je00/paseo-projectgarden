@@ -21,11 +21,17 @@ const en = {
   capture: "New idea",
   /** 侧栏种子按钮的悬停、读屏名，命令面板那一条和它弹的框的标题（能记也能管的「想法」面板）。 */
   panel: "Ideas",
-  /** 面板顶栏右端进这个项目项目页的链接，和它的读屏名；项目标签上写着数时的读屏名（想法和「立项」组需求的条数之和）。 */
-  open: "Open ›",
+  /** 面板顶栏右端跳这个项目项目页的图标按钮：悬停提示和读屏名；项目标题按钮、项目列表的行写着数时的读屏名（想法和「立项」组需求的条数之和）。 */
   openLabel: "Open project “{{project}}”",
   tabLabel_one: "{{project}}, {{count}} idea or promotion",
   tabLabel_other: "{{project}}, {{count}} ideas and promotions",
+  /** 项目标题按钮的读屏提示（点了开项目列表）；展开时顶栏右端关闭按钮的读屏名。 */
+  switchProject: "Switch project",
+  closePicker: "Close project list",
+  /** 项目列表的搜索框（灰字、读屏名）、清空按钮，搜不到时的一句。 */
+  searchProjects: "Search projects",
+  clearSearch: "Clear search",
+  noProjectMatch: "No projects match “{{query}}”",
   noProjects: "No projects on the board yet",
   edit: "Edit idea: {{text}}",
   /** 「想法」段头右边的「选择」（有想法时才有）；「归类立项」、只有一条想法时「立项」的悬浮提示。 */
@@ -80,10 +86,14 @@ const zh: Mirror<En> = {
   editHint: "回车保存 · Shift+回车换行 · Esc 取消",
   capture: "记想法",
   panel: "想法",
-  open: "打开 ›",
   openLabel: "打开项目「{{project}}」",
   tabLabel_one: "{{project}}，想法和立项共 {{count}} 条",
   tabLabel_other: "{{project}}，想法和立项共 {{count}} 条",
+  switchProject: "切换项目",
+  closePicker: "收起项目列表",
+  searchProjects: "搜索项目",
+  clearSearch: "清空搜索",
+  noProjectMatch: "没有名字含「{{query}}」的项目",
   noProjects: "看板上还没有项目",
   edit: "修改想法：{{text}}",
   select: "选择",

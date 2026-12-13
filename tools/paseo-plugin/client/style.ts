@@ -952,11 +952,57 @@ export function makeStyles(theme: PluginTheme, compact: boolean) {
     ideaCheckOn: { borderColor: p.accent, backgroundColor: p.accent },
     ideaRowOn: { backgroundColor: p.accentTint },
     ideaMoreOn: { backgroundColor: p.accentTint, marginLeft: -4, paddingLeft: 4 },
-    // 「想法」面板（client/sidebar-ideas.tsx）：顶上项目标签一排（放不下折行，标签里名字后面跟等宽的条数，没选中的数灰一档），右端「打开 ›」；
+    // 「想法」面板（client/sidebar-ideas.tsx）：顶栏固定一行（ideaPanelTop）：左边无框的项目标题按钮（ideaTrigger：小图标、名字一行截断、
+    // 灰底等宽的条数胶囊 ideaCount、下拉箭头；悬停浅底，展开主色淡底、字和胶囊换主色字、胶囊底换回底色），右边 28 见方的图标按钮（ideaTopIcon，
+    // 跳项目页 / 关项目列表，悬停浅底，桌面悬停在它下面出一句提示 ideaTopTip）。点开项目标题，下面换成项目列表（ideaPicker：搜索框照选模型器的
+    // pickerSearch，一张卡片里单层滚的项目行 ideaPickerRow，选着的主色淡底、名字和数主色字、右边勾，键盘高亮浅底，选着又高亮深一档；搜不到居中灰字）。
     // 「想法」组小标题那行右边是段头按钮。选择模式没有轨道：按得到的那块不往左伸（ideaInlineReach），行左留白加宽到放得下勾选框和 8 的间隔（ideaInlineRow，
     // 勾上的主色淡底铺满整行），勾选框叠在这截留白上（ideaInlineCheck，压在行的底色上面）
-    ideaPanelTop: { flexDirection: "row" as const, alignItems: "flex-start" as const, gap: 8 },
-    ideaPanelTabs: { flex: 1, minWidth: 0, flexDirection: "row" as const, flexWrap: "wrap" as const, alignItems: "center" as const, gap: 6 },
+    ideaPanelTop: { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const, gap: 6, minHeight: 30 },
+    ideaTrigger: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      gap: 7,
+      flexShrink: 1,
+      minWidth: 0,
+      height: 30,
+      paddingLeft: 4,
+      paddingRight: 8,
+      borderRadius: 7,
+    },
+    ideaTriggerOn: { backgroundColor: p.accentTint },
+    ideaTriggerName: { flexShrink: 1, minWidth: 0, color: c.foreground, fontSize: 13, lineHeight: 18, fontWeight: "600" as const },
+    ideaCount: {
+      flexShrink: 0,
+      minWidth: 18,
+      height: 18,
+      paddingHorizontal: 6,
+      borderRadius: 999,
+      overflow: "hidden" as const,
+      textAlign: "center" as const,
+      color: c.foregroundMuted,
+      backgroundColor: c.surface2,
+      fontSize: 11.5,
+      lineHeight: 18,
+      fontVariant: ["tabular-nums" as const],
+    },
+    ideaCountOn: { color: p.accentText, backgroundColor: c.surface0 },
+    ideaTopIcon: { width: 28, height: 28, borderRadius: 7, alignItems: "center" as const, justifyContent: "center" as const, flexShrink: 0 },
+    ideaTopTip: { top: "100%" as const, right: 0, marginTop: 4, maxWidth: "100%" as const, paddingVertical: 6, paddingHorizontal: 10, zIndex: 70 },
+    ideaPicker: { flexShrink: 1, minHeight: 0, gap: 8 },
+    ideaPickerList: { flexShrink: 1, minHeight: 0 },
+    ideaPickerRows: { padding: 4 },
+    ideaPickerRow: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      gap: 8,
+      minHeight: compact ? 40 : 34,
+      paddingHorizontal: 8,
+      borderRadius: 7,
+    },
+    ideaPickerRowName: { flex: 1, minWidth: 0, color: c.foreground, fontSize: 13, lineHeight: 18 },
+    ideaPickerRowNum: { flexShrink: 0, color: c.foregroundMuted, fontSize: 12, fontVariant: ["tabular-nums" as const] },
+    ideaPickerEmpty: { paddingVertical: 20, paddingHorizontal: 12, textAlign: "center" as const, color: c.foregroundMuted, fontSize: 12.5 },
     // 列表区两组（「想法」「立项」）在一个滚动区里上下排：组间 ideaPanelGroups 的间隔，组内小标题行和卡片 ideaPanelGroup；小标题灰字，
     // 行高跟段头按钮（barText）一样，右边有没有按钮这一行都一样高；「立项」行第一行标题右边放「澄清」按钮（ideaPromoteLine）
     ideaPanelGroups: { gap: 12 },
@@ -964,16 +1010,9 @@ export function makeStyles(theme: PluginTheme, compact: boolean) {
     ideaPanelHead: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const, gap: 8 },
     ideaPanelGroupTitle: { flexShrink: 1, color: c.foregroundMuted, fontSize: 12, lineHeight: 24, fontWeight: "600" as const },
     ideaPromoteLine: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8 },
-    ideaTab: { flexDirection: "row" as const, alignItems: "center" as const, gap: 5, maxWidth: "100%" as const },
-    ideaTabCount: { fontVariant: ["tabular-nums" as const] },
-    ideaTabCountOff: { color: c.foregroundMuted },
     ideaInlineReach: { paddingLeft: 0 },
     ideaInlineRow: { paddingLeft: T.rowPad + IDEA_PICK.check + 8 },
     ideaInlineCheck: { left: T.rowPad, zIndex: 1 },
-    pill: { paddingVertical: 3, paddingHorizontal: 9, borderRadius: 999, borderWidth: 1, borderColor: c.border },
-    pillOn: { borderColor: c.accent, backgroundColor: c.accent },
-    pillText: { color: c.foreground, fontSize: 12.5, lineHeight: 17 },
-    pillOnText: { color: c.accentForeground, fontSize: 12.5, lineHeight: 17, fontWeight: "600" as const },
     // 等宽路径标签：长路径在标签里折行，不顶出栏外
     chip: { maxWidth: "100%" as const, paddingVertical: 2, paddingHorizontal: 6, borderRadius: 4, backgroundColor: c.surface2 },
     chipText: { color: c.foreground, fontSize: 12, fontFamily: "monospace" },

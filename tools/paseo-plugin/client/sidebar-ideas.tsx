@@ -1,24 +1,29 @@
 // 侧栏「项目」行尾的种子按钮弹的「想法」面板（宽屏是贴着侧栏的气泡，窄屏是底部抽屉）和命令面板「想法」弹的框：同一个 IdeaPanel，
 // 在哪一页都能看、记、改、删、立项、归类立项，不用先进项目页（只有拖动排序留在项目页）。
-// 自上而下：顶上一排项目标签（照项目列表手拖的先后，有想法的写条数）和「打开 ›」（进这个项目的项目页）、记想法的框（client/ideas.tsx IdeaBox，
-// 草稿是侧栏和命令面板共用的那一份，不分项目，换标签不丢）、列表顶上一条按钮（两条以上「选择」「归类立项」，一条只有「立项」，选择模式里「立项 N」「完成」），
+// 自上而下：顶栏固定一行，左边是选中项目的标题按钮（小图标、名字一行截断、面板里列的条数、下拉箭头；只有一个项目时没有箭头、点不开），
+// 右边是跳这个项目项目页的图标按钮；点开标题，顶栏下面整块换成项目列表（ProjectPickerView：搜索框加照看板手排先后的项目行，单层滚，
+// 选完、点回当前项目、点右边的关闭或按 Esc 换回来）。再下面是记想法的框（client/ideas.tsx IdeaBox，
+// 草稿是侧栏和命令面板共用的那一份，不分项目，换项目不丢）、列表顶上一条按钮（两条以上「选择」「归类立项」，一条只有「立项」，选择模式里「立项 N」「完成」），
 // 再是这个项目全部的想法（不折成 3 条）和项目时间轴「立项」段的需求（待澄清、澄清中、待答、待细化、细化中，拆完步骤进了「开发」段才离开），
 // 两组在同一个滚动区里「想法」在上、「立项」在下，各带一行小标题、各一张卡片，空的组不画；只有这一块滚。这几块之外都不滚，整块限高
 // （气泡 POPOVER_H，抽屉 drawerHeight，命令面板的框照窗口高）。数据是叠过实时会话的那份（data.ts useBoardView），跟项目页一个样。
 // 行、操作行、原地改、删除二次确认、段头按钮都是项目页那一套（client/ideas.tsx），面板给它们一份看板上下文（PanelBoard）和自己的一组
-// 状态（ideas-store.ts panelScope）：点开的行、选择模式跟项目页各管各的，换项目标签、面板关掉时收起、退出、恢复。
+// 状态（ideas-store.ts panelScope）：点开的行、选择模式跟项目页各管各的，换了项目、面板关掉时收起、退出、恢复（点回当前项目、取消不动）。
 // 「立项」「立项 N」「归类立项」、点进行中的会话：先收起面板，下一轮再交给全局派发宿主弹派会话确认框（client/dispatch.tsx SidebarDispatchHost）、
 // 跳会话（client/jump.tsx openSession），派完留在原页、弹提示。「立项」组的行照项目页的状态和会话子行（PanelPromoteRow）：点标题进项目页
 // 这条需求的详情，点会话子行、待答行进会话，没有会话的「等你澄清」带「澄清」按钮，都先收起面板。
 import type { PluginTheme } from "@getpaseo/plugin";
 import type { PluginOpenScreenInput, PluginPopoverProps } from "@getpaseo/plugin/client";
-import { Modal, ScrollView, useToast } from "@getpaseo/plugin/client/ui";
+import { Icon, Modal, ScrollView, useToast } from "@getpaseo/plugin/client/ui";
 import { type RefObject, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   type GestureResponderEvent,
+  type ScrollView as NativeScrollView,
+  Platform,
   Pressable,
   type StyleProp,
   Text,
+  TextInput,
   type TextInput as NativeTextInput,
   useWindowDimensions,
   View,
@@ -32,7 +37,7 @@ import { useBoardView, useIdeaCalls } from "./data";
 import { dispatchBridge } from "./dispatch";
 import { createDispatchStore } from "./dispatch-store";
 import { pressedSpot } from "./here";
-import { useI18n } from "./i18n";
+import { type I18n, useI18n } from "./i18n";
 import {
   addIdea,
   FOCUS_DELAY_MS,
@@ -48,14 +53,17 @@ import {
 } from "./ideas";
 import {
   boardProjectNow,
+  canOpenProjectPicker,
   captureStore,
   defaultProject,
   draftStore,
+  filterPanelProjects,
   handOff,
   lastIdeaProjectNow,
   panelGroups,
   panelHead,
   panelScope,
+  stepProjectIndex,
   submitDraft,
   tabCount,
 } from "./ideas-store";
@@ -70,7 +78,7 @@ import { targetScreen } from "./screens";
 import { requirementRowStatus, stageRows } from "./sections";
 import { rowStatus } from "./status";
 import { IDEA_PANEL_W, makeStyles, type Styles } from "./style";
-import { GardenGlyph } from "./icon";
+import { GardenGlyph, ProjectIcon } from "./icon";
 import { projectOfSpot } from "./where";
 import { FIXES } from "./words";
 
@@ -132,9 +140,10 @@ function usePanelBoard(
 }
 
 /**
- * 「想法」面板：顶上项目标签、「打开 ›」，记想法的框，下面这个项目的「想法」组和「立项」组（只有这一块滚）。
+ * 「想法」面板：顶栏（项目标题按钮、跳项目页的图标按钮），记想法的框，下面这个项目的「想法」组和「立项」组（只有这一块滚）；
+ * 点开项目标题时框和两组换成项目列表。
  * 默认选中照 ideas-store.ts defaultProject：按下时看的会话所在的项目（client/here.ts pressHere）、看板上选中的、上次记想法用的、第一个。
- * 记下一条面板不关、不弹提示，它出在列表最上面、标签上的数跟着加；真没记上提示原因、字放回草稿。
+ * 记下一条面板不关、不弹提示，它出在列表最上面、项目标题上的数跟着加；真没记上提示原因、字放回草稿。
  * 宽屏一打开把光标放进框里；窄屏只在这个项目想法、立项段需求都没有时放（键盘顶上来会挡住列表）。
  * fill：撑满外面给的高（命令面板窄屏的抽屉）；否则限高 maxHeight，内容少时随内容。
  */
@@ -175,7 +184,7 @@ export function IdeaPanel({
           selected: boardProjectNow(),
           last: lastIdeaProjectNow(),
         });
-  // 换了项目标签、面板关掉：点开的行收起、退出选择模式、等确认的删除恢复
+  // 换了项目、面板关掉：点开的行收起、退出选择模式、等确认的删除恢复
   useEffect(() => () => panelScope.reset(chosen), [chosen]);
   const box = { padding: 12, gap: 10, width, maxWidth: "100%" as const, maxHeight };
   if (!data || !chosen) {
@@ -230,33 +239,41 @@ function PanelBody({
   const i18n = useI18n();
   const board = usePanelBoard(data, theme, styles, compact, hostId, project, close, openScreen);
   const input = useRef<NativeTextInput>(null);
+  const [picking, setPicking] = useState(false);
+  const canPick = canOpenProjectPicker(projects.length);
+  // 项目少到只剩一个：开着的项目列表收起（下回多了也不自己弹开）
+  useEffect(() => {
+    if (!canPick) setPicking(false);
+  }, [canPick]);
+  const open = picking && canPick;
   const name = projects.find((p) => p.id === project)?.name ?? project;
   const openProject = () => handOff(close, () => openScreen(targetScreen(i18n, { kind: "project", project }, data, compact)));
+  // 收起项目列表：框和两组换回来（框重新挂上，宽屏照常把光标放进去）。换了项目才重置点开的行和选择模式（IdeaPanel 的 panelScope.reset）
+  const shut = () => setPicking(false);
+  const pick = (id: string) => {
+    if (id !== project) onPick(id);
+    shut();
+  };
   return (
     <BoardContext.Provider value={board}>
       <IdeaScopeContext.Provider value={panelScope}>
         <View style={style}>
           <View style={styles.ideaPanelTop}>
-            <View accessibilityRole="radiogroup" style={styles.ideaPanelTabs}>
-              {projects.map((p) => (
-                <ProjectTab
-                  key={p.id}
-                  id={p.id}
-                  name={p.name}
-                  on={p.id === project}
-                  styles={styles}
-                  onPress={() => {
-                    onPick(p.id);
-                    // 选完项目回到框里接着打字，不用再点一下
-                    input.current?.focus();
-                  }}
-                />
-              ))}
-            </View>
-            <OpenLink label={i18n.t("ideas.open")} a11y={i18n.t("ideas.openLabel", { project: name })} styles={styles} onPress={openProject} />
+            <ProjectTrigger project={project} name={name} open={open} canOpen={canPick} onPress={() => setPicking(!open)} />
+            {open ? (
+              <TopIcon icon="X" label={i18n.t("ideas.closePicker")} onPress={shut} />
+            ) : (
+              <TopIcon icon="ExternalLink" label={i18n.t("ideas.openLabel", { project: name })} tip onPress={openProject} />
+            )}
           </View>
-          <PanelInput project={project} compact={compact} input={input} />
-          <PanelList project={project} />
+          {open ? (
+            <ProjectPickerView projects={projects} project={project} onPick={pick} onClose={shut} />
+          ) : (
+            <>
+              <PanelInput project={project} compact={compact} input={input} />
+              <PanelList project={project} />
+            </>
+          )}
         </View>
       </IdeaScopeContext.Provider>
     </BoardContext.Provider>
@@ -439,50 +456,261 @@ function PanelPromoteRow({ row, edge }: { row: Row; edge: (ViewStyle | null)[] }
   );
 }
 
-/** 顶上一个项目标签：选中的主色实心；写面板里列的条数（叠过还没写完的记、删的想法加立项段需求，ideas-store.ts tabCount），0 条不写。 */
-function ProjectTab({ id, name, on, styles, onPress }: { id: string; name: string; on: boolean; styles: Styles; onPress(): void }) {
-  const i18n = useI18n();
+/** 面板里列的条数（叠过还没写完的记、删的想法加立项段需求，ideas-store.ts tabCount），0 条是 null。 */
+function useProjectCount(project: string): number | null {
   const { data } = useBoardContext();
   const state = useIdeaState();
-  const items = data.project_details.find((p) => p.id === id)?.ideas.items ?? [];
-  const count = tabCount(items, state, id, promoteRows(data, id).length);
+  const items = data.project_details.find((p) => p.id === project)?.ideas.items ?? [];
+  return tabCount(items, state, project, promoteRows(data, project).length);
+}
+
+/** 条数的读屏名：有数时带上想法和立项的总条数。 */
+function countLabel(i18n: I18n, name: string, count: number | null): string {
+  return count === null ? name : i18n.t("ideas.tabLabel", { project: name, count });
+}
+
+/**
+ * 顶栏左边的项目标题按钮：无框，小图标、名字（一行，太长末尾截断，不挤掉条数、箭头和右边按钮）、条数胶囊（0 条不写）、下拉箭头。
+ * 悬停浅底，展开主色淡底、主色字、箭头朝上；只有一个项目时没有箭头、点不开、悬停不变。
+ */
+function ProjectTrigger({ project, name, open, canOpen, onPress }: { project: string; name: string; open: boolean; canOpen: boolean; onPress(): void }) {
+  const i18n = useI18n();
+  const { styles } = useBoardContext();
+  const count = useProjectCount(project);
   const [hovered, setHovered] = useState(false);
-  const text = on ? styles.pillOnText : styles.pillText;
+  const accent = open ? { color: styles.p.accentText } : null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={countLabel(i18n, name, count)}
+      accessibilityHint={canOpen ? i18n.t("ideas.switchProject") : undefined}
+      accessibilityState={{ expanded: canOpen ? open : undefined, disabled: !canOpen }}
+      disabled={!canOpen}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.ideaTrigger,
+        open ? styles.ideaTriggerOn : canOpen && pressed ? styles.ghostIconPressed : canOpen && hovered ? styles.outlineHover : null,
+      ]}
+    >
+      <ProjectIcon project={project} size={18} />
+      <Text numberOfLines={1} style={[styles.ideaTriggerName, accent]}>
+        {name}
+      </Text>
+      {count === null ? null : <Text style={[styles.ideaCount, open ? styles.ideaCountOn : null]}>{count}</Text>}
+      {canOpen ? <Icon name={open ? "ChevronUp" : "ChevronDown"} size={15} color={open ? styles.p.accentText : styles.iconMuted} /> : null}
+    </Pressable>
+  );
+}
+
+/**
+ * 顶栏右边 28 见方的图标按钮：收着是跳项目页（ExternalLink），展开项目列表时是关闭（X）。tip：桌面悬停在顶栏下面贴右出一句提示
+ * （面板不在看板页里，用不了看板的悬停层，照记想法框「记下」那样就地画）。
+ */
+function TopIcon({ icon, label, tip = false, onPress }: { icon: "ExternalLink" | "X"; label: string; tip?: boolean; onPress(): void }) {
+  const { styles, compact, theme } = useBoardContext();
+  const [hovered, setHovered] = useState(false);
+  // 提示不包在按钮外层里：以整条顶栏为准贴右，宽度照字、最宽到顶栏宽，不挤成按钮那么窄
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        hitSlop={4}
+        onHoverIn={() => setHovered(true)}
+        onHoverOut={() => setHovered(false)}
+        onPress={() => {
+          setHovered(false);
+          onPress();
+        }}
+        style={({ pressed }) => [styles.ideaTopIcon, pressed ? styles.ghostIconPressed : hovered ? styles.ghostIconHover : null]}
+      >
+        <Icon name={icon} size={15} color={hovered ? theme.colors.foreground : styles.iconMuted} />
+      </Pressable>
+      {tip && hovered && !compact && Platform.OS === "web" ? (
+        <View pointerEvents="none" style={[styles.float, styles.ideaTopTip]}>
+          <Text style={styles.ideaTipText}>{label}</Text>
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+/** 输入法选字时按的键（网页端），不算上下移、回车、Esc。 */
+function composing(event: { nativeEvent: unknown }): boolean {
+  const key = event.nativeEvent as { isComposing?: boolean; keyCode?: number };
+  return !!key.isComposing || key.keyCode === 229;
+}
+
+/**
+ * 点开项目标题后顶栏下面那一块：搜索框（一直在；宽屏挂上就聚焦，窄屏不聚焦、免得键盘顶上来挡住列表）和一张卡片里单层滚的项目行
+ * （照看板手排的先后；小图标、名字一行截断、条数，选着的主色淡底加勾）。没有搜索词时选着的那行不在第一屏就滚过去。
+ * 网页端在框里上下键挪高亮（到头绕回）、回车选高亮的那个、Esc 只收起列表。搜索词跟着这块卸掉清空。
+ */
+function ProjectPickerView({
+  projects,
+  project,
+  onPick,
+  onClose,
+}: {
+  projects: { id: string; name: string }[];
+  project: string;
+  onPick(project: string): void;
+  onClose(): void;
+}) {
+  const i18n = useI18n();
+  const { styles, compact } = useBoardContext();
+  const [query, setQuery] = useState("");
+  const [focused, setFocused] = useState(false);
+  const shown = filterPanelProjects(projects, query);
+  const [active, setActive] = useState(() => shown.findIndex((p) => p.id === project));
+  const reveal = useRevealRow();
+  const search = (text: string) => {
+    setQuery(text);
+    // 有词时高亮第一个搜到的（回车直接选它），清空了回到选着的那个
+    const next = filterPanelProjects(projects, text);
+    setActive(text.trim() ? (next.length ? 0 : -1) : next.findIndex((p) => p.id === project));
+  };
+  const enter = () => {
+    const hit = shown[active] ?? shown[0];
+    if (hit) onPick(hit.id);
+  };
+  const keys =
+    Platform.OS === "web"
+      ? {
+          onKeyPress: (event: { nativeEvent: unknown; preventDefault(): void; stopPropagation(): void }) => {
+            if (composing(event)) return;
+            const key = (event.nativeEvent as { key?: string }).key;
+            if (key === "ArrowDown" || key === "ArrowUp") {
+              event.preventDefault();
+              setActive((at) => stepProjectIndex(at, key === "ArrowDown" ? 1 : -1, shown.length));
+            } else if (key === "Enter") {
+              event.preventDefault();
+              enter();
+            } else if (key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              onClose();
+            }
+          },
+        }
+      : { onSubmitEditing: enter };
+  return (
+    <View style={styles.ideaPicker}>
+      <View style={[styles.pickerSearch, focused ? styles.pickerSearchOn : null]}>
+        <Icon name="Search" size={15} color={styles.iconMuted} />
+        <TextInput
+          value={query}
+          onChangeText={search}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          autoFocus={!compact}
+          placeholder={i18n.t("ideas.searchProjects")}
+          placeholderTextColor={styles.iconMuted}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+          accessibilityLabel={i18n.t("ideas.searchProjects")}
+          style={styles.pickerInput}
+          {...keys}
+        />
+        {query ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("ideas.clearSearch")} hitSlop={8} onPress={() => search("")}>
+            <Icon name="X" size={15} color={styles.iconMuted} />
+          </Pressable>
+        ) : null}
+      </View>
+      <Card styles={styles} style={styles.ideaPickerList}>
+        <ScrollView ref={reveal.scroll} onLayout={(e) => reveal.view(e.nativeEvent.layout.height)} contentContainerStyle={styles.ideaPickerRows}>
+          <View accessibilityRole="radiogroup">
+            {shown.map((p, index) => (
+              <PickerRow
+                key={p.id}
+                id={p.id}
+                name={p.name}
+                on={p.id === project}
+                active={!compact && index === active}
+                onLayout={p.id === project && !query ? reveal.row : undefined}
+                onPress={() => onPick(p.id)}
+              />
+            ))}
+          </View>
+          {shown.length ? null : <Text style={styles.ideaPickerEmpty}>{i18n.t("ideas.noProjectMatch", { query: query.trim() })}</Text>}
+        </ScrollView>
+      </Card>
+    </View>
+  );
+}
+
+/** 打开项目列表时选着的那行在第一屏下面就滚过去一次：列表可见高、那行在内容里的位置都量到了才定。 */
+function useRevealRow() {
+  const scroll = useRef<NativeScrollView>(null);
+  const spot = useRef({ view: null as number | null, y: null as number | null, h: 0, done: false });
+  const settle = () => {
+    const s = spot.current;
+    if (s.done || s.view === null || s.y === null) return;
+    s.done = true;
+    if (s.y + s.h > s.view) scroll.current?.scrollTo({ y: Math.max(0, s.y + s.h / 2 - s.view / 2), animated: false });
+  };
+  return {
+    scroll,
+    view(height: number) {
+      spot.current.view = height;
+      settle();
+    },
+    row(event: { nativeEvent: { layout: { y: number; height: number } } }) {
+      spot.current.y = event.nativeEvent.layout.y;
+      spot.current.h = event.nativeEvent.layout.height;
+      settle();
+    },
+  };
+}
+
+/** 项目列表的一行：小图标、名字（一行截断）、条数（0 条不写）、选着的打勾；选着的主色淡底主色字，键盘高亮、悬停浅底，选着又高亮深一档。 */
+function PickerRow({
+  id,
+  name,
+  on,
+  active,
+  onLayout,
+  onPress,
+}: {
+  id: string;
+  name: string;
+  on: boolean;
+  active: boolean;
+  onLayout?: (event: { nativeEvent: { layout: { y: number; height: number } } }) => void;
+  onPress(): void;
+}) {
+  const i18n = useI18n();
+  const { styles } = useBoardContext();
+  const count = useProjectCount(id);
+  const [hovered, setHovered] = useState(false);
+  const lit = active || hovered;
+  const accent = on ? { color: styles.p.accentText } : null;
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: on }}
       aria-checked={on}
-      accessibilityLabel={count === null ? name : i18n.t("ideas.tabLabel", { project: name, count })}
+      accessibilityLabel={countLabel(i18n, name, count)}
+      onLayout={onLayout}
       onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}
       onPress={onPress}
-      style={[styles.pill, styles.ideaTab, on ? styles.pillOn : hovered ? styles.outlineHover : null]}
+      style={({ pressed }) => [
+        styles.ideaPickerRow,
+        on ? (lit ? styles.ghostIconOnHover : styles.ghostIconOn) : lit ? styles.outlineHover : null,
+        pressed ? (on ? styles.ghostIconOnPressed : styles.ghostIconPressed) : null,
+      ]}
     >
-      <Text numberOfLines={1} style={[text, { flexShrink: 1 }]}>
+      <ProjectIcon project={id} size={18} />
+      <Text numberOfLines={1} style={[styles.ideaPickerRowName, on ? { fontWeight: "600" } : null, accent]}>
         {name}
       </Text>
-      {count === null ? null : <Text style={[text, styles.ideaTabCount, on ? null : styles.ideaTabCountOff]}>{count}</Text>}
-    </Pressable>
-  );
-}
-
-/** 顶栏右端「打开 ›」：主色字，进这个项目的项目页（先收起面板）。 */
-function OpenLink({ label, a11y, styles, onPress }: { label: string; a11y: string; styles: Styles; onPress(): void }) {
-  const [hovered, setHovered] = useState(false);
-  return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel={a11y}
-      hitSlop={{ top: 4, bottom: 4 }}
-      onHoverIn={() => setHovered(true)}
-      onHoverOut={() => setHovered(false)}
-      onPress={onPress}
-      style={({ pressed }) => [styles.barText, pressed ? styles.ghostIconPressed : hovered ? styles.ghostIconOnHover : null]}
-    >
-      <Text numberOfLines={1} style={styles.barTextLabel}>
-        {label}
-      </Text>
+      {count === null ? null : <Text style={[styles.ideaPickerRowNum, accent]}>{count}</Text>}
+      <View style={{ width: 16, flexShrink: 0 }}>{on ? <Icon name="Check" size={16} color={styles.p.accentText} /> : null}</View>
     </Pressable>
   );
 }
