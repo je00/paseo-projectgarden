@@ -99,6 +99,9 @@ export const INPUT_BOX = { border: 1, padH: 10, padV: 8 } as const;
 /** 栏头种子按钮弹的记想法小框（client/ideas.tsx IdeaPopLayer）最宽多少，项目栏窄就收窄（client/bubble.ts placeIdeaPop）。 */
 export const IDEA_POP_W = 360;
 
+/** 侧栏种子按钮弹的「想法」面板（client/sidebar-ideas.tsx）宽屏气泡的宽：容得下列表顶上的按钮和长想法。 */
+export const IDEA_PANEL_W = 384;
+
 /**
  * 栏头分段标签（client/parts.tsx Tabs）：外框内衬 inset、格间 gap、格里左右留白 pad；英文格按字宽分时留白收到 fitPad，
  * 270 宽的项目栏里「Requirements N」「Graph」「Data」才放得下（tests/project-layout）。
@@ -949,6 +952,16 @@ export function makeStyles(theme: PluginTheme, compact: boolean) {
     ideaCheckOn: { borderColor: p.accent, backgroundColor: p.accent },
     ideaRowOn: { backgroundColor: p.accentTint },
     ideaMoreOn: { backgroundColor: p.accentTint, marginLeft: -4, paddingLeft: 4 },
+    // 「想法」面板（client/sidebar-ideas.tsx）：顶上项目标签一排（放不下折行，标签里名字后面跟等宽的条数，没选中的数灰一档），右端「打开 ›」；
+    // 列表顶上那条按钮靠右。选择模式没有轨道：勾选框画在行左留白里（ideaInlineCheck），按得到的那块让出勾选框加 8 的间隔（ideaInlineReach）
+    ideaPanelTop: { flexDirection: "row" as const, alignItems: "flex-start" as const, gap: 8 },
+    ideaPanelTabs: { flex: 1, minWidth: 0, flexDirection: "row" as const, flexWrap: "wrap" as const, alignItems: "center" as const, gap: 6 },
+    ideaPanelHead: { flexDirection: "row" as const, justifyContent: "flex-end" as const, alignItems: "center" as const },
+    ideaTab: { flexDirection: "row" as const, alignItems: "center" as const, gap: 5, maxWidth: "100%" as const },
+    ideaTabCount: { fontVariant: ["tabular-nums" as const] },
+    ideaTabCountOff: { color: c.foregroundMuted },
+    ideaInlineReach: { paddingLeft: IDEA_PICK.check + 8 },
+    ideaInlineCheck: { left: T.rowPad },
     pill: { paddingVertical: 3, paddingHorizontal: 9, borderRadius: 999, borderWidth: 1, borderColor: c.border },
     pillOn: { borderColor: c.accent, backgroundColor: c.accent },
     pillText: { color: c.foreground, fontSize: 12.5, lineHeight: 17 },

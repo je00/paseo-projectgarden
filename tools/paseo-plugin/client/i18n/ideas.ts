@@ -1,5 +1,5 @@
 // 词典：命名空间 ideas（client/ideas.tsx：「想法」段（段头下面记想法的框，点开的行下面的操作行、原地改）、段头的「选择」和选择模式（段头、行上的把手），
-// 项目栏头的种子按钮和它弹的小框，侧栏「项目」行的种子按钮小框和命令面板「记想法」的弹框）。英文是母版，中文同键（见 mirror.ts）。按钮上的「立项」「归类立项」在 common.action.promote、group，
+// 项目栏头的种子按钮和它弹的小框；client/sidebar-ideas.tsx：侧栏「项目」行的种子按钮和命令面板「想法」弹的面板）。英文是母版，中文同键（见 mirror.ts）。按钮上的「立项」「归类立项」在 common.action.promote、group，
 // 进行中的「立项中」「归类立项中」在 common.busy.promote、group。
 import type { Mirror } from "./mirror";
 
@@ -17,10 +17,15 @@ const en = {
   editSave: "Save",
   cancel: "Cancel",
   editHint: "Enter to save · Shift+Enter for a new line · Esc to cancel",
-  /** 侧栏种子按钮、命令面板那一条、弹框标题；项目栏头种子按钮的悬停说明、读屏名，窄屏上它弹的框的标题。 */
+  /** 项目栏头种子按钮、手机悬浮种子按钮的悬停说明、读屏名，它们弹的框的标题（只记想法）。 */
   capture: "New idea",
-  /** 小框里一排项目前面的字。 */
-  to: "Save to",
+  /** 侧栏种子按钮的悬停、读屏名，命令面板那一条和它弹的框的标题（能记也能管的「想法」面板）。 */
+  panel: "Ideas",
+  /** 面板顶栏右端进这个项目项目页的链接，和它的读屏名；项目标签有想法时的读屏名（标签上写着条数）。 */
+  open: "Open ›",
+  openLabel: "Open project “{{project}}”",
+  tabLabel_one: "{{project}}, {{count}} idea",
+  tabLabel_other: "{{project}}, {{count}} ideas",
   noProjects: "No projects on the board yet",
   edit: "Edit idea: {{text}}",
   /** 「想法」段头右边的「选择」（有想法时才有）；「归类立项」、只有一条想法时「立项」的悬浮提示。 */
@@ -53,7 +58,7 @@ const en = {
   more_one: "{{count}} more idea",
   more_other: "{{count}} more ideas",
   less: "Show fewer",
-  /** 侧栏种子按钮、命令面板的框，和项目栏头种子按钮在「依赖图」「项目数据」页弹的小框记上了：记到了哪个项目。 */
+  /** 项目栏头种子按钮在「依赖图」「项目数据」页弹的小框、手机悬浮种子按钮弹的框记上了：记到了哪个项目。 */
   saved: "Saved to “{{project}}”",
   addFailed: "Couldn't save the idea: {{reason}}",
   editFailed: "Couldn't change the idea: {{reason}}",
@@ -74,7 +79,11 @@ const zh: Mirror<En> = {
   cancel: "取消",
   editHint: "回车保存 · Shift+回车换行 · Esc 取消",
   capture: "记想法",
-  to: "记到",
+  panel: "想法",
+  open: "打开 ›",
+  openLabel: "打开项目「{{project}}」",
+  tabLabel_one: "{{project}}，{{count}} 条想法",
+  tabLabel_other: "{{project}}，{{count}} 条想法",
   noProjects: "看板上还没有项目",
   edit: "修改想法：{{text}}",
   select: "选择",

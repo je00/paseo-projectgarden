@@ -27,7 +27,7 @@ describe("记想法的框：在哪儿、长什么样", () => {
     assert.match(stages, /\{fixed \|\| \(open && children\) \? \([\s\S]*?\{fixed\}\s*\{open \? children : null\}/, "折叠只管下面的列表");
     assert.doesNotMatch(project + parts, /aboveTabs/);
     const adds = ideas.match(/addIdea\(calls, \w+, body, \{[^}]*\}\)/g);
-    assert.deepEqual(adds, ["addIdea(calls, project, body, { opens: true })", "addIdea(calls, project, body, { saved, opens: true })", "addIdea(calls, chosen, body, { saved })"]);
+    assert.deepEqual(adds, ["addIdea(calls, project, body, { opens: true })", "addIdea(calls, project, body, { saved, opens: true })"]);
     for (const from of ["export function IdeaInput(", "function IdeaPopBox("]) {
       assert.match(between(from, "/** 栏头小框开着哪个项目的"), /if \(!adding\) return;\s*unfold\(timelineFold\(project, "ideas"\)\);/, from);
     }
@@ -77,7 +77,8 @@ describe("记想法的框：在哪儿、长什么样", () => {
     assert.doesNotMatch(picking, /RemoveAct|name="X"/);
     // 选择模式字不挪：字那块跟平时同一个 ideaRow；勾选框在按得到的那块往左伸进轨道列的那截里（不在它框外，原生端才点得到），
     // 把手叠在上面，都不另占字的宽；点勾选框、点字、点把手不拖都算勾
-    assert.match(picking, /onPress=\{toggle\}\s*style=\{styles\.ideaReach\}\s*>\s*<View style=\{styles\.ideaCheck\}>\{box\}<\/View>\s*<View style=\{\[styles\.ideaRow, edge,/);
+    assert.match(picking, /const reach = scope\.inline \? styles\.ideaInlineReach : styles\.ideaReach;\s*const check = scope\.inline \? \[styles\.ideaCheck, styles\.ideaInlineCheck\] : styles\.ideaCheck;/);
+    assert.match(picking, /onPress=\{toggle\}\s*style=\{reach\}\s*>\s*<View style=\{check\}>\{box\}<\/View>\s*<View style=\{\[styles\.ideaRow, edge,/);
     assert.match(ideas, /<View style=\{styles\.ideaList\}>[\s\S]*<DragRow key=\{idea\.key\} sort=\{sort\} id=\{idea\.id\}>/, "列表、拖动的那层都从勾选框左边起");
     assert.match(picking, /<DragHandle[\s\S]*onTap=\{toggle\}/);
     assert.doesNotMatch(picking, /ideaPick/);
@@ -91,7 +92,7 @@ describe("记想法的框：在哪儿、长什么样", () => {
     assert.match(row, /const saving = !id \?[\s\S]*ideas\.saving/, "「正在保存」照旧");
     const picking = row.slice(row.indexOf("if (selecting)"), row.indexOf("const setOpen"));
     const [locked, free] = picking.slice(picking.indexOf("{locked ? (")).split(") : (");
-    assert.match(locked, /^\{locked \? \(\s*\/\/[^\n]*\n\s*<View style=\{styles\.ideaReach\}>[\s\S]*accessibilityState=\{\{ checked: false, disabled: true \}\}[\s\S]*<View style=\{\[styles\.ideaRow, edge\]\}>\s*<View style=\{styles\.ideaBody\}>\s*\{words\}\s*\{sub\}/);
+    assert.match(locked, /^\{locked \? \(\s*\/\/[^\n]*\n\s*<View style=\{reach\}>[\s\S]*accessibilityState=\{\{ checked: false, disabled: true \}\}[\s\S]*<View style=\{\[styles\.ideaRow, edge\]\}>\s*<View style=\{styles\.ideaBody\}>\s*\{words\}\s*\{sub\}/);
     assert.doesNotMatch(locked, /<Pressable|<DragHandle/);
     assert.match(free, /<Pressable[\s\S]*onPress=\{toggle\}/);
     assert.doesNotMatch(free.slice(0, free.indexOf("</Pressable>")), /\{sub\}|disabled=/);
