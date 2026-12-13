@@ -7,7 +7,7 @@ import { type DispatchSubject, groupIdeas, ideaLabel, labelIdeas, layersSchema, 
 import { livePromotions } from "../client/live.ts";
 import { problem } from "../shared/problem.ts";
 import { activePromotions, findTarget, makeLocks, promptFor } from "../server/guard.ts";
-import { agent, full, layersInput, live, plugin, req, step } from "./fixtures.mts";
+import { agent, layersInput, live, plugin, req, step } from "./fixtures.mts";
 
 const pick = { provider: "claude", model: "haiku", effort: "low" };
 const root = { root: "/work/shop", plan: "/store/plans/shop-1a" };
@@ -18,13 +18,18 @@ const items = [
   { id: newer, text: "导出也支持 --all", created_at: 1796183142 },
   { id: older, text: "导入也要能跳过重复的", created_at: 1796151595 },
 ];
-const data = (ideas = items) => layersSchema.parse({
-  ...layersInput({ ideas: { count: ideas.length, items: ideas } }),
-  projects: [{ id: "p", name: "P", language: "zh" }],
+const board = (language: "zh" | "en" = "zh", ideas = items) => layersSchema.parse({
+  ...layersInput({
+    ideas: { count: ideas.length, items: ideas },
+    requirements: [{ ...req("alpha", []), title: "Alpha 搜索", state: "to-clarify" }],
+    candidates: { count: 1, steps: [step("cand1", "candidate", { req: null, name: "候选一" })] },
+  }),
+  projects: [{ id: "p", name: "P", language }],
+  overview: { ...layersInput().overview, waiting: [{ project: "p", req: "alpha", step: null, code: "clarify", action: { id: "clarify", req: "alpha" }, blocking_steps: [] }] },
 });
 
 test("勾几条一起立项：标题用最早一条，标签和开场白按记录先后去重", () => {
-  const t = findTarget(data(), { kind: "promote", project: "p", ideas: [newer, older, newer] });
+  const t = findTarget(board(), { kind: "promote", project: "p", ideas: [newer, older, newer] });
   assert.ok(!("code" in t));
   assert.equal(t.title, "P 规划｜立项 导入也要能跳过重复的");
   const label = ideaLabel(t.ideas.map((i) => i.id));
@@ -50,7 +55,7 @@ describe("归类立项", () => {
       [items, ideaLabel([older, newer]), "group-none-free"],
     ] as const) {
       const existing = promotion("p", promoting, "running");
-      assert.deepEqual(findTarget(data(ideas), group, activePromotions([existing])), problem(code));
+      assert.deepEqual(findTarget(board("zh", ideas), group, activePromotions([existing])), problem(code));
       assert.equal(groupIdeas(ideas, "p", livePromotions(live(existing))), code);
     }
   });
@@ -64,7 +69,7 @@ describe("归类立项", () => {
     const locks = makeLocks();
     assert.ok(locks.take(sessionReservation({ kind: "promote", project: "p", ideas: ["i20261201-190000"] })));
     const all = [...items, ...["i20261201-200000", "i20261201-190000"].map((id) => ({ id, text: `已经在立项 ${id}`, created_at: 1796150000 }))];
-    const t = findTarget(data(all), group, [...activePromotions(existing), ...locks.inFlight()]);
+    const t = findTarget(board("zh", all), group, [...activePromotions(existing), ...locks.inFlight()]);
     assert.ok(!("code" in t));
     assert.equal(t.title, "P 规划｜归类立项");
     const text = promptFor("group", t, pick, root);
@@ -83,15 +88,6 @@ describe("归类立项", () => {
 });
 
 describe("勾了自动立项、自动澄清", () => {
-  const auto = (language: "zh" | "en") => layersSchema.parse({
-    ...layersInput(),
-    projects: [{ id: "p", name: "P", language }],
-    overview: { ...layersInput().overview, waiting: [{ project: "p", req: "alpha", step: null, code: "clarify", action: { id: "clarify", req: "alpha" }, blocking_steps: [] }] },
-    project_details: [full({
-      ideas: { count: items.length, items }, requirements: [{ ...req("alpha", []), title: "Alpha 搜索", state: "to-clarify" }],
-      candidates: { count: 1, steps: [step("cand1", "candidate", { req: null, name: "候选一" })] },
-    })],
-  });
   type Case = [lang: "zh" | "en", subject: Omit<DispatchSubject, "project">, title: string, want: RegExp[]];
   const cases: Case[] = [
     ["zh", { kind: "promote", ideas: [older] }, "P 规划｜自动立项：导入也要能跳过重复的", [
@@ -120,25 +116,44 @@ describe("勾了自动立项、自动澄清", () => {
       /If you created only one, continue in this session following “Auto promotion”/]],
   ];
 
+  const say = (lang: "zh" | "en", subject: Omit<DispatchSubject, "project">, extra?: string) => {
+    const t = findTarget(board(lang), { ...subject, project: "p" });
+    assert.ok(!("code" in t), JSON.stringify(t));
+    return { t, text: promptFor(subject.kind, t, pick, root, extra) };
+  };
+
+  test("人工澄清、立项和两种归类立项的中英文开场白：保留原命令并提示替代追问补 --skill", () => {
+    const manual: [Omit<DispatchSubject, "project">, string, string][] = [
+      [{ kind: "clarify", req: "alpha" }, "`pg req confirm alpha`（", "`pg req confirm alpha` ("],
+      [{ kind: "promote", ideas: [older] }, "`pg req confirm <短名>`（", "`pg req confirm <short-name>` ("],
+      [{ kind: "promote", candidate: "cand1" }, "`pg req confirm cand1`（短名另起了就换成另起的；", "`pg req confirm cand1` (with the other short name if you picked one; "],
+      [{ kind: "group", clarifyMode: "shared" }, "`pg req confirm <短名>`（", "`pg req confirm <short-name>` ("],
+      [{ kind: "group", clarifyMode: "per-requirement" }, "`pg req confirm <短名>`（", "`pg req confirm <short-name>` ("],
+    ];
+    for (const [lang, hint] of [["zh", "替代追问时按「Questioning」补上 `--skill`）"], ["en", "if questioning fell back, add `--skill` per “Questioning”)"]] as const)
+      for (const [subject, zh, en] of manual) {
+        const { text } = say(lang, subject);
+        assert.ok(text.includes(`${lang === "zh" ? zh : en}${hint}`), `${lang} ${subject.kind}`);
+        assert.doesNotMatch(text, /--skill auto/);
+      }
+  });
+
   test("四种入口的会话名和开场白都换成自动版：不追问，照「Auto promotion」定，带 --skill auto 敲定，拆完步结束", () => {
     for (const [lang, subject, title, want] of cases) {
-      const t = findTarget(auto(lang), { ...subject, project: "p", auto: true });
-      assert.ok(!("code" in t), JSON.stringify(t));
+      const { t, text } = say(lang, { ...subject, auto: true });
       assert.deepEqual([t.title, t.auto], [title, "dialog"]);
-      const text = promptFor(subject.kind, t, pick, root);
       for (const re of want) assert.match(text, re, `${lang} ${subject.kind}`);
-      assert.doesNotMatch(text, /Questioning|当面追问|ask them directly/);
+      assert.doesNotMatch(text, /Questioning|当面追问|ask them directly|替代追问|fell back/);
     }
-    const t = findTarget(auto("zh"), { kind: "clarify", project: "p", req: "alpha", auto: true });
-    assert.ok(!("code" in t));
+    const { t, text } = say("zh", { kind: "clarify", req: "alpha", auto: true }, "先做导出");
     assert.match(promptFor("clarify", { ...t, auto: "group" }, pick, root), /项目负责人在「归类立项」的确认框勾了「自动立项」，这个会话由归类会话开出，不追问/);
-    assert.match(promptFor("clarify", t, pick, root, "先做导出"), /拆完步就结束。.*\n\n派这个会话时项目负责人写了补充要求，原话在下面，算作项目负责人的话.*\n> 先做导出$/s);
+    assert.match(text, /拆完步就结束。.*\n\n派这个会话时项目负责人写了补充要求，原话在下面，算作项目负责人的话.*\n> 先做导出$/s);
   });
 
   test("勾了自动的归类立项按每条需求一个会话占位；别的种类带 auto 不派", () => {
-    const g = findTarget(auto("zh"), { kind: "group", project: "p", auto: true });
+    const g = findTarget(board(), { kind: "group", project: "p", auto: true });
     assert.equal("code" in g ? g : g.clarifyMode, "per-requirement");
     for (const kind of ["plan", "start", "resume", "reassign", "detail", "deploy", "configure", "sync", "health", "initial-commit", "digest", "review", "triage"] as const)
-      assert.deepEqual(findTarget(auto("zh"), { kind, project: "p", mode: "interactive", step: "cand1", auto: true }), problem("auto-not-available"), kind);
+      assert.deepEqual(findTarget(board(), { kind, project: "p", mode: "interactive", step: "cand1", auto: true }), problem("auto-not-available"), kind);
   });
 });

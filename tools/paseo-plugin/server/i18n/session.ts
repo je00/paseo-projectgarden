@@ -164,6 +164,10 @@ const ZH_KEPT = "；合完工作副本留着，不用换目录";
 const EN_KEPT = "; the worktree stays after the merge, so there's no need to change directories";
 const ZH_UNATTENDED = "全程不等人，要项目负责人拍板的事记进「待你处理」。用中文汇报。";
 const EN_UNATTENDED = "Work without waiting for the Owner. Record decisions for the Owner in Needs you. Report in English.";
+const zhConfirm = (confirm: string, renamed = false) =>
+  `确认无误后执行 ${confirm}（${renamed ? "短名另起了就换成另起的；" : ""}替代追问时按「Questioning」补上 \`--skill\`）`;
+const enConfirm = (confirm: string, renamed = false) =>
+  `once confirmed, run ${confirm} (${renamed ? "with the other short name if you picked one; " : ""}if questioning fell back, add \`--skill\` per “Questioning”)`;
 
 const zh: SessionWords = {
   plan: {
@@ -218,7 +222,7 @@ const zh: SessionWords = {
   clarify: {
     intro: (project, title, req) => `你是项目「${project}」的规划会话：需求「${title}」（短名 ${req}）还没澄清，当面追问确认。`,
     next: (confirm) =>
-      `2. 照技能 dev-workflow \`references/planning.md\`「Questioning」问到清楚为止，确认无误后执行 ${confirm}；再照「Splitting into steps」拆步登记。`,
+      `2. 照技能 dev-workflow \`references/planning.md\`「Questioning」问到清楚为止，${zhConfirm(confirm)}；再照「Splitting into steps」拆步登记。`,
     end: "3. 写完就结束。",
   },
   promote: {
@@ -234,7 +238,7 @@ const zh: SessionWords = {
         ? `2. 起好短名和标题就跑 ${add}：几条想法一起立成一条需求，原话由 pg 按记录先后逐条放进原始需求，不要自己抄、不要用 \`--original\`。命令报其中有想法不在了（已经删了或立项了），就结束并说明。`
         : `2. 起好短名和标题就跑 ${add}：原话由 pg 从想法里取，不要自己抄、不要用 \`--original\`。命令报这条想法不在了（已经删了或立项了），就结束并说明。`,
     next: (confirm) =>
-      `3. 照技能 dev-workflow \`references/planning.md\`「Questioning」问到清楚为止，确认无误后执行 ${confirm}；再照「Splitting into steps」拆步登记。`,
+      `3. 照技能 dev-workflow \`references/planning.md\`「Questioning」问到清楚为止，${zhConfirm(confirm)}；再照「Splitting into steps」拆步登记。`,
     end: "4. 写完就结束。",
     slug: "<短名>",
     title: "<标题>",
@@ -249,9 +253,9 @@ const zh: SessionWords = {
       `3. 同意后每组跑一次 ${add}，组里每条想法给一次 \`--from-idea\`：原话由 pg 按记录先后逐条放进原始需求，不要自己抄、不要用 \`--original\`。命令报某条想法不在了，把它从组里拿掉再跑。没分进任何一组的想法留在想法区，不要删。`,
     tool: (args) => `\`pg_dispatch\`（参数 ${args}）`,
     next: (confirm, open) =>
-      `4. 然后逐条照技能 dev-workflow \`references/planning.md\`「Questioning」问到清楚为止，确认无误后执行 ${confirm}；再照「Splitting into steps」拆步登记。项目负责人说某条要单独开会话澄清，就调看板工具 ${open}替他开，这条你跳过不再问。`,
+      `4. 然后逐条照技能 dev-workflow \`references/planning.md\`「Questioning」问到清楚为止，${zhConfirm(confirm)}；再照「Splitting into steps」拆步登记。项目负责人说某条要单独开会话澄清，就调看板工具 ${open}替他开，这条你跳过不再问。`,
     split: (confirm, open) =>
-      `4. 需求建好后先不追问。只建了一条，就直接照技能 dev-workflow \`references/planning.md\`「Questioning」问到清楚为止，确认无误后执行 ${confirm}，再照「Splitting into steps」拆步登记。建了两条以上：列出每条需求的标题，推荐先澄清哪一条并用一句话说为什么，问项目负责人先澄清哪条；他可以回一条、几条、全部，或者先不澄清。回了哪几条，就调看板工具 ${open}一次开出来（每条一个会话，模型和权限沿用本会话），回先不澄清就不开；然后说清开了哪几条、各在看板「待你处理」里等他回话，没开的以后在看板上点那一行的「澄清」或回到这里再说一句都能开。之后他回来点名要开哪条，照样调这个工具。他坚持就在这里问，就在本会话里照上面的办法问他点的那几条。`,
+      `4. 需求建好后先不追问。只建了一条，就直接照技能 dev-workflow \`references/planning.md\`「Questioning」问到清楚为止，${zhConfirm(confirm)}，再照「Splitting into steps」拆步登记。建了两条以上：列出每条需求的标题，推荐先澄清哪一条并用一句话说为什么，问项目负责人先澄清哪条；他可以回一条、几条、全部，或者先不澄清。回了哪几条，就调看板工具 ${open}一次开出来（每条一个会话，模型和权限沿用本会话），回先不澄清就不开；然后说清开了哪几条、各在看板「待你处理」里等他回话，没开的以后在看板上点那一行的「澄清」或回到这里再说一句都能开。之后他回来点名要开哪条，照样调这个工具。他坚持就在这里问，就在本会话里照上面的办法问他点的那几条。`,
     end: "5. 都写完就结束。",
     splitEnd: "5. 说完开了哪几条、在哪等回话就结束；在本会话里问的，都写完再结束。",
   },
@@ -263,7 +267,7 @@ const zh: SessionWords = {
       `3. 起好标题就跑 ${add}：短名就用候选的短名（看板靠它把这个会话和新需求对上，被占了再另起），原话照抄候选的名字和正文。`,
     remove: (rm) => `4. 需求建好就跑 ${rm}，候选到此变成这条需求。`,
     next: (confirm) =>
-      `5. 照技能 dev-workflow \`references/planning.md\`「Questioning」问到清楚为止，确认无误后执行 ${confirm}（短名另起了就换成另起的）；再照「Splitting into steps」拆步登记。`,
+      `5. 照技能 dev-workflow \`references/planning.md\`「Questioning」问到清楚为止，${zhConfirm(confirm, true)}；再照「Splitting into steps」拆步登记。`,
     end: "6. 写完就结束。",
     original: "<候选的名字和正文>",
     why: "已立为需求",
@@ -442,7 +446,7 @@ const en: SessionWords = {
     intro: (project, title, req) =>
       `You are the planning session for project “${project}”: requirement “${title}” (short name ${req}) isn't clear yet; ask the Owner directly to pin it down.`,
     next: (confirm) =>
-      `2. Follow “Questioning” in the dev-workflow skill's \`references/planning.md\` and keep asking until it's clear; once confirmed, run ${confirm}, then split it into steps and register them following “Splitting into steps”.`,
+      `2. Follow “Questioning” in the dev-workflow skill's \`references/planning.md\` and keep asking until it's clear; ${enConfirm(confirm)}, then split it into steps and register them following “Splitting into steps”.`,
     end: "3. Stop once it's written down.",
   },
   promote: {
@@ -458,7 +462,7 @@ const en: SessionWords = {
         ? `2. Once you've picked a short name and title, run ${add}. The ideas become one requirement, and pg copies each idea's text into the original requirement in the order they were recorded; don't copy them yourself or use \`--original\`. If the command says any of the ideas no longer exists (deleted or already promoted), stop and explain.`
         : `2. Once you've picked a short name and title, run ${add}. pg copies the original text from the idea; don't copy it yourself or use \`--original\`. If the command says the idea no longer exists (deleted or already promoted), stop and explain.`,
     next: (confirm) =>
-      `3. Follow “Questioning” in the dev-workflow skill's \`references/planning.md\` and keep asking until it's clear; once confirmed, run ${confirm}, then split it into steps and register them following “Splitting into steps”.`,
+      `3. Follow “Questioning” in the dev-workflow skill's \`references/planning.md\` and keep asking until it's clear; ${enConfirm(confirm)}, then split it into steps and register them following “Splitting into steps”.`,
     end: "4. Stop once it's written down.",
     slug: "<short-name>",
     title: "<title>",
@@ -473,9 +477,9 @@ const en: SessionWords = {
       `3. Once they agree, run ${add} once per group, with one \`--from-idea\` per idea in the group. pg copies each idea's text into the original requirement in the order they were recorded; don't copy them yourself or use \`--original\`. If the command says an idea no longer exists, drop it from the group and run it again. Leave ungrouped ideas in the ideas section; don't delete them.`,
     tool: (args) => `\`pg_dispatch\` (arguments ${args})`,
     next: (confirm, open) =>
-      `4. Then, one requirement at a time, follow “Questioning” in the dev-workflow skill's \`references/planning.md\` and keep asking until it's clear; once confirmed, run ${confirm}, then split it into steps and register them following “Splitting into steps”. If the Owner wants a requirement clarified in its own session, open one for it with the board tool ${open} and skip it here.`,
+      `4. Then, one requirement at a time, follow “Questioning” in the dev-workflow skill's \`references/planning.md\` and keep asking until it's clear; ${enConfirm(confirm)}, then split it into steps and register them following “Splitting into steps”. If the Owner wants a requirement clarified in its own session, open one for it with the board tool ${open} and skip it here.`,
     split: (confirm, open) =>
-      `4. Once the requirements exist, don't start asking yet. If you created only one, go straight to “Questioning” in the dev-workflow skill's \`references/planning.md\` and keep asking until it's clear; once confirmed, run ${confirm}, then split it into steps and register them following “Splitting into steps”. If you created two or more, list each requirement's title, recommend which to clarify first with a one-sentence reason, and ask the Owner which to clarify first; they can name one, several, all, or none for now. Open the ones they name with the board tool ${open} in one call (one session each, with this session's model and permissions); if they say none for now, open nothing. Then say which ones you opened and that each waits for their answers under Needs you on the board; the rest can be opened later with that row's Clarify on the board or by telling you here. If they come back later and name more, use the same tool. If they insist on doing it here, ask about the ones they name in this session the same way.`,
+      `4. Once the requirements exist, don't start asking yet. If you created only one, go straight to “Questioning” in the dev-workflow skill's \`references/planning.md\` and keep asking until it's clear; ${enConfirm(confirm)}, then split it into steps and register them following “Splitting into steps”. If you created two or more, list each requirement's title, recommend which to clarify first with a one-sentence reason, and ask the Owner which to clarify first; they can name one, several, all, or none for now. Open the ones they name with the board tool ${open} in one call (one session each, with this session's model and permissions); if they say none for now, open nothing. Then say which ones you opened and that each waits for their answers under Needs you on the board; the rest can be opened later with that row's Clarify on the board or by telling you here. If they come back later and name more, use the same tool. If they insist on doing it here, ask about the ones they name in this session the same way.`,
     end: "5. Stop once they're all written down.",
     splitEnd: "5. Stop once you've said which ones you opened and where they wait; if you asked here, stop once those are written down.",
   },
@@ -488,7 +492,7 @@ const en: SessionWords = {
       `3. Once you've picked a title, run ${add}. Keep the candidate's short name as the requirement's short name (the board uses it to link this session to the new requirement; pick another only if it's taken), and copy the candidate's title and body verbatim as the original text.`,
     remove: (rm) => `4. Once the requirement exists, run ${rm}; the candidate now lives on as this requirement.`,
     next: (confirm) =>
-      `5. Follow “Questioning” in the dev-workflow skill's \`references/planning.md\` and keep asking until it's clear; once confirmed, run ${confirm} (with the other short name if you picked one), then split it into steps and register them following “Splitting into steps”.`,
+      `5. Follow “Questioning” in the dev-workflow skill's \`references/planning.md\` and keep asking until it's clear; ${enConfirm(confirm, true)}, then split it into steps and register them following “Splitting into steps”.`,
     end: "6. Stop once it's written down.",
     original: "<candidate title and body>",
     why: "Promoted to a requirement",
