@@ -1,5 +1,10 @@
 # pgtool changes
 
+## 28.2.2
+
+- Convention version 139: on Windows, `pg land` completes the merge even when the invoking shell holds the detached worktree's empty directory open, and later worktree maintenance and uninstall cleanup retry removing that empty directory.
+- Convention version 140: onboarding trims leading and trailing whitespace from project display names, normalizes leading and trailing hyphens and dots in board slugs and new managed plan directory names while keeping session matching compatible with older configs, and includes project IDs and keys in hook groups.
+
 ## 28.2.1
 
 - Convention version 138: `pg inbox add` records the time an item was added in `created_at`, and inbox items added on the same day are listed in that order. Items without the field keep their short-name order.

@@ -1,5 +1,10 @@
 # Project Garden plugin changes
 
+## 6.10.0
+
+- `dev-workflow`: added `references/questioning-and-modeling.md` with out-of-the-box built-in questioning (grilling) and domain-modeling fallback rules, skill selection order, a one-time fallback notice for interactive planning, and `pg req confirm --skill` confirmation rules, wired into manual/auto planning and development doc handoffs.
+- `projectgarden-rules`: synced `pg req confirm --skill` confirmation rules and updated the board documentation for the Ideas management panel and its single-row project picker.
+
 ## 6.9.0
 
 First public release. Earlier versions were developed in a private repository and are not published.
