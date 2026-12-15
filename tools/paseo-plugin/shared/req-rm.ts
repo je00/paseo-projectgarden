@@ -6,8 +6,19 @@ import { z } from "zod";
 import { problemSchema } from "./problem";
 import { pgLangSchema } from "./settings";
 
-const stepRef = z.object({ step: z.string(), name: z.string() });
-const inboxRef = z.object({ id: z.string(), kind: z.string(), resolved: z.boolean(), prompt: z.string() });
+export const stepRef = z.object({ step: z.string(), name: z.string() });
+export const inboxRef = z.object({ id: z.string(), kind: z.string(), resolved: z.boolean(), prompt: z.string() });
+
+/**
+ * 删了以后正式附件怎么变（pg 只在有变化时给）：removed 一并删掉的；kept 还被别的活跃页面引用、留着的（referenced_by 是计划仓里的页面路径）；
+ * placeholders 引用它们的归档页面，链接改成「已删除」占位。删步、删需求共用（shared/step-rm.ts）。
+ */
+export const attachmentsSchema = z.object({
+  removed: z.array(z.string()),
+  kept: z.array(z.object({ path: z.string(), referenced_by: z.array(z.string()) })),
+  placeholders: z.array(z.string()),
+});
+export type RmAttachments = z.infer<typeof attachmentsSchema>;
 
 export const reqRmPreviewSchema = z.object({
   req: z.string(),
@@ -22,6 +33,7 @@ export const reqRmPreviewSchema = z.object({
   inbox_delete: z.array(inboxRef),
   /** 还挂着别的需求或步的事项：只移出关联，blocks 是删完还挂着的。 */
   inbox_unlink: z.array(inboxRef.extend({ blocks: z.array(z.string()) })),
+  attachments: attachmentsSchema.optional(),
   rev: z.string(),
 });
 export type ReqRmPreview = z.infer<typeof reqRmPreviewSchema>;

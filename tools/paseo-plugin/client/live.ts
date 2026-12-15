@@ -266,6 +266,11 @@ export function stepLinked(live: Live, project: string, step: Pick<StepRow, "ste
   return link(live, (a) => ours(a, project) && a.labels["pg.step"] === step.step, step.sessions);
 }
 
+/** 候选的立项会话：标签是 pg.kind=promote 加 pg.candidate=<候选短名>，不带 pg.step（stepLinked 认不到）；删候选时一起看。 */
+export function candidateLinked(live: Live, project: string, candidate: string): Linked {
+  return link(live, (a) => ours(a, project) && a.labels["pg.kind"] === "promote" && a.labels["pg.candidate"] === candidate, []);
+}
+
 /** 标签的值（类型参数用别名：插件检查把小写开头的尖括号当网页写法）。 */
 type LabelValue = string;
 const PLAN_KINDS: ReadonlySet<LabelValue> = new Set(["clarify", "detail"]);
