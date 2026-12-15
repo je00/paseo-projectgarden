@@ -3,6 +3,7 @@ import { getBoard, getStep, startRefreshing } from "./server/board";
 import { ideaDeps, ideaHandlers } from "./server/ideas";
 import { triageDeps, triageHandlers } from "./server/triage";
 import { reqRmDeps, reqRmHandlers } from "./server/req-rm";
+import { stepRmHandlers } from "./server/step-rm";
 import { inboxDeps, inboxHandlers } from "./server/inbox";
 import { dispatch, findReply, getModels, reopenAdvance, watchDispatch } from "./server/dispatch";
 import { getProjectData } from "./server/data";
@@ -42,6 +43,7 @@ import { ideaAddRpc, ideaEditRpc, ideaOrderRpc, ideaRmRpc } from "./shared/ideas
 import { attachmentBytesRpc, attachmentFetchRpc, attachmentMaterializeRpc, attachmentStatusRpc, attachmentTextRpc } from "./shared/attachments";
 import { candidateActRpc } from "./shared/triage";
 import { reqRmPreviewRpc, reqRmRpc } from "./shared/req-rm";
+import { stepRmPreviewRpc, stepRmRpc } from "./shared/step-rm";
 import { modelSetRpc, modelTableRpc } from "./shared/models";
 import { DISPATCH_MODES } from "./shared/modes";
 import { healthMeasureRpc, healthMeasureStateRpc, healthSetRpc, healthSetStateRpc, healthShowRpc } from "./shared/health";
@@ -93,6 +95,9 @@ export default function contribute(server: PluginServerContext) {
   const reqRm = reqRmHandlers(reqRmDeps);
   jobs.handle(reqRmPreviewRpc, reqRm.preview);
   jobs.handle(reqRmRpc, reqRm.rm);
+  const stepRm = stepRmHandlers(reqRmDeps);
+  jobs.handle(stepRmPreviewRpc, stepRm.preview);
+  jobs.handle(stepRmRpc, stepRm.rm);
   jobs.handle(modelsRpc, getModels);
   jobs.handle(dispatchRpc, dispatch);
   jobs.handle(reopenAdvanceRpc, reopenAdvance);
