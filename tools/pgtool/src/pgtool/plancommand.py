@@ -57,9 +57,9 @@ def _command_words(args):
     return words
 
 
-def req_rm_read_only(args):
+def removal_read_only(args):
     words = _command_words(args)
-    return words[:2] == ['req', 'rm'] and ('--preview' in words or '--dry-run' in words)
+    return ' '.join(words[:2]) in E.REMOVALS and ('--preview' in words or '--dry-run' in words)
 
 
 def attach_read_only(args):
@@ -75,7 +75,7 @@ def is_read_only(args):
     return (command in FLAGS or command in ('limit show', 'plan check', 'plan path', 'plan status', 'plan ignored', 'req show')
             or command == 'plan auto-adopt' and not {'on', 'off'}.intersection(args[2:])
             or (args[:1] == ['detach'] or command == 'plan detach') and '--dry-run' in args
-            or args[:3] == ['plan', 'sync', 'show'] or req_rm_read_only(args) or attach_read_only(args))
+            or args[:3] == ['plan', 'sync', 'show'] or removal_read_only(args) or attach_read_only(args))
 
 
 def parser(command):

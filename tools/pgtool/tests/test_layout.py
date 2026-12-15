@@ -89,6 +89,69 @@ class Layout(unittest.TestCase):
                 result = reqremove.preview(lay, case['requirement'], lambda step: step['name'] in started)
                 self.assertEqual(result, case['expect'])
 
+    def test_removal_read_only(self):
+        from pgtool import plancommand
+
+        for kind in ('req', 'step'):
+            cmd = [kind, 'rm', 'example']
+            apply = [*cmd, '--why', 'Duplicate', '--cascade', '--rev', 'abc']
+            self.assertTrue(plancommand.is_read_only(['--config', 'config.json', *cmd, '--preview', '--json']))
+            self.assertTrue(plancommand.is_read_only([*apply, '--dry-run', '--project', 'test']))
+            self.assertFalse(plancommand.is_read_only(apply))
+
+    def test_step_rm_preview_and_changes(self):
+        from pgtool import stepremove
+
+        fixture = load('step-rm.json')
+        write = fixture['write']
+        for case in fixture['cases']:
+            with self.subTest(why=case['why']), using('en'):
+                files = {path: text(lines) for path, lines in {**fixture['files'], **case.get('files', {})}.items()}
+                path = write['crlf']
+                files[path] = files[path].replace('\n', '\r\n')
+                lay = L.from_files(files)
+                self.assertEqual(lay.problems, [])
+                ref = case['step']
+                index = case.get('index', fixture['index'])
+
+                def started(step):
+                    return step['name'] in case.get('started', ())
+
+                def remove(**opts):
+                    return stepremove.remove(files, lay, ref, opts, started, index=index)
+
+                info = stepremove.preview(lay, ref, started, index=index)
+                self.assertEqual(info, case['expect'])
+                report = stepremove.describe(info)
+                if not info['ok']:
+                    with self.assertRaises(planedit.Refuse) as blocked:
+                        remove(rev='stale', cascade=True)
+                    self.assertEqual(str(blocked.exception), report)
+                    for blocker in info['blockers']:
+                        for row in blocker['steps']:
+                            self.assertIn('{name} ({step})'.format(**row), report)
+                            self.assertIn('pg step after', report)
+                            self.assertIn('archived', report)
+                    continue
+                if not info['inbox_delete'] and not info['inbox_unlink']:
+                    expected = dict.fromkeys([lay.steps[ref]['path'], *info.get('attachments', {}).get('removed', [])])
+                    self.assertEqual(remove().changes, expected)
+                    self.assertEqual(remove(cascade=True).changes, expected)
+                    continue
+                with self.assertRaisesRegex(planedit.Refuse, '--cascade') as unconfirmed:
+                    remove(rev=info['rev'])
+                self.assertIn(report, str(unconfirmed.exception))
+                for item in ('only-pending', 'only-resolved', 'shared-pending', 'shared-resolved', *fixture['index']):
+                    self.assertIn(item, report)
+                with self.assertRaisesRegex(planedit.Refuse, 'Refresh'):
+                    remove(rev=stepremove.preview(lay, ref, started)['rev'])
+                result = remove(rev=info['rev'], cascade=True)
+                changes = dict.fromkeys(write['delete'])
+                for path, (before, after) in write['replace'].items():
+                    changes[path] = files[path].replace(before, after, 1)
+                self.assertEqual(result.changes, changes)
+                self.assertEqual((result.subject, result.body), (write['subject'], write['body']))
+
     def test_短名(self):
         for c in load('short-names.json'):
             with self.subTest(name=c['name']):

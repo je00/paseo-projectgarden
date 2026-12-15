@@ -35,7 +35,7 @@ USAGES = {
     'step move': '<step> (--req <requirement>|--fix|--candidate)',
     'step rename': '<step> "<new title>"',
     'step body': '<step> [--file <path>]',
-    'step rm': '<step> --why "<reason>"',
+    'step rm': '<step> --why "<reason>" [--cascade] [--rev <revision>]',
     'inbox add': '<slug> --kind <ask|todo> [--blocks <slug,slug>] [--text "<line>" | --file <path> | --questions <path|->]',
     'inbox respond': '<slug> [--rev <revision>] [--text "<line>" | --file <path> | --answers <path|->]',
     'inbox done': '<slug> [--rev <revision>] [--text "<line>" | --file <path>]',
@@ -49,6 +49,7 @@ USAGES = {
     'plan tidy': '',
 }
 IDEA_TEXT_POSITIONS = {'idea add': 0, 'idea edit': 1}
+REMOVALS = ('req rm', 'step rm')
 POSITIONS = {'req add': 2, 'req rename': 2, 'step add': 2, 'step rename': 2, 'step unbranch': 2,
              'idea order': 0, 'plan tidy': 0}
 OPTIONS = {
@@ -57,7 +58,7 @@ OPTIONS = {
     'req order': ('before', 'after'),
     'req who': ('who',),
     'req body': ('file',),
-    'req rm': ('cascade', 'rev', 'preview', 'json'),
+    **{op: ('cascade', 'rev', 'preview', 'json') for op in REMOVALS},
     'step add': ('req', 'fix', 'candidate', 'text', 'repo', 'scope', 'after', 'difficulty', 'type', 'hit',
                  'evidence'),
     'step detail': ('difficulty', 'type', 'hit'),
@@ -94,9 +95,11 @@ class Result:
 
 
 def usage(op):
-    if op == 'req rm':
+    if op in REMOVALS:
+        preview = (t('       pg req rm <requirement> --preview [--json]') if op == 'req rm'
+                   else t('       pg step rm <step> --preview [--json]'))
         return (t('Usage: pg {command} {arguments} [--dry-run]', command=op, arguments=t(USAGES[op]))
-                + '\n' + t('       pg req rm <requirement> --preview [--json]')
+                + '\n' + preview
                 + '\n' + t('Use --preview to list the impact and --cascade to confirm linked changes.'))
     if op == 'inbox add':
         return (t('Usage: pg {command} {arguments} [--dry-run]', command=op, arguments=t(USAGES[op]))
@@ -154,7 +157,7 @@ def parse_args(argv):
         valid = len(pos) == POSITIONS.get(op, 1)
     if not valid or (op == 'inbox rm' and {'rev', 'why'} <= opts.keys()):
         raise Refuse(usage(op))
-    if op == 'req rm':
+    if op in REMOVALS:
         if 'preview' in opts:
             if opts.keys() & {'why', 'dry-run', 'cascade', 'rev'}:
                 raise Refuse(usage(op))
@@ -534,17 +537,6 @@ def step_move(files, lay, pos, o, ctx):
     return Result(changes, t('Update the requirement or category for "{title}"', title=step['title']))
 
 
-def step_rm(files, lay, pos, o, ctx):
-    reason(o)
-    step = active(found(C.lookup_step, lay, pos[0]))
-    dependents = [lay.steps[n] for n in lay.dependents.get(step['name'], []) if not lay.steps[n]['in_done']]
-    if dependents:
-        names = t(', ').join('「%s」（%s）' % (s['title'], s['name']) for s in dependents)
-        raise Refuse(t('"{title}" is still a dependency of {steps}. Remove the dependency with pg step after first', title=step['title'], steps=names))
-    fresh(step, ctx)
-    return Result({step['path']: None}, t('Remove step "{title}"', title=step['title']))
-
-
 def idea_document(name, created_at, raw):
     text = L.idea_text(raw)
     if text is None:
@@ -672,7 +664,7 @@ def inbox_change(lay, op, name, opts, resolved_at):
 
 EDIT = {
     'req add': req_add, 'req confirm': req_confirm, 'req order': req_order, 'req who': req_who,
-    'step add': step_add, 'step detail': step_detail, 'step scope': step_scope, 'step move': step_move, 'step rm': step_rm,
+    'step add': step_add, 'step detail': step_detail, 'step scope': step_scope, 'step move': step_move,
     'step after': step_after, 'step repos': step_repos, 'step unbranch': step_unbranch, 'step triage': step_triage,
 }
 

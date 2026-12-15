@@ -1,0 +1,469 @@
+{
+  "files": {
+    "PLAN.md": [
+      "# PLAN",
+      "",
+      "## Open",
+      "1. `charts` Charts"
+    ],
+    "requirements/charts.md": [
+      "---",
+      "name: charts",
+      "title: Charts",
+      "from: owner",
+      "confirmed: 2026-11-27",
+      "confirmed_with: grilling",
+      "---",
+      "",
+      "## Original",
+      "A sample request.",
+      "",
+      "## Goal",
+      "Make editing easier.",
+      "",
+      "## Non-Goals",
+      "None.",
+      "",
+      "## Acceptance Criteria",
+      "Editing works.",
+      "",
+      "## Approach",
+      "Update the editor.",
+      "",
+      "![Sample](assets/steps/preview/shared.png)"
+    ],
+    "requirements/done/retired.md": [
+      "---",
+      "name: retired",
+      "title: Retired requirement",
+      "from: owner",
+      "confirmed: 2026-11-27",
+      "confirmed_with: grilling",
+      "---",
+      "",
+      "## Original",
+      "A sample request.",
+      "",
+      "## Goal",
+      "Make editing easier.",
+      "",
+      "## Non-Goals",
+      "None.",
+      "",
+      "## Acceptance Criteria",
+      "Editing works.",
+      "",
+      "## Approach",
+      "Update the editor.",
+      "",
+      "![Old](assets/steps/preview/old.png)"
+    ],
+    "steps/preview.md": [
+      "---",
+      "name: preview",
+      "title: Enable keyboard shortcuts for the editor preview panel",
+      "req: charts",
+      "aliases: [A1]",
+      "---",
+      "",
+      "Add shortcuts."
+    ],
+    "steps/note.md": [
+      "---",
+      "name: note",
+      "title: Notes",
+      "kind: fix",
+      "---",
+      "",
+      "Fix the notes."
+    ],
+    "steps/done/old.md": [
+      "---",
+      "name: old",
+      "title: Old step",
+      "kind: fix",
+      "done: 2026-11-28",
+      "---",
+      "",
+      "Old step."
+    ],
+    "inbox/only-pending.md": [
+      "---",
+      "name: only-pending",
+      "kind: ask",
+      "blocks: [preview]",
+      "created: 2026-11-28",
+      "---",
+      "",
+      "## Request",
+      "",
+      "```pg-questions",
+      "{\"title\":\"Keep the preview?\",\"questions\":[{\"id\":\"preview\",\"title\":\"What can we remove?\",\"kind\":\"text\"}]}",
+      "```"
+    ],
+    "inbox/resolved/only-resolved.md": [
+      "---",
+      "name: only-resolved",
+      "kind: todo",
+      "blocks: [preview]",
+      "created: 2026-11-28",
+      "resolved_at: \"2026-12-01T14:03:22+08:00\"",
+      "prompt_sha: \"8b857983fe71\"",
+      "---",
+      "",
+      "## Request",
+      "",
+      "Check the example.",
+      "",
+      "## Response",
+      "",
+      "Checked."
+    ],
+    "inbox/shared-pending.md": [
+      "---",
+      "name: shared-pending",
+      "kind: todo",
+      "blocks: [preview, charts]",
+      "created: 2026-11-28",
+      "---",
+      "",
+      "## Request",
+      "",
+      "Share the sample."
+    ],
+    "inbox/resolved/shared-resolved.md": [
+      "---",
+      "name: shared-resolved",
+      "kind: ask",
+      "blocks: [note, preview, charts]",
+      "created: 2026-11-28",
+      "resolved_at: \"2026-12-01T14:03:22+08:00\"",
+      "prompt_sha: \"c33a91a16d58\"",
+      "---",
+      "",
+      "## Request",
+      "",
+      "Which format?",
+      "",
+      "Use the example.",
+      "",
+      "## Response",
+      "",
+      "Keep the current format."
+    ]
+  },
+  "index": [
+    "assets/steps/preview/shared.png",
+    "assets/steps/preview/old.png"
+  ],
+  "cases": [
+    {
+      "why": "Resolve the alias and include pending and resolved requests, shared links and owned attachments.",
+      "step": "A1",
+      "expect": {
+        "step": "preview",
+        "name": "Enable keyboard shortcuts for the editor preview panel",
+        "ok": true,
+        "blockers": [],
+        "inbox_delete": [
+          {
+            "id": "only-pending",
+            "kind": "ask",
+            "resolved": false,
+            "prompt": "### Keep the preview?\n\nQ1. What can we remove? [Open]"
+          },
+          {
+            "id": "only-resolved",
+            "kind": "todo",
+            "resolved": true,
+            "prompt": "Check the example."
+          }
+        ],
+        "inbox_unlink": [
+          {
+            "id": "shared-pending",
+            "kind": "todo",
+            "resolved": false,
+            "prompt": "Share the sample.",
+            "blocks": [
+              "charts"
+            ]
+          },
+          {
+            "id": "shared-resolved",
+            "kind": "ask",
+            "resolved": true,
+            "prompt": "Which format?\n\nUse the example.",
+            "blocks": [
+              "note",
+              "charts"
+            ]
+          }
+        ],
+        "attachments": {
+          "removed": [
+            "assets/steps/preview/old.png"
+          ],
+          "kept": [
+            {
+              "path": "assets/steps/preview/shared.png",
+              "referenced_by": [
+                "requirements/charts.md"
+              ]
+            }
+          ],
+          "placeholders": [
+            "requirements/done/retired.md"
+          ]
+        },
+        "rev": "b93f4acdf393"
+      }
+    },
+    {
+      "why": "An archived step has only the archived blocker, even with a start and a dependent.",
+      "step": "old",
+      "started": [
+        "old"
+      ],
+      "files": {
+        "steps/note.md": [
+          "---",
+          "name: note",
+          "title: Notes",
+          "kind: fix",
+          "after: [old]",
+          "---",
+          "",
+          "Fix the notes."
+        ]
+      },
+      "expect": {
+        "step": "old",
+        "name": "Old step",
+        "ok": false,
+        "blockers": [
+          {
+            "code": "archived",
+            "steps": []
+          }
+        ],
+        "inbox_delete": [],
+        "inbox_unlink": [],
+        "rev": "f8c1adeeb6f1"
+      }
+    },
+    {
+      "why": "A start alone hides all inbox and attachment effects.",
+      "step": "preview",
+      "started": [
+        "preview"
+      ],
+      "expect": {
+        "step": "preview",
+        "name": "Enable keyboard shortcuts for the editor preview panel",
+        "ok": false,
+        "blockers": [
+          {
+            "code": "started",
+            "steps": []
+          }
+        ],
+        "inbox_delete": [],
+        "inbox_unlink": [],
+        "rev": "8c95f67b1dff"
+      }
+    },
+    {
+      "why": "An archived dependent alone blocks deletion, even through an alias.",
+      "step": "preview",
+      "files": {
+        "steps/done/old.md": [
+          "---",
+          "name: old",
+          "title: Old step",
+          "kind: fix",
+          "after: [A1]",
+          "done: 2026-11-28",
+          "---",
+          "",
+          "Old step."
+        ]
+      },
+      "expect": {
+        "step": "preview",
+        "name": "Enable keyboard shortcuts for the editor preview panel",
+        "ok": false,
+        "blockers": [
+          {
+            "code": "dependents",
+            "steps": [
+              {
+                "step": "old",
+                "name": "Old step"
+              }
+            ]
+          }
+        ],
+        "inbox_delete": [],
+        "inbox_unlink": [],
+        "rev": "abe51baf9cca"
+      }
+    },
+    {
+      "why": "Report the start first and every live and archived dependent in slug order.",
+      "step": "A1",
+      "started": [
+        "preview"
+      ],
+      "files": {
+        "steps/done/old.md": [
+          "---",
+          "name: old",
+          "title: Old step",
+          "kind: fix",
+          "after: [A1]",
+          "done: 2026-11-28",
+          "---",
+          "",
+          "Old step."
+        ],
+        "steps/note.md": [
+          "---",
+          "name: note",
+          "title: Notes",
+          "kind: fix",
+          "after: [preview]",
+          "---",
+          "",
+          "Fix the notes."
+        ]
+      },
+      "expect": {
+        "step": "preview",
+        "name": "Enable keyboard shortcuts for the editor preview panel",
+        "ok": false,
+        "blockers": [
+          {
+            "code": "started",
+            "steps": []
+          },
+          {
+            "code": "dependents",
+            "steps": [
+              {
+                "step": "note",
+                "name": "Notes"
+              },
+              {
+                "step": "old",
+                "name": "Old step"
+              }
+            ]
+          }
+        ],
+        "inbox_delete": [],
+        "inbox_unlink": [],
+        "rev": "ac9336910c92"
+      }
+    },
+    {
+      "why": "A surviving requirement protects its slug even when the step has the same name.",
+      "step": "charts",
+      "files": {
+        "steps/charts.md": [
+          "---",
+          "name: charts",
+          "title: Chart colors",
+          "kind: candidate",
+          "---",
+          "",
+          "Choose chart colors."
+        ],
+        "inbox/only-pending.md": [
+          "---",
+          "name: only-pending",
+          "kind: ask",
+          "blocks: [charts]",
+          "created: 2026-11-28",
+          "---",
+          "",
+          "## Request",
+          "",
+          "```pg-questions",
+          "{\"title\":\"Keep the preview?\",\"questions\":[{\"id\":\"preview\",\"title\":\"What can we remove?\",\"kind\":\"text\"}]}",
+          "```"
+        ]
+      },
+      "expect": {
+        "step": "charts",
+        "name": "Chart colors",
+        "ok": true,
+        "blockers": [],
+        "inbox_delete": [],
+        "inbox_unlink": [],
+        "rev": "d352e67995fb"
+      }
+    },
+    {
+      "why": "Attachment changes alone do not require a cascade.",
+      "step": "theme",
+      "files": {
+        "steps/theme.md": [
+          "---",
+          "name: theme",
+          "title: Theme colors",
+          "kind: fix",
+          "---",
+          "",
+          "Update colors."
+        ]
+      },
+      "index": [
+        "assets/steps/preview/shared.png",
+        "assets/steps/preview/old.png",
+        "assets/steps/theme/colors.png"
+      ],
+      "expect": {
+        "step": "theme",
+        "name": "Theme colors",
+        "ok": true,
+        "blockers": [],
+        "inbox_delete": [],
+        "inbox_unlink": [],
+        "attachments": {
+          "removed": [
+            "assets/steps/theme/colors.png"
+          ],
+          "kept": [],
+          "placeholders": []
+        },
+        "rev": "2441bc2a2794"
+      }
+    }
+  ],
+  "write": {
+    "delete": [
+      "steps/preview.md",
+      "inbox/only-pending.md",
+      "inbox/resolved/only-resolved.md",
+      "assets/steps/preview/old.png"
+    ],
+    "replace": {
+      "inbox/shared-pending.md": [
+        "blocks: [preview, charts]",
+        "blocks: [charts]"
+      ],
+      "inbox/resolved/shared-resolved.md": [
+        "blocks: [note, preview, charts]",
+        "blocks: [note, charts]"
+      ],
+      "requirements/done/retired.md": [
+        "![Old](assets/steps/preview/old.png)",
+        "[Old](#attachment-removed \"assets/steps/preview/old.png\")"
+      ]
+    },
+    "crlf": "inbox/resolved/shared-resolved.md",
+    "subject": "Remove step preview",
+    "body": "Step title \"Enable keyboard shortcuts for the editor preview panel\""
+  }
+}

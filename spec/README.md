@@ -6,7 +6,7 @@
 - Timing observations for built-in test health: `times.schema.json`. A suite using `runner: times` writes JSON or JUnit XML to `{out}`.
 - Fixtures: files under `fixtures/` pair given inputs with expected outputs. Tests under `tools/pgtool/tests/` run every case. Downstream implementations can pin this directory by commit and run the same fixtures against their own code.
 
-Convention version 140. Bump the version and add an entry under [Changes](#changes) when introducing or changing a documented command or protocol, or when a fixture's expected output changes. Adding fixtures for existing behavior leaves the version unchanged.
+Convention version 141. Bump the version and add an entry under [Changes](#changes) when introducing or changing a documented command or protocol, or when a fixture's expected output changes. Adding fixtures for existing behavior leaves the version unchanged.
 
 ## Fixtures
 
@@ -70,6 +70,7 @@ Convention version 140. Bump the version and add an entry under [Changes](#chang
 | `fixtures/layout/inbox.json` | Inbox Markdown files and variants, pending items, and in-process command inputs | Parsed fields, format codes, pending order, preserved registration timestamps, and readable and stored card content |
 | `fixtures/layout/inbox-protocol.json` | Inbox and step file overlays for a sample managed plan | Full `pg groups --layers` and `pg step-data` payloads plus `pg status --json`'s `inbox` object |
 | `fixtures/layout/req-rm.json` | Plan `files`, per-case overlays, requirement references and started step slugs, plus draft and session-record inputs | Full requirement removal previews and exact plan changes for an accepted cascade |
+| `fixtures/layout/step-rm.json` | Plan `files`, attachment paths, per-case overlays, step references and started step slugs | Full step removal previews, exact file changes and commit text for an accepted cascade |
 | `fixtures/layout/commands.json` | Sequential CLI arguments and optional stdin and terminal language | Exit codes, output, plan file contents, commit messages, and changed paths |
 | `fixtures/layout/project.json` | Project directory `dir` under `layout/`, optional `files` overrides (`{path: lines}` or `null` to delete), and `main_repo` label | `sample`: parsed `reqs`, `steps` (including registered `branches` as `[repo, branch]`), `plan`, `inbox`, and `ideas`. `cases`: sorted `[code, path]` project-level problems. Optional `after` verifies normalized prerequisites (see [Plan Layout](#plan-layout)) |
 | `fixtures/layout/states.json` | Project directory with optional `files` overrides, per-step `facts`, including pending and resolved inbox entries | `expect.steps` as `[cell, mark]` (`null` mark outside `in-progress`) and `expect.reqs` states (see [Plan Layout](#plan-layout)) |
@@ -460,7 +461,7 @@ Attachment metadata consists of `path`, `name`, `owner_kind` (`req` or `step`), 
 
 The per-requirement and per-step records in `pg groups --layers` and `pg req show --json` expose their own `attachments`. `pg step-data` and `pg step show --json` also expose `req_attachments` for the parent requirement. These outputs omit empty fields. The human-readable `pg req show`, `pg step show`, and `pg brief` for a named or linked step list related attachment paths, byte counts and the read command. The sandbox classifies `attach list`, `attach show`, `attach path`, `attach draft list` and `attach compact --dry-run` as read-only plan commands.
 
-`pg req rm` and `pg step rm` delete attachments belonging to the removed objects unless they still have a reference from another active object. Remaining archived references to deleted files become placeholders. `pg req rm --preview --json` includes `attachments: {removed, kept, placeholders}` when attachments are affected. `removed` lists file paths, `kept` contains `{path, referenced_by}` rows listing the surviving active documents, and `placeholders` lists the archived documents to update. A file retained after owner removal still needs a reference. `pg detach --purge-data` and `pg uninstall --purge-data` remove local drafts with the rest of the project data. The full `pg review` report shows a cleanup reminder once the current attachment tree reaches 100 MiB.
+`pg req rm` and `pg step rm` delete attachments belonging to the removed objects unless they still have a reference from another active object. Remaining archived references to deleted files become placeholders. Both `pg req rm --preview --json` and `pg step rm --preview --json` include `attachments: {removed, kept, placeholders}` when attachments are affected. `removed` lists file paths, `kept` contains `{path, referenced_by}` rows listing the surviving active documents, and `placeholders` lists the archived documents to update. A file retained after owner removal still needs a reference. `pg detach --purge-data` and `pg uninstall --purge-data` remove local drafts with the rest of the project data. The full `pg review` report shows a cleanup reminder once the current attachment tree reaches 100 MiB.
 
 ##### Plan History Compaction
 
@@ -828,8 +829,13 @@ Locate the plan repo with `pg plan path`. After editing bodies or `config.json`,
 - `pg step add <slug> <title>` requires one of `--req`, `--fix`, or `--candidate`, plus `--difficulty`, `--type`, and `--hit` (`--hit 0` for none, `--hit 1,3` for hits). `pg step move` accepts the same placement options. Change difficulty and types before start with `pg step detail`. Steps resolve by short name or legacy alias, including in `Step:` trailers. New short names cannot collide with branches previously merged into any repo's main.
 - `pg step add --evidence "<verbatim text>"` appends the original evidence to the body as an indented code block. Use `--evidence=<text>` for text beginning with `--`.
 - `pg step triage <candidate> --suggest <promote|fix> --why "<reason>"` records or updates the suggestion and one-line reason for an unstarted candidate using today's effective local date. It preserves the step body and placement. Use `promote` to suggest promoting the candidate to a requirement or `fix` to suggest a miscellaneous fix.
-- `pg step move <candidate> (--fix | --req <confirmed-requirement>) --why "<reason>"` changes the placement, preserves the body, and clears the candidate triage record. The move and `pg step rm <candidate> --why "<reason>"` store their reasons in the plan commit message. Recover a removed candidate from the parent of its deletion commit.
-- `pg step add` accepts `--after <dep>` (repeatable or comma-separated); `pg step after <step> <dep>...` replaces prerequisites before start (`--clear` empties), normalizing aliases to short names. `pg step rm` refuses to delete a step depended on by any unarchived step, listing its dependents.
+- `pg step move <candidate> (--fix | --req <confirmed-requirement>) --why "<reason>"` changes the placement, preserves the body, clears the candidate triage record and stores the reason in the plan commit message.
+- `pg step add` accepts `--after <dep>` (repeatable or comma-separated). `pg step after <step> <dep>...` replaces prerequisites before start (`--clear` empties them), normalizing aliases to short names.
+- `pg step rm <step> --why "<reason>" [--cascade] [--rev <revision>] [--dry-run]` removes an unstarted step, including a fix or candidate. The step file, inbox changes and [attachment changes](#plan-attachments) go into one plan commit. The body records the required nonblank, single-line reason. If the localized subject `docs(plan): Remove step "<title>"` would exceed 72 characters, use `docs(plan): Remove step <slug>` and append `Step title "<title>"` after the reason. Find the deletion with `git log --diff-filter=D -- steps/` in the plan repository and read the step with `git show <deletion-commit>^:steps/<slug>.md`.
+  - Reject an archived step. Otherwise report any start and list every direct dependent, including steps in `steps/done/`. Removal never rewrites another step's `after`.
+  - Check pending and resolved inbox items. If a requirement still uses the slug, keep all links to it. Otherwise delete items linked only to the step. For shared items, remove just that slug from `blocks`. Preserve the remaining order, line endings, body and all other properties, including `resolved_at` and `prompt_sha`.
+  - Require `--cascade` only when inbox items would change. Without confirmation, print the full impact and exit 2. Attachment changes alone need no extra confirmation. Local draft attachments stay on the device.
+  - The write takes the plan lock and refreshes code repository references before recomputing the [step removal preview](#step-removal-preview). Check options, then the reason, then the step reference. Next reject blockers, a stale `--rev`, a missing cascade confirmation, local drafts on affected paths and invalid plan changes, in that order. A valid `--dry-run` checks for drafts and prints the diff and commit message using local facts without locking, fetching or writing.
 - `pg step list --candidate` filters by kind, and `--state candidate` filters by state. `--done` lists only `steps/done/` and `--all` lists all. For closed steps without explicit repos/branches and no matching Git branch, `pg step show` omits branches. All subcommands support `--help`.
 - `pg step list` displays a difficulty-and-type column joining difficulty and types with ` · ` (multiple types separated in declaration order; omitted side hidden; `—` if both unset). `--json` keeps existing fields.
 - `pg step show` displays prerequisites and dependents (including cross-requirement and closed steps); `--json` `after` and `dependents` match `pg step-data`.
@@ -854,6 +860,22 @@ Locate the plan repo with `pg plan path`. After editing bodies or `config.json`,
 | `rev` | Opaque 12-character lowercase hex revision. Compute it like an inbox revision, over compact UTF-8 JSON with sorted object keys and unescaped Unicode. Hash the stored request for each inbox item, including the fence for question cards, while showing readable question cards in the preview |
 
 Sort step and inbox lists by slug, including blocker steps and their `after` lists. When `ok` is false, all three impact lists are empty. To apply a preview, pass its `rev` as `--rev`. The command recomputes the preview and refuses a stale revision before applying any removal.
+
+#### Step removal preview
+
+`pg step rm <step> --preview [--json]` accepts a step slug or alias. It reads the committed local plan at `HEAD` and local branch facts without a lock, fetch or write. It uses the same decision as removal. Text output shows the lists used in refusals. A valid preview exits 0 even when blocked. An unknown step or invalid arguments exit 2. Use `--json` only with `--preview`. Preview rejects `--why`, `--cascade`, `--rev` and `--dry-run`.
+
+| JSON field | Meaning |
+|---|---|
+| `step`, `name` | Canonical step slug and title |
+| `ok` | Boolean, true when `blockers` is empty |
+| `blockers` | Array of `{code, steps}`. Report `archived` alone for a step in `steps/done/`. Otherwise report `started` for a local or remote-tracking branch, pause record or merge on main, then `dependents` if any steps list this prerequisite. The first two codes have empty `steps`. For `dependents`, list all active and archived dependents as `{step, name}` in slug order |
+| `inbox_delete` | Exclusive items as `{id, kind, resolved, prompt}` in slug order. `kind` is `ask` or `todo`, `resolved` is a boolean and `prompt` is the readable request |
+| `inbox_unlink` | Shared items in the same format and order, with `blocks` listing the remaining slugs in their original order |
+| `attachments` | Optional `{removed, kept, placeholders}` as defined in [Plan Attachments](#plan-attachments). Omit when no attachment is affected |
+| `rev` | First 12 lowercase hex digits of SHA-1 over all other fields, including any attachment impact. Use compact UTF-8 JSON with sorted keys and unescaped Unicode. Hash each stored request, including question card fences, before rendering the readable `prompt` |
+
+When `ok` is false, return empty `inbox_delete` and `inbox_unlink` arrays and omit `attachments`. To apply a preview, pass its `rev` with `--rev`. If the recomputed revision differs, removal stops before any file changes. Refresh the preview before confirming again.
 
 ### Format Checks and Push Stamps
 
@@ -933,6 +955,7 @@ Status includes prospective installation paths before consent. `pg quota --json`
 
 ## Changes
 
+- 141: Add the read-only `pg step rm` preview, revision checks and confirmed inbox cleanup. Include archived dependents in removal blockers.
 - 140: Trim project names at onboarding, normalize board slugs and new managed directory names, match sessions with padded project names, and include project IDs and keys in hook groups.
 - 139: Finish Windows merges when Git detaches a worktree but the invoking shell keeps its empty directory open. Retry directory removal during later worktree maintenance.
 - 138: Record second-precision inbox registration timestamps and use them to order pending items within their registration day.
