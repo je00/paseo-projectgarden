@@ -626,9 +626,16 @@ export function StepPane({
     <ColumnHead
       inspector
       eyebrow={noun}
-      eyebrowRight={onClose ? <CloseButton onPress={onClose} /> : undefined}
+      // 桌面「删除」放眉标行关闭键左边（按钮 24 高，眉标行负边距撑得下、行高不变）：不占标题行，窄栏里长步骤名不被挤掉
+      eyebrowRight={
+        remove || onClose ? (
+          <View style={[styles.row, { gap: 8 }]}>
+            {remove}
+            {onClose ? <CloseButton onPress={onClose} /> : null}
+          </View>
+        ) : undefined
+      }
       title={step?.name ?? stepName(data, project, name)}
-      right={remove}
       count={badge}
       tabs={tabs}
     >
