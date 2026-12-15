@@ -1,5 +1,14 @@
 # Project Garden Paseo plugin changes
 
+## 0.2.0
+
+- Upgraded the sidebar seed icon and Command Center entry into a full Ideas management panel: capture ideas, list promoting requirements below ideas, switch projects from a single-row project picker with in-panel search, edit ideas inline, multi-select to group or promote, cap panel height in short windows, and fix Esc handling for inline edits.
+- Added built-in questioning and domain-modeling fallback for planning: bundles the updated `dev-workflow` skill and adds alternative questioning `--skill` guidance to manual dispatch confirmation prompts.
+- First-time toolchain setup checks Python and Git together and reports both missing prerequisites in a single prompt.
+- The dispatch confirmation dialog clears the stale reason notice once you select a model, and sessions paused on a question card waiting for your reply continue holding their slot until closed.
+- Fixed hyphenated project arguments passed to `pg` commands and kept stable project IDs and keys when sorting and managing Git hooks.
+- Bundles `pg` 28.2.2 and the `projectgarden` 6.10.0 core skills.
+
 ## 0.1.1
 
 - New plugin icon, and refreshed marketplace screenshots that add the step dependency graph and the data tab.
