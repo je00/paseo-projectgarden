@@ -41,6 +41,8 @@ import { openLimitSettings } from "./general";
 import { useI18n } from "./i18n";
 import { ResolvedCard } from "./inbox";
 import { ago, clock, list, span } from "./i18n/format";
+import { StepRmButton } from "./step-rm-button";
+import { stepRemovable } from "./step-rm";
 import { advanceAutoDeploy, deployLinked, type LiveAgent, type LiveState, liveState, lookOf, stepLinked } from "./live";
 import { useLive } from "./livefeed";
 import { stepLive } from "./overlay";
@@ -613,12 +615,28 @@ export function StepPane({
       onChange={setTab}
     />
   );
-  const row = step ? null : stepRowOf(data, project, name);
+  const row = stepRowOf(data, project, name);
   // 详情没到时照四层数据那一行先画色签；那一行也没有、候选不在格子上，色签不画
   const trackStep: TrackStep | null = step ?? (row ? { ...row, track: rowTrack(row) } : null);
   const badge = trackStep && trackIndex(trackStep) >= 0 ? <StageBadge step={trackStep} /> : null;
-  // 手机上页头已经写着步骤名，栏头没有标题行：色签放在标签条右端，不为它多占一行
-  const head = compact ? (
+  // 「删除」读看板那一行（行没了：刚删完、看板还没画完，不画）；按步加 key，桌面顺延到别的步时确认框的状态不带过去
+  const remove = row && stepRemovable(row) ? <StepRmButton key={`${project}/${name}`} project={project} row={row} /> : null;
+  // 手机上页头已经写着步骤名，栏头没有标题行：色签放在标签条右端，不为它多占一行；能删的步「删除」和色签靠右另起一行，标签条独占下一行
+  const head = !compact ? (
+    <ColumnHead
+      inspector
+      eyebrow={noun}
+      eyebrowRight={onClose ? <CloseButton onPress={onClose} /> : undefined}
+      title={step?.name ?? stepName(data, project, name)}
+      right={remove}
+      count={badge}
+      tabs={tabs}
+    >
+      {crumb ? <CrumbBar crumb={crumb} step={name} /> : null}
+    </ColumnHead>
+  ) : remove ? (
+    <ColumnHead right={remove} count={badge} tabs={tabs} />
+  ) : (
     <ColumnHead
       tabs={
         badge ? (
@@ -631,17 +649,6 @@ export function StepPane({
         )
       }
     />
-  ) : (
-    <ColumnHead
-      inspector
-      eyebrow={noun}
-      eyebrowRight={onClose ? <CloseButton onPress={onClose} /> : undefined}
-      title={step?.name ?? stepName(data, project, name)}
-      count={badge}
-      tabs={tabs}
-    >
-      {crumb ? <CrumbBar crumb={crumb} step={name} /> : null}
-    </ColumnHead>
   );
   const scrollId = `${scrollPrefix}step:${project}/${name}${tab === "doc" ? ":doc" : ""}`;
   if (!step) {
