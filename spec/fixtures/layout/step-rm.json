@@ -406,25 +406,38 @@
     },
     {
       "why": "Attachment changes alone do not require a cascade.",
-      "step": "note",
+      "step": "theme",
+      "files": {
+        "steps/theme.md": [
+          "---",
+          "name: theme",
+          "title: Theme colors",
+          "kind: fix",
+          "---",
+          "",
+          "Update colors."
+        ]
+      },
       "index": [
-        "assets/steps/note/draft.png"
+        "assets/steps/preview/shared.png",
+        "assets/steps/preview/old.png",
+        "assets/steps/theme/colors.png"
       ],
       "expect": {
-        "step": "note",
-        "name": "Notes",
+        "step": "theme",
+        "name": "Theme colors",
         "ok": true,
         "blockers": [],
         "inbox_delete": [],
         "inbox_unlink": [],
         "attachments": {
           "removed": [
-            "assets/steps/note/draft.png"
+            "assets/steps/theme/colors.png"
           ],
           "kept": [],
           "placeholders": []
         },
-        "rev": "0a461ac66cba"
+        "rev": "2441bc2a2794"
       }
     }
   ],
