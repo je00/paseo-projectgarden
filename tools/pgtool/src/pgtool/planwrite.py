@@ -20,13 +20,14 @@ from . import parse as P
 from . import planedit as E
 from . import planfiles as PF
 from . import planstore as PS
-from . import reqremove
+from . import reqremove, stepremove
 from .i18n import translator
 
 
 t = translator(__name__)
 
-BRANCH_OPS = {'plan tidy', 'req rm', 'step add', 'step after', 'step detail', 'step move', 'step rm',
+REMOVERS = {'req rm': reqremove, 'step rm': stepremove}
+BRANCH_OPS = {'plan tidy', *REMOVERS, 'step add', 'step after', 'step detail', 'step move',
               'step repos', 'step unbranch', 'step triage'}
 Context = namedtuple('Context', 'labels today grill_skill started was_merged branch_seen language timestamp')
 
@@ -171,7 +172,7 @@ def managed_transaction(repo, compute, opts, op):
             fetch_other_repos()
         base = PF.verify_head(project)
         files, lay, res = compute(base)
-        if op != 'req rm':
+        if op not in REMOVERS:
             require_no_drafts(project, res.changes)
         issue = None
         if op != 'idea order' or res.changes:
@@ -187,15 +188,15 @@ def managed_transaction(repo, compute, opts, op):
 
 def transaction(repo, op, pos, opts):
     is_tidy = op == 'plan tidy'
-    is_removal = op == 'req rm'
+    remover = REMOVERS.get(op)
     dry_run = opts.get('dry-run', False)
 
     if opts.get('preview'):
         base = PF.rev(repo.managed, 'HEAD')
         files = base_files(repo, base)
         try:
-            return reqremove.show(L.from_files(files), pos[0], H.step_started, index=PF.attachment_index(repo.managed, base),
-                                  as_json=opts.get('json', False))
+            return remover.show(L.from_files(files), pos[0], H.step_started, index=PF.attachment_index(repo.managed, base),
+                                as_json=opts.get('json', False))
         except E.Refuse as e:
             die(str(e))
 
@@ -203,20 +204,16 @@ def transaction(repo, op, pos, opts):
         files = base_files(repo, base)
         lay = L.from_files(files)
         try:
-            if is_removal:
-                res = reqremove.remove(files, lay, pos[0], opts, H.step_started, index=PF.attachment_index(repo.managed, base))
+            if remover:
+                res = remover.remove(files, lay, pos[0], opts, H.step_started, index=PF.attachment_index(repo.managed, base))
             elif is_tidy:
                 res = for_tidy(lay, files)
             else:
                 res = E.edit(files, lay, op, pos, opts, edit_ctx())
-                if op == 'step rm' and (index := PF.attachment_index(repo.managed, base)):
-                    impact = A.removal(lay, index, res.changes)
-                    res.changes.update(reqremove.attachment_changes(files, impact))
-                    res.notice = '\n'.join(reqremove.attachment_lines(impact))
         except E.Refuse as e:
             die(str(e))
         res.changes = {p: text for p, text in res.changes.items() if A.is_asset(p) or files.get(p) != text}
-        if is_removal:
+        if remover:
             require_no_drafts(repo.managed, res.changes, read_only=dry_run)
         validate(files, res.changes)
         return files, lay, res

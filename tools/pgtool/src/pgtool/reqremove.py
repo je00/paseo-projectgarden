@@ -1,4 +1,4 @@
-"""Preview and prepare the removal of an unstarted requirement."""
+"""Requirement removal and the inbox, attachment and confirmation rules shared with steps."""
 from collections import defaultdict
 import json
 
@@ -69,6 +69,10 @@ def preview(lay, ref, started, *, index=None):
             impact = A.removal(lay, index, [req['path'], *(lay.steps[step]['path'] for step in steps)])
             if any(impact.values()):
                 info['attachments'] = impact
+    return sealed(lay, info)
+
+
+def sealed(lay, info):
     # Keep the stored request in the revision even when an edit leaves its display text unchanged.
     normalized = json.dumps(info, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
     for row in (*info['inbox_delete'], *info['inbox_unlink']):
@@ -101,16 +105,20 @@ def describe(info):
     if info['steps']:
         lines.append(t('Steps to delete:'))
         lines.extend(t('  {name} ({step})', **row) for row in info['steps'])
-    if info['inbox_delete']:
-        lines.append(t('Inbox items to delete:'))
-        lines.extend(inbox_lines(info['inbox_delete']))
-    if info['inbox_unlink']:
-        lines.append(t('Shared inbox items to unlink:'))
-        lines.extend(inbox_lines(info['inbox_unlink']))
-    lines.extend(attachment_lines(info.get('attachments', {})))
+    lines.extend(impact_lines(info))
     if info['ok'] and len(lines) == 1:
         lines.append(t('No linked steps or inbox items to change.'))
     return '\n'.join(lines)
+
+
+def impact_lines(info):
+    if info['inbox_delete']:
+        yield t('Inbox items to delete:')
+        yield from inbox_lines(info['inbox_delete'])
+    if info['inbox_unlink']:
+        yield t('Shared inbox items to unlink:')
+        yield from inbox_lines(info['inbox_unlink'])
+    yield from attachment_lines(info.get('attachments', {}))
 
 
 def attachment_lines(impact):
@@ -146,25 +154,33 @@ def unlink_blocks(text, blocks):
     return ''.join(lines)
 
 
-def remove(files, lay, ref, opts, started, *, index=None):
-    info = preview(lay, ref, started, index=index)
+def inbox_changes(files, lay, info):
+    changes = {lay.inbox[row['id']]['path']: None for row in info['inbox_delete']}
+    for row in info['inbox_unlink']:
+        path = lay.inbox[row['id']]['path']
+        changes[path] = unlink_blocks(files[path], row['blocks'])
+    return changes
+
+
+def check_confirmation(info, opts, describe, stale_message):
     if not info['ok']:
         raise E.Refuse(describe(info))
     if 'rev' in opts and opts['rev'] != info['rev']:
-        raise E.Refuse(t('The removal preview changed. Refresh it before removing the requirement.'))
-    if not opts.get('cascade') and (info['steps'] or info['inbox_delete'] or info['inbox_unlink']):
+        raise E.Refuse(stale_message)
+    if not opts.get('cascade') and (info.get('steps') or info['inbox_delete'] or info['inbox_unlink']):
         raise E.Refuse(describe(info) + '\n' + t('Repeat with --cascade to confirm these changes.'))
 
+
+def remove(files, lay, ref, opts, started, *, index=None):
+    info = preview(lay, ref, started, index=index)
+    check_confirmation(info, opts, describe, t('The removal preview changed. Refresh it before removing the requirement.'))
     name = info['req']
     changes = {lay.reqs[name]['path']: None}
     if name in lay.plan['open']:
         order = [slug for slug in lay.plan['open'] if slug != name]
         changes['PLAN.md'] = E.plan_text(order, lay.reqs)
     changes.update({lay.steps[row['step']]['path']: None for row in info['steps']})
-    changes.update({lay.inbox[row['id']]['path']: None for row in info['inbox_delete']})
-    for row in info['inbox_unlink']:
-        path = lay.inbox[row['id']]['path']
-        changes[path] = unlink_blocks(files[path], row['blocks'])
+    changes.update(inbox_changes(files, lay, info))
 
     subject = t('Remove requirement "{title}"', title=info['name'])
     body = ''
