@@ -104,6 +104,18 @@ class SessionActivitySpec(unittest.TestCase):
                 expected = dict(id='main', source='paseo', provider='claude', name=main['name'], match='binding', **case['expect'])
                 self.assertEqual(agents.step_session_links(main['name'], [tree], linked, ''), [expected])
 
+    def test_Codex会话目录缺失或为空时不报读不到(self):
+        with TemporaryDirectory() as home, patch.dict(os.environ, CODEX_HOME=home):
+            self.assertEqual(agents.sessions(['codex'], 0, home), ([], []))
+            Path(home, 'sessions').mkdir()
+            self.assertEqual(agents.sessions(['codex'], 0, home), ([], []))
+
+    def test_Codex会话目录无权读取时仍报读不到(self):
+        with TemporaryDirectory() as home, patch.dict(os.environ, CODEX_HOME=home):
+            Path(home, 'sessions').mkdir()
+            with patch.object(os, 'scandir', side_effect=PermissionError):
+                self.assertEqual(agents.sessions(['codex'], 0, home), ([], ['codex']))
+
     def test_Codex子线程并入原生主线程(self):
         fixture = load('layout', 'paseo-sessions.json')['codex_threads']
         now = fixture['now']

@@ -114,11 +114,17 @@ def codex_effort(session):
 
 
 def codex(now):
-    root = _codex_root()
-    if not os.path.isdir(root):
+    # glob 会忽略目录读取错误。先单独列出年份，区分尚无会话和目录不可读。
+    try:
+        with os.scandir(_codex_root()) as entries:
+            years = [e.path for e in entries if not e.name.startswith('.') and e.is_dir()]
+    except FileNotFoundError:
+        return []
+    except OSError:
         return None
     threads, parents = {}, {}
-    for path in glob.glob(os.path.join(root, '*', '*', '*', '*.jsonl')):
+    paths = (path for year in years for path in glob.iglob(os.path.join(glob.escape(year), '*', '*', '*.jsonl')))
+    for path in paths:
         try:
             mt = os.path.getmtime(path)
             if now - mt > 2 * 86400:
