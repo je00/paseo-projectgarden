@@ -68,7 +68,7 @@ Once an outside-step issue passes the registration gate:
 - Adjust it in the plugin's General settings or run `pg limit set <positive-integer|default>`. Add `--project <slug>` to set an override or clear it with `default`. Existing claims stay in place when the limit drops.
 
 ## Archiving sessions
-Finished sessions are development sessions that were merged or deliberately paused, and planning, deploy and research sessions that delivered their result.
+Finished sessions are development sessions that were merged or deliberately paused, and planning, deploy, release and research sessions that delivered their result.
 - A session never archives itself. The session that dispatched it reads its result, verifies the merge, then archives the session and the workspace it owned alone. A worktree Paseo opened stays after the merge; Paseo deletes it when it archives the workspace.
 - Auto-advance archives the merged workspaces it dispatched through `pg_archive`. Follow the dev-workflow skill, `references/planning.md` “Auto-advance”.
 - Sessions nobody dispatched (opened by the Owner, or whose dispatcher is gone): project management archives them during a review.

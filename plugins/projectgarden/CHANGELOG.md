@@ -1,5 +1,10 @@
 # Project Garden plugin changes
 
+## 6.11.0
+
+- `projectgarden-rules`: adopted the two-stage **Deploy** and **Release** delivery model across `SKILL.md` and `references/` (4/5/6-stage project timeline and step track, `deploy_scope` local vs. shared records, release methods and multi-target version tags, terminal-stage `pg plan tidy` rules, board release list and version pills, and updated session titles with legacy Chinese compatibility).
+- `dev-workflow`: updated `SKILL.md`, `references/deploy.md`, `references/planning.md`, and `references/model-table.md` for two-stage deploy and release, clarified that auto-advance stops at deployment and never publishes releases, scoped the tear-down-production principle to internal or pre-release environments, and renamed the `deploy` session cell to Deploy & release.
+
 ## 6.10.0
 
 - `dev-workflow`: added `references/questioning-and-modeling.md` with out-of-the-box built-in questioning (grilling) and domain-modeling fallback rules, skill selection order, a one-time fallback notice for interactive planning, and `pg req confirm --skill` confirmation rules, wired into manual/auto planning and development doc handoffs.

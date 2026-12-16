@@ -1,18 +1,18 @@
 ---
 name: dev-workflow
-description: "Use when developing a project with AI sessions: question new requirements on the spot; one step, one session (planning, taking a step through to merge, deploying and setting the deploy method); pick models from the model table; review triggered by path; hitting an undecided question; what to do without asking."
+description: "Use when developing a project with AI sessions: question new requirements; one step, one session (planning, taking a step to merge, deploying, and setting deploy or release methods); pick models from the model table; path-triggered review; undecided questions; what to do without asking."
 ---
 
 # One step, one session
 
 > **Language.** Reply in the language the user writes in. Write requirement pages, step bodies and inbox items in the project's `language` (`zh` or `en` in the project config; `pg init` and `pg req add` generate templates in it). This English text is the only master; there is no translated copy.
 
-For a planning session, follow its scenario or task in `references/planning.md`. For a step session, follow “Step session” below. For a deploy session or a project with no deploy method, follow `references/deploy.md`. Read status from `pg` and git. Use the plan and inbox for handoffs. Auto-advance resumes on the board callback described in `references/planning.md`. Record anything the Owner must answer or do with `pg inbox add`. The project's config and style page govern local practices. Follow the projectgarden-rules skill, “What each project writes itself”, for where to write them. Where they conflict with this skill, the project wins.
+For a planning session, follow its scenario or task in `references/planning.md`. For a step session, follow “Step session” below. For a deploy session or for setting up deploy or release methods, follow `references/deploy.md`. Read status from `pg` and git. Use the plan and inbox for handoffs. Auto-advance resumes on the board callback described in `references/planning.md`. Record anything the Owner must answer or do with `pg inbox add`. The project's config and style page govern local practices. Follow the projectgarden-rules skill, “What each project writes itself”, for where to write them. Where they conflict with this skill, the project wins.
 
 ## Principles
 - A change that breaks `references/module-boundaries.md`: fix it before merging. Don't leave it for later.
-- Before public release, switch straight to a new approach once it works: no compatibility layer, transition commands or rollback switches; delete the old approach once it's retired. After release, for software deployed at other people's sites, follow their conventions.
-- Production can be torn down: when it breaks, fix forward. Don't split a deploy into several for a smooth switch. Accept "stopped", never "sent wrongly": run the guard tests for outbound messages, spending and account changes before every merge, even when untouched.
+- Before public release, switch straight to a new approach once it works: no compatibility layer, transition commands or rollback switches; delete the old approach once it's retired. After public release, follow compatibility, deprecation and patch conventions for versions shipped to external users.
+- For internal or pre-release environments, production can be torn down: when it breaks, fix forward and don't split a deploy into several for a smooth switch. For versions already released to external users, preserve compatibility and ship patches instead. Always accept "stopped", never "sent wrongly": run the guard tests for outbound messages, spending and account changes before every merge, even when untouched.
 - Don't raise the acceptance bar: the step file's criteria are the whole bar. Nobody adds checks or review rounds. Block only for "this fails on this commit" or "a bug users will hit". For anything else, follow the projectgarden-rules skill, `references/reconciliation-and-review.md` “Candidate triage rules” (registration gate and registration split) to drop it, register directly as a small fix (`pg step add … --fix`), or register as a candidate (`pg step add … --candidate`).
 
 ## When the Owner asks for something
@@ -59,7 +59,7 @@ Without pstack, keep the floor: reproduce a bug and find its root cause before f
 ## Authority
 - Don't over-guard: do reversible things directly and report afterwards.
 - A requirement's intent and approach: the Owner decides during questioning. Exception: when the Owner checks Auto-promote or Auto-clarify in the dispatch dialog, the planning session decides per `references/planning.md` “Auto promotion” and confirms with `pg req confirm <requirement> --skill auto`. Finer details (scope, splitting, difficulty and type, order): the planning session decides without asking; write them into the requirement page's "Approach" or the step file, ending the item with (planning MM-DD). Terms and architecture decisions go into the code repo per “Step session”. Questions hit during a step follow "Hitting an undecided question". When the Owner answers "go with all the recommendations", follow the recommendations and end the item with (Owner MM-DD).
-- Pushing branches, merging into main, deploying to our own environments: don't ask.
+- Pushing branches, merging into main, deploying to our own environments: don't ask. Publishing a formal release to external users is never triggered by auto-advance; follow the project's release rules or ask the Owner first.
 - Business actions (outbound sending, spending, account changes, deleting data, touching credentials and security settings): follow the project rules' "ask the Owner first" list.
 - Things the Owner must do in person (privileged commands, logins, QR scans): record them with `pg inbox add <slug> --kind todo` during planning, with the command, link and reason.
 

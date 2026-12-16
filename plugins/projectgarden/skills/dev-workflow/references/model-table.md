@@ -21,7 +21,7 @@ Follow this page when opening sessions, dispatching subagents and taking a step.
   - `promote` for idea promotion and requirement clarification.
   - `detail` for standalone step detailing from the board.
   - `retro` for project review.
-  - `deploy` for manual or automatic deployment, project and test-health configuration, and creating the initial commit.
+  - `deploy` (shown on the board as “Deploy & release” / 「部署与发布」) for manual or automatic deployment, release sessions, deploy/release/project/test-health configuration, and creating the initial commit.
 - Verify after dispatching: for a session, check the actual model and effort recorded for the step on the board; for a subagent, check what it reports. If they differ from the table, stop it and dispatch again. If a setting can't be applied (the tool won't let you pick an effort), say so in the report.
 - A multi-type step: by default the primary session does all of it. Dispatch a subagent for the secondary-type part only when that part is independently deliverable (its own file scope and acceptance method) and the "secondary type" line suggests a different model. The primary session decides whether to dispatch.
 - Review subagents follow the "review subagent" line.

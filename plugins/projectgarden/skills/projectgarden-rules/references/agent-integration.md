@@ -4,7 +4,7 @@ Board status comes from three layers. The git layer is the same for every agent 
 
 ## Three layers
 Each layer is independent of the next:
-1. **git** (always present, agent-agnostic): whether the step's registered branch is open, whether it is merged, whether the merge commit is in the latest `deploy/*`, and whether this machine has a worktree for the step → the Started, Merged and Live cells of the step's five cells (a repository that doesn't deploy counts as done once merged into main) (`plan-format.md` “Status”).
+1. **git** (always present, agent-agnostic): whether the step's registered branch is open, whether it is merged, whether the merge commit is covered by the latest deploy record (local state under `deploy_scope: local`, non-tag `refs/pg/deploy/` refs under `deploy_scope: shared`, or legacy `deploy/*` tags), whether formal version tags cover every affected release target, and whether this machine has a worktree for the step → the Started, Merged, Deployed, and Released cells of the step's four-to-six-cell track (`plan-format.md` “Status”).
 2. **Agent runtime** (optional): one adapter per agent type reads its session list and knows which step has a running session (a step with none shows “Paused”).
 3. **Events** (optional): explicit events from `pg event` and completion events from an optional Codex CLI adapter.
 
