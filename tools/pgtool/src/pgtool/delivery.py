@@ -158,35 +158,42 @@ def _history(directory, *args, stdin=None):
     return result.stdout.splitlines()
 
 
-def _positions(directory, main, tags):
-    positions = {sha: i for i, sha in enumerate(_history(directory, 'rev-list', '--first-parent', '--reverse', main))}
-    # A maintenance branch can publish a version too. Traverse all such tips together,
-    # propagating the newest main commit reachable from either parent.
-    other = {sha for _, sha, _ in tags} - positions.keys()
-    if other:
-        history = _history(directory, 'rev-list', '--parents', '--topo-order', '--reverse', '--stdin',
-                           stdin=''.join(sha + '\n' for sha in other))
-        for line in history:
-            sha, *parents = line.split()
-            if sha not in positions:
-                positions[sha] = max((positions.get(p, -1) for p in parents), default=-1)
-    return positions
+def _versions(sources, targets, positions):
+    """Use the checkout's tags first, then fill gaps from the refreshed mirror without writing refs."""
+    fmt = '%(refname:strip=2)%00%(objectname)%00%(*objectname)%00%(creatordate:unix)%00%(objecttype)%00%(*objecttype)'
+    tags = {}
+    for source in sources:
+        other = set()
+        for line in _history(source, 'for-each-ref', '--format=' + fmt, 'refs/tags/'):
+            tag, sha, peeled, stamp, kind, obj = line.split('\0')
+            if tag in tags or (obj or kind) != 'commit' or not stamp:
+                continue
+            if any(version(tag, target['tag_prefix']) for target in targets):
+                sha = peeled or sha
+                tags[tag] = tag, sha, int(stamp)
+                if sha not in positions:
+                    other.add(sha)
+        # A maintenance branch or a newer mirror may contain versions beyond our main.
+        # Traverse those tips together where their objects exist, retaining main's ranks.
+        if other:
+            history = _history(source, 'rev-list', '--parents', '--topo-order', '--reverse', '--stdin',
+                               stdin=''.join(sha + '\n' for sha in other))
+            for line in history:
+                sha, *parents = line.split()
+                if sha not in positions:
+                    positions[sha] = max((positions.get(p, -1) for p in parents), default=-1)
+    return list(tags.values())
 
 
-def release_facts(name, setting, directory, main, merges, empty):
+def release_facts(name, setting, directory, main, merges, empty, *, tag_sources=()):
     if setting['mode'] == 'none':
         return {}
     targets = setting['targets']
     facts = dict(targets=targets, release_by_merge={}, versions=[])
     if not main:
         return facts
-    fmt = '%(refname:strip=2)%00%(objectname)%00%(*objectname)%00%(creatordate:unix)%00%(objecttype)%00%(*objecttype)'
-    tags = []
-    for line in _history(directory, 'for-each-ref', '--format=' + fmt, 'refs/tags/'):
-        tag, sha, peeled, stamp, kind, obj = line.split('\0')
-        if (obj or kind) == 'commit' and stamp and any(version(tag, target['tag_prefix']) for target in targets):
-            tags.append((tag, peeled or sha, int(stamp)))
-    positions = _positions(directory, main, tags)
+    positions = {sha: i for i, sha in enumerate(_history(directory, 'rev-list', '--first-parent', '--reverse', main))}
+    tags = _versions(tag_sources or (directory,), targets, positions)
     changed = set(merges.values()) - empty.keys()
     affected = {}
     for target in targets:
@@ -270,6 +277,15 @@ def deployment_facts(dirp, role, tags, deploys):
     if not dsha and deploys and role != 'none':
         dsha, dts = G.git(dirp, 'rev-parse', '-q', '--verify', deploys[-1][1]).strip() or None, deploys[-1][0]
     return dict(deploy=dsha, deploy_ts=dts, deployed=deployed)
+
+
+def cached_markers(directory, main, other):
+    """Only import display facts whose deployment commits exist on the selected main."""
+    records = list(G.markers(other))
+    if not records:
+        return []
+    known = set(G.git(directory, 'rev-list', '--first-parent', main).split())
+    return [entry for entry in records if entry[2] in known]
 
 
 def read_markers(directory):

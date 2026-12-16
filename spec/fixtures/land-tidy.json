@@ -1,7 +1,8 @@
 {
   "cases": [
     {
-      "why": "只发布的项目合并后要等正式标签",
+      "why": "只发布的项目合并后等正式标签，下一次部署命令可收口",
+      "release_after": "v2.5",
       "config": {"deploy": true, "release": {"mode": "manual"}, "repos": [{"name": "proj", "path": "."}]},
       "step_repos": ["proj"],
       "tidy_runs": 1,

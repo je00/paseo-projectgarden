@@ -134,6 +134,10 @@ def next_steps(r, log):
 def fetch(shared, *, tags=True):
     if not GR.has_origin(shared):
         return
+    if tags:
+        name = next((name for name, path in C.REPOS if path == shared), None)
+        if name and DV.scope(C.CFG, C.repo_cfg(name)) == 'local':
+            tags = False
     p = git(shared, 'fetch', '-q', '--prune', *([] if tags else ['--no-tags']), 'origin')
     if p.returncode and GR.uses_origin(shared, main_name()):
         raise Stop(t('Fetch failed ({shared}): {error}', shared=shared, error=(p.stderr or p.stdout).strip()[-300:]), 3)

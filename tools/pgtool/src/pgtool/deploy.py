@@ -25,10 +25,16 @@ HELP = (
     'pg deploy [--local | --shared] [--dry-run]\n'
     'pg deploy --mark <commit> [--repo <repository>] [--local | --shared] [--dry-run]\n'
     '\n'
-    'Deploy main and archive completed steps. Each deployment group runs its lead\n'
-    "repository's command under the merge locks. Only file changes since the last\n"
-    'deployment trigger a run. Logs go to deploy-logs/. Retry after fixing failures.\n'
-    'Successful groups keep their records and skip unchanged commits on retry.\n'
+    'Deploy main and archive completed steps. The deploy setting is the project\n'
+    'default. repos[].deploy overrides it with a command, {"with": "<repository>"},\n'
+    '{"manual": true} for DEPLOY.md or true to skip deployment. Command placeholders\n'
+    '{commit} and {root} are shell-quoted.\n'
+    '\n'
+    '1. Group repositories with their followers and lock the group for merging.\n'
+    '2. Fetch main and check for file changes since each last deployment.\n'
+    '3. Fast-forward shared checkouts and run the lead command. Logs go to deploy-logs/.\n'
+    '4. Record the deployed commits and run pg plan tidy. Successful groups keep their\n'
+    '   records and skip unchanged commits on retry.\n'
     '\n'
     '--local records this run only on this machine. --shared uses refs/pg/deploy/\n'
     'and pushes where origin tracks main. Otherwise each repository uses its own\n'
@@ -572,6 +578,8 @@ def main(args):
     deployment = C.deploy_config()
     if deployment['no_deploy']:
         say(t('This project has deployment disabled'))
+        if not dry and not commit and not DV.release_flags(C.CFG)['no_release']:
+            return finish(W.auto_tidy()[0])
         return 0
     roles = deployment['roles']
     if commit:

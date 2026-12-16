@@ -18,6 +18,21 @@ class LocalProject(unittest.TestCase):
 
 
 class LocalDeploy(LocalProject):
+    def test_shared_marker_visible_after_refresh_without_fetching_into_checkout(self):
+        p = self.p
+        p.config(repos=[{'name': 'proj', 'path': '.', 'deploy': 'true', 'deploy_scope': 'shared'}],
+                 release={'mode': 'manual'})
+        p.git(p.root, 'switch', '-qc', 'feat-x')
+        p.commit(p.root, 'x/price', '100', 'feat: update price')
+        p.git(p.root, 'switch', '-q', 'main')
+        p.git(p.root, 'merge', '-q', '--no-ff', 'feat-x')
+        p.git(p.root, 'push', '-q', 'origin', 'main')
+        p.git(p.remote, 'update-ref', 'refs/pg/deploy/20261201-1200Z', p.head())
+        p.pg('refresh', check=True)
+        step = json.loads(p.pg('step-data', 'feat-x', check=True).stdout)
+        self.assertEqual((step['state'], step['awaiting']), ('deployed', 'release'))
+        self.assertFalse(self.refs(p.root, 'refs/pg/deploy/', 'refs/tags/deploy/'))
+
     def test_switching_scope_preserves_legacy_history(self):
         p = self.p
         p.config(repos=[{'name': 'proj', 'path': '.', 'deploy': 'true'}])

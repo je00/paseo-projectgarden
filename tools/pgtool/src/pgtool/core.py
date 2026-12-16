@@ -960,7 +960,7 @@ def shiplog():
     return DV.shiplog(read(SHIPLOG) if SHIPLOG else '')
 
 
-def git_repos(use_mirror=True, *, wts=None, deploys=None, roles=None, plan_only=False):
+def git_repos(use_mirror=True, *, wts=None, deploys=None, roles=None, plan_only=False, include_cached=False):
     """分支和部署的 Git 事实，按仓库使用本地或远端主干。"""
     repos, mains = {}, main_branch_names()
     if roles is None:
@@ -973,15 +973,27 @@ def git_repos(use_mirror=True, *, wts=None, deploys=None, roles=None, plan_only=
     local = DV.read_markers(MANAGED.state) if MANAGED else {}
     for name, shared in REPOS:
         recorded = local.get(name, ())
-        dirp, prefix, main = source(name, shared) if use_mirror and os.path.isdir(mirror(name)) else (shared, None, None)
+        repo = repo_cfg(name)
+        setting = DV.release(CFG, repo)
+        shared_scope = DV.scope(CFG, repo) == 'shared'
+        inspect_cache = use_mirror or (include_cached and (shared_scope or setting['mode'] != 'none'))
+        cached = inspect_cache and os.path.isdir(mirror(name))
+        dirp, prefix, main = source(name, shared) if use_mirror and cached else (shared, None, None)
+        mirrored = dirp != shared
+        if include_cached and cached and shared_scope:
+            alternate = shared if mirrored else mirror(name)
+            extra = DV.cached_markers(dirp, main or B.ORIGIN_HEADS + branch, alternate)
+            recorded = [*recorded, *extra]
         refs = (ref_facts(dirp, prefix, main, plan_only=plan_only, recorded=recorded) if main else
                 ref_facts(dirp, branch=branch, plan_only=plan_only, recorded=recorded))
         prefix, main = refs.prefix, refs.main
         merge_of, rows, empty_merges = merge_facts(dirp, main, mains=mains, plan_only=plan_only)
         role = roles[name]
         delivery = DV.deployment_facts(dirp, role, refs.tags, deploys if name == primary() else ())
-        releases = DV.release_facts(name, DV.release(CFG, repo_cfg(name)), dirp, refs.head, merge_of, empty_merges)
-        mirrored = dirp != shared
+        sources = ()
+        if include_cached and cached and (mirrored or prefix == B.ORIGIN_HEADS):
+            sources = (shared, mirror(name))
+        releases = DV.release_facts(name, setting, dirp, refs.head, merge_of, empty_merges, tag_sources=sources)
         repos[name] = {'dir': dirp, 'main': main, 'prefix': prefix, 'mirror': mirrored, 'head': refs.head, 'remote_heads': refs.heads,
                        'remote': mirrored or prefix == B.ORIGIN_HEADS,
                        'merged_refs': refs.merged, 'merge_of': merge_of, 'merge_rows': rows,
@@ -1006,7 +1018,8 @@ def collect(light=False, lay=None, use_mirror=True, *, plan_only=False, read_onl
     no_deploy = deployment['no_deploy']
     publishing = DV.release_flags(CFG)
     deploys, wts = (shiplog() if not no_deploy else []), worktrees()
-    repos = git_repos(use_mirror, wts=wts, deploys=deploys, roles=deployment['roles'], plan_only=plan_only)
+    repos = git_repos(use_mirror, wts=wts, deploys=deploys, roles=deployment['roles'],
+                      plan_only=plan_only, include_cached=True)
 
     if paseo is A.PASEO_UNREAD:
         paseo = A.paseo_snapshot()

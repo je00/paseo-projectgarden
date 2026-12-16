@@ -293,7 +293,7 @@ def drop_branches(branches):
         if not top or not os.path.isdir(top) or not GR.uses_origin(top, main) or not GR.has_origin(top):
             continue
         # 清理只用远端引用，保留共用检出里其他 Git 命令的 FETCH_HEAD。
-        f = git(top, 'fetch', '-q', '--prune', '--no-write-fetch-head', 'origin')
+        f = git(top, 'fetch', '-q', '--prune', '--no-tags', '--no-write-fetch-head', 'origin')
         if f.returncode:
             print(t('Remote branch {branch} kept: fetch failed', branch=b))
             continue

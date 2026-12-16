@@ -429,6 +429,13 @@ class LandTidy(unittest.TestCase):
             log = p.git(p.path(repo_map[name]), 'log', '--first-parent', '--format=%s', 'origin/main').stdout
             self.assertIn("Merge branch 'cart'", log.splitlines())
         self.assertIn('name: cart', p.read_plan('steps/done/cart.md' if case['done'] else step))
+        if tag := case.get('release_after'):
+            p.git(p.remote, 'tag', tag, 'main')
+            p.pg('deploy', '--dry-run', check=True)
+            self.assertIn('name: cart', p.read_plan(step))
+            p.pg('deploy', check=True)
+            self.assertIn('name: cart', p.read_plan('steps/done/cart.md'))
+            self.assertFalse(p.remote_has('refs/tags/deploy/*'))
 
 
 class WorktreeLand(unittest.TestCase):
