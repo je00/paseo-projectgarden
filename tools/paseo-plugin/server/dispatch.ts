@@ -71,7 +71,7 @@ type DispatchOutput = RpcOutput<typeof dispatchRpc>;
 type PlannerLaunch = { kind: "start" | "resume"; project: string; step: string };
 type LaunchOrigin = { advanceId: string; group?: never } | { group: Snapshot; advanceId?: never };
 
-const dispatchBoard = { freshData, projectOf };
+const dispatchBoard = { freshData, projectOf, routeIn, branchesOf, git };
 
 const MODELS_TTL_MS = 30_000;
 /** 刚建好的会话还在起，读回来的字段可能是空的：隔一会儿再读，最多读这么多次。 */
@@ -304,15 +304,16 @@ export async function reopenAdvance(
 }
 
 /** 续推标签由服务端工具传入，不能经派发 RPC 设置。 */
-export function dispatchFromPlanner(input: PlannerLaunch, paseo: Paseo, advanceId: string): Promise<DispatchOutput> {
-  return launch(input, paseo, dispatchBoard, { advanceId });
+export function dispatchFromPlanner(input: PlannerLaunch, paseo: Paseo, advanceId: string, board = dispatchBoard): Promise<DispatchOutput> {
+  return launch(input, paseo, board, { advanceId });
 }
 
 /** auto：勾了自动的归类会话开自动澄清会话（planner-tools.ts 先核了它带 pg.auto）。 */
 export function dispatchClarificationFromGroup(
-  req: string, group: Snapshot, paseo: Paseo, board = dispatchBoard, auto = false,
+  req: string, group: Snapshot, paseo: Paseo, board: Pick<typeof dispatchBoard, "freshData" | "projectOf"> = dispatchBoard, auto = false,
 ): Promise<DispatchOutput> {
-  return launch({ kind: "clarify", project: group.labels["pg.project"]!, req, ...(auto ? { auto: true as const } : {}) }, paseo, board, { group });
+  const input = { kind: "clarify" as const, project: group.labels["pg.project"]!, req, ...(auto ? { auto: true as const } : {}) };
+  return launch(input, paseo, { ...dispatchBoard, freshData: board.freshData, projectOf: board.projectOf }, { group });
 }
 
 /**
@@ -392,7 +393,7 @@ async function launch(
     // 确认框连权限也定了的不用查表；别的照表取模型（没给的时候）和权限认哪几格
     const route = inherited || (input.model && input.modeId)
       ? null
-      : await routeIn(project, kind, stepRowsOf(detail).find((row) => row.step === ready.step), paseo);
+      : await board.routeIn(project, kind, stepRowsOf(detail).find((row) => row.step === ready.step), paseo);
     const model = inherited
       ? inherited.model && { provider: inherited.provider, model: inherited.model, effort: inherited.thinkingOptionId }
       : input.model ?? route?.model;
@@ -413,6 +414,7 @@ async function launch(
 async function dispatchHeld(
   input: DispatchInput, target: Target, chain: string[], paseo: Paseo, board: typeof dispatchBoard, origin?: LaunchOrigin, hint = "",
 ): Promise<DispatchOutput> {
+  const { git } = board;
   const inheritSettings = origin?.group !== undefined;
   const [project, all, modesSaved] = await Promise.all([
     board.projectOf(input.project),
@@ -480,7 +482,7 @@ async function dispatchHeld(
   if (kind === "initial-commit" && (await git(project.root, ["rev-parse", "--verify", "-q", "HEAD^{commit}"])).ok) {
     return fail(problem("initial-commit-not-needed"));
   }
-  const opened = isStepKind(kind) ? await openForStep(paseo, project, target, kind, input.lang) : null;
+  const opened = isStepKind(kind) ? await openForStep(paseo, board, project, target, kind, input.lang) : null;
   if (opened && "code" in opened) return fail(opened);
   if (opened) {
     workspace = opened.workspace;
@@ -499,6 +501,8 @@ async function dispatchHeld(
       "agents.create",
       paseo.workspaces.ref(workspace.id).agents.create({
         config: plan.config,
+        // 只挂会话，工作区仍和手动开工一样平铺。
+        ...(origin?.advanceId ? { parent: origin.advanceId } : {}),
         title: target.title,
         labels,
         prompt: [promptFor(input.kind, target, pick, place, input.extra), hint].filter(Boolean).join("\n\n"),
@@ -524,7 +528,7 @@ async function dispatchHeld(
   }
   const started = Date.now();
   const back = await readBack(agent, plan.expected, target.title);
-  const deps = startDeps(paseo, agent, workspace.id, copy);
+  const deps = startDeps(paseo, agent, workspace.id, copy, git);
   const watchInput: WatchInput = { created, step: kind === "start" };
   // 读回时已经出错了（多半是那一家没登录、额度用完）：当场收拾，按没派出去报；还在起、在跑的后台接着盯
   if (startFailed(back.seen)) return fail(await failed(deps, watchInput, back.seen));
@@ -545,7 +549,7 @@ function seenOf(snapshot: { status: string; lastError?: string | null; archivedA
   return { status: snapshot.status, lastError: snapshot.lastError ?? null, archived: Boolean(snapshot.archivedAt) };
 }
 
-function startDeps(paseo: Paseo, agent: Created, workspaceId: string, copy: Copy | null): WatchDeps {
+function startDeps(paseo: Paseo, agent: Created, workspaceId: string, copy: Copy | null, git: Deps["git"]): WatchDeps {
   return {
     async look() {
       const snapshot = (await within("agent.refresh", agent.refresh()))?.agent;
@@ -607,7 +611,7 @@ async function branchesOf(project: PortfolioProject, target: Target, kind: StepK
     .map(({ repo, branch }) => ({ repo, branch }));
 }
 
-function workspaceDeps(paseo: Paseo): Deps {
+function workspaceDeps(paseo: Paseo, git: Deps["git"]): Deps {
   return {
     git,
     realpath: (path) => realpath(path).catch(() => path),
@@ -641,14 +645,14 @@ function workspaceDeps(paseo: Paseo): Deps {
   };
 }
 
-async function openForStep(paseo: Paseo, project: PortfolioProject, target: Target, kind: StepKind, lang?: PgLang) {
+async function openForStep(paseo: Paseo, board: typeof dispatchBoard, project: PortfolioProject, target: Target, kind: StepKind, lang?: PgLang) {
   let branches: StepBranch[];
   try {
-    branches = await branchesOf(project, target, kind, lang);
+    branches = await board.branchesOf(project, target, kind, lang);
   } catch (caught) {
     return problem("step-branches-failed", {}, pgProblem(caught).detail);
   }
-  const opened = await openStepWorkspace(workspaceDeps(paseo), {
+  const opened = await openStepWorkspace(workspaceDeps(paseo, board.git), {
     root: project.root,
     branches,
     repos: project.repos,
