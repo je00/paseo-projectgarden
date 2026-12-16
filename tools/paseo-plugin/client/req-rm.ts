@@ -4,7 +4,7 @@ import type { Requirement } from "../shared/board";
 import { type LiveView, type LiveAgent, liveState, planAgent, planLinked, stepLinked } from "./live";
 
 /** 开工过的步的格：名下有这样的步，需求就不算没开工（待澄清的需求名下也可能有，pg 的需求状态先看敲没敲定）。 */
-const STARTED = new Set(["in-progress", "merged", "live"]);
+const STARTED = new Set(["in-progress", "merged", "deployed", "live"]);
 
 /** 没开工的需求才给按钮：待澄清、已敲定，名下没有开工、合并、部署的步。别的情形 pg 的预览也会拦。 */
 export function removable(req: Pick<Requirement, "state" | "steps">): boolean {

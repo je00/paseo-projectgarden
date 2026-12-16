@@ -378,11 +378,11 @@ describe("配色：Paseo 7 套内置主题下的对比度（client/theme.ts deri
       assert.deepEqual([p.info, s.planDot.backgroundColor, s.planBusyText.color, s.planBusy.backgroundColor, s.tlOnBar.backgroundColor, derivePalette({ ...c, statusInfo: "#1d4ed8", statusDotRunning: "#2563eb" }).info, derivePalette({ ...c, statusInfo: "#1d4ed8" }).info], [isDark(c.surface0) ? PASEO_RUNNING.dark : PASEO_RUNNING.light, p.info, p.infoText, p.infoTint, c.accent, "#2563eb", "#1d4ed8"]);
     });
   }
-  test("浅一档成功色只给三段进度条和悬停图例：别的地方不读 mergedBar，组头青点读已合并字色", () => {
+  test("浅一档成功色只给进度条（取色在 progress-bars.ts，条和悬停图例都经它）：别的地方不读 mergedBar，组头青点读已合并字色", () => {
     const dir = new URL("../client/", import.meta.url);
     const files = readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f));
     const users = files.filter((f) => readFileSync(new URL(f, dir), "utf8").includes("mergedBar"));
-    assert.deepEqual(users.sort(), ["hover.tsx", "parts.tsx", "theme.ts"]);
+    assert.deepEqual(users.sort(), ["progress-bars.ts", "theme.ts"]);
     assert.match(readFileSync(new URL("parts.tsx", dir), "utf8"), /teal: p\.mergedText \}\[dot\]/);
   });
   test("认 rgba 叠在底上", () => {

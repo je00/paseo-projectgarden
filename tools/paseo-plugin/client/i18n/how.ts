@@ -3,7 +3,7 @@
 import type { Mirror } from "./mirror";
 
 const en = {
-  /** 一件事走的五站：站名、谁来做、做什么。 */
+  /** 一件事走的六站（部署、发布可选）：站名、谁来做、做什么。 */
   station: {
     propose: {
       name: "Propose",
@@ -30,15 +30,25 @@ const en = {
       name: "Deploy",
       you: "You click {{button}}",
       session: "Deploy session",
-      what: "The deploy session runs the deploy command (automatic) or follows the deploy notes (manual). At the top of the Deploy stage on the Projects page, one card covers the whole project (Ready to deploy, Deploying, or a deploy session that needs your reply), separate from the fully merged requirements below. When requirements or small fixes still in Develop have merged steps, the card's second line says how many and opens the Deploy list. While an auto-advance run with automatic deployment is still working, the card reads Auto-deploy queued and its button becomes a secondary Manual deploy that asks first, and the project's pending deployment leaves Needs you. For projects that don't deploy, merging is the finish line",
+      what: "The deploy session runs the deploy command (automatic) or follows the deploy notes (manual). At the top of the Deploy stage on the Projects page, one card covers the whole project (Ready to deploy, Deploying, or a deploy session that needs your reply), separate from the fully merged requirements below. When requirements or small fixes still in Develop have merged steps, the card's second line says how many and opens the Deploy list. While an auto-advance run with automatic deployment is still working, the card reads Auto-deploy queued and its button becomes a secondary Manual deploy that asks first, and the project's pending deployment leaves Needs you. Projects that don't deploy skip this stage",
+    },
+    release: {
+      name: "Release",
+      you: "You publish",
+      what: "You publish a version the way the project's release method says (set it on the Project data page). A step is released once every release target it affects has a formal version tag. The card at the top of the Release stage opens the Release list. Waiting for a version adds nothing to Needs you, and auto-advance never publishes. Projects that don't release skip this stage; projects with neither stage finish at merge",
     },
   },
+  /** 部署、发布两站站名旁的小标记。 */
+  optional: "Optional",
+  /** 格子图下面一句：没开部署、发布的步少哪几格，最后一格叫什么。 */
+  trackNote:
+    "Steps that don't deploy skip {{deployed}}; steps that don't release end at {{live}}; steps with neither skip {{merged}} and end at {{done}}",
   /** 提出那站下面的「AI 拟定」图例：什么意思、什么时候去掉。 */
   aiDrafted:
     "AI made the choices for a requirement confirmed by Auto-promote or Auto-clarify, so it carries this badge, as do those sessions' {{promoting}} and {{clarifying}} lines while they run. It goes away once you review every AI-drafted choice in a planning session and the requirement is confirmed again.",
   section: {
     flow: "How work flows",
-    track: "A step's five stages",
+    track: "A step's stages",
     model: "Which model",
   },
   /** 做一步的三个按钮点了做什么。 */
@@ -100,14 +110,21 @@ const zh: Mirror<En> = {
       name: "部署",
       you: "你点{{button}}",
       session: "部署会话",
-      what: "部署会话跑部署命令（自动）或照部署说明做（手工）。项目页「部署」段顶上是按项目算的一张卡（等你部署、部署中、部署会话等你回话），跟下面整条已合并的需求分开；还留在开发段的需求、零碎修补里有已合并的步时，卡的第二行写有几步、点开是待部署清单。开了自动部署的自动推进还在做时，卡写待自动部署，按钮降成次要的「手动部署」、点了先提醒，待部署也不算进待你处理。不部署的项目合并就算完",
+      what: "部署会话跑部署命令（自动）或照部署说明做（手工）。项目页「部署」段顶上是按项目算的一张卡（等你部署、部署中、部署会话等你回话），跟下面整条已合并的需求分开；还留在开发段的需求、零碎修补里有已合并的步时，卡的第二行写有几步、点开是待部署清单。开了自动部署的自动推进还在做时，卡写待自动部署，按钮降成次要的「手动部署」、点了先提醒，待部署也不算进待你处理。不部署的项目没有这一站",
+    },
+    release: {
+      name: "发布",
+      you: "你发版",
+      what: "照项目的发布方式发版（在「项目数据」页配置）。一步碰到的每个发布目标都打上正式版本号，这一步才算发布完。项目页「发布」段顶上的卡点开是待发布清单。等发布不算进待你处理，自动推进也不会替你发布。不发布的项目没有这一站，部署、发布都不做的项目合并就算完",
     },
   },
+  optional: "可选",
+  trackNote: "不部署的步没有{{deployed}}；不发布的步走到{{live}}为止；两样都不做的步没有{{merged}}，最后一格叫{{done}}",
   aiDrafted:
     "自动立项、自动澄清时 AI 替你定了选项的需求带它，这类会话开着时{{promoting}}{{clarifying}}旁也带；你在规划会话里把 AI 拟定的选项都核对过、重新敲定后去掉。",
   section: {
     flow: "一件事怎么走",
-    track: "步骤走过的五格",
+    track: "步骤走过的格",
     model: "用哪个模型",
   },
   step: {

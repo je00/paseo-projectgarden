@@ -1,5 +1,5 @@
 // 需求那一栏和步骤详情里能离线测的纯逻辑：按 section_id 挑段、段名跟界面语言走（不跟文件语言走），
-// 五格的格子名，步行右边的字，需求栏的名字。不引 react、react-native，离线测试直接引。
+// 四到六格的格子名，步行右边的字，需求栏的名字。不引 react、react-native，离线测试直接引。
 import { detailGuardParts } from "../shared/after";
 import type { Layers, Requirement, StepData, StepLink, StepRow, Waiting } from "../shared/board";
 import { en } from "./i18n/dict";
@@ -7,8 +7,9 @@ import { clock, day, list } from "./i18n/format";
 import type { I18n, Key } from "./i18n";
 import type { LiveState } from "./live";
 import { type Blockable, isStartableReady } from "./sections";
+import { RELEASE } from "./release-list";
 import { blockedReason, blockedShort } from "./texts";
-import { cellKey, type Delivery, type DeliveryState, stateKey, stepCells } from "./stage-plan";
+import { cellKey, type Delivery, type DeliveryState, isMerged, stateKey, stepCells, stepEnd } from "./stage-plan";
 import { DEPLOY, FIXES, CANDIDATE_STEPS, isDone, liveWord, NONURGENT, RESOLVED, stepMark, stepState } from "./words";
 
 type T = Pick<I18n, "t">;
@@ -91,9 +92,26 @@ export function reqTitle(i18n: T, project: string, req: string, data: Pick<Layer
   if (req === NONURGENT) return i18n.t("common.noun.nonurgent");
   if (req === RESOLVED) return i18n.t("common.noun.resolved");
   if (req === DEPLOY) return i18n.t("common.noun.deployList");
+  if (req === RELEASE) return i18n.t("project.release.list");
   return (
     data.project_details.find((p) => p.id === project)?.requirements.find((r) => r.req === req)?.title ?? req
   );
+}
+
+/** 需求详情里一个发布目标一行：「仓库/目标」、盖住它的版本（还没发是 null，写待发布）、是不是胶囊上那个主版本。 */
+export interface ReleaseLine {
+  name: string;
+  version: string | null;
+  main: boolean;
+}
+
+/** 需求涉及的全部发布目标，照 pg 给的先后；主版本标在主目标上，主目标没发到这个版本时标头一个对得上的。 */
+export function releaseLines(req: Pick<Requirement, "releases" | "version">): ReleaseLine[] {
+  const releases = req.releases ?? [];
+  const version = req.version ?? null;
+  const primary = releases.findIndex((r) => r.primary && r.version === version);
+  const main = version === null ? -1 : primary >= 0 ? primary : releases.findIndex((r) => r.version === version);
+  return releases.map((r, index) => ({ name: `${r.repo}/${r.target}`, version: r.version, main: index === main }));
 }
 
 /** 等你的事在行上写的字（waiting.code）；认不得的照写代号。 */
@@ -102,6 +120,13 @@ function waitingName(i18n: T, code: string): string {
 }
 
 export type LineSquare = "done" | "merged" | "started" | "run" | "blocked" | "ready" | "later";
+
+/** 走完的步右边写哪天到的终点：「X 日发布」「X 日部署」「X 日完成」。 */
+const DONE_ON = {
+  released: "requirement.row.releasedOn",
+  live: "requirement.row.deployedOn",
+  done: "requirement.row.completedOn",
+} as const;
 
 /**
  * 需求页一步一行怎么画：方块、右边的字（短）、字的颜色、名字下面的小字（领不了、排不上的原因，长的放这里不挤步名）。
@@ -114,14 +139,14 @@ export function stepLook(
 ): { square: LineSquare; text: string; tone: "blue" | "teal" | "orange" | "muted"; why?: string } {
   const mine = waiting.find((w) => w.step === step.step);
   if (isDone(step)) {
-    const text = step.completed_on
-      ? i18n.t(step.no_deploy ? "requirement.row.completedOn" : "requirement.row.deployedOn", {
-          day: day(i18n, step.completed_on),
-        })
-      : stepStateName(i18n, step);
+    const text = step.completed_on ? i18n.t(DONE_ON[stepEnd(step)], { day: day(i18n, step.completed_on) }) : stepStateName(i18n, step);
     return { square: "done", text, tone: "muted" };
   }
-  if (step.state === "merged") return { square: "merged", text: i18n.t("requirement.row.mergedNotLive"), tone: "teal" };
+  if (step.state === "deployed") return { square: "merged", text: stepStateName(i18n, step), tone: "teal" };
+  if (step.state === "merged") {
+    const text = i18n.t(step.no_deploy ? "requirement.row.mergedNotReleased" : "requirement.row.mergedNotLive");
+    return { square: "merged", text, tone: "teal" };
+  }
   if (step.state === "in-progress") {
     if (mine) return { square: "started", text: waitingName(i18n, mine.code), tone: "orange" };
     if (step.running) return { square: "run", text: i18n.t("common.status.running"), tone: "blue" };
@@ -153,9 +178,9 @@ export type TrackCell = "passed" | "ahead" | "done" | "merged" | "blocked" | "cu
 
 type Tracked = Blockable & Pick<StepRow, "no_deploy" | "no_release"> & { track: { state: string }[] };
 
-/** 此刻在第几格：不部署的步合并了（state 还是 merged）算最后那格「已完成」；不在格子上（候选）是 -1。 */
+/** 此刻在第几格：不部署不发布的步合并了（旧版 pg 的 state 还是 merged）算最后那格「已完成」；不在格子上（候选）是 -1。 */
 export function trackIndex(step: Pick<Tracked, "state" | "no_deploy" | "no_release" | "track">): number {
-  const state = step.no_deploy && step.state === "merged" ? "live" : step.state;
+  const state = isDone(step) ? "live" : step.state;
   return step.track.findIndex((cell) => cell.state === state);
 }
 
@@ -166,7 +191,7 @@ export function trackCell(step: Tracked, index: number): TrackCell {
   if (isDone(step)) return "done";
   if (step.state === "ready" && !isStartableReady(step)) return "blocked";
   if (step.state === "needs-details" && step.blocked?.code === "clarify") return "blocked";
-  return step.state === "merged" ? "merged" : "current";
+  return isMerged(step) ? "merged" : "current";
 }
 
 /**
@@ -179,7 +204,7 @@ export function linkSquare(
   waiting: boolean,
 ): LineSquare {
   if (isDone(link)) return "done";
-  if (link.state === "merged") return "merged";
+  if (isMerged(link)) return "merged";
   if (link.state === "in-progress") return "started";
   if (link.state === "ready") return waiting || (row && !isStartableReady(row)) ? "blocked" : "ready";
   return "later";
@@ -197,7 +222,7 @@ export function blockerLook(
 ): { square: LineSquare; suffix: string | null } {
   if (!row) return { square: "blocked", suffix: null };
   if (isDone(row)) return { square: "done", suffix: null };
-  if (row.state === "merged") return { square: "merged", suffix: null };
+  if (isMerged(row)) return { square: "merged", suffix: null };
   if (row.state === "in-progress") {
     if (row.running) return { square: "run", suffix: null };
     if (live && live !== "run") return { square: "started", suffix: live === "idle" ? stepMark(i18n, "session-idle") : liveWord(i18n, live) };
@@ -227,12 +252,16 @@ export type StageFact =
 /** 走过的段收着时标题行右边那句：难度小标加类型、「3 个提交」、「后续 2 步」。 */
 export type StageSummary = { kind: "grade" } | { kind: "commits"; count: number } | { kind: "dependents"; count: number };
 
-/** 没到的段写还差什么：待开工列缺的几样，已开工「还没人领」，已合并「还没合并」，已部署「还没部署」（不部署的「已完成」写还没合并）。 */
+/**
+ * 没到的段写还差什么：待开工列缺的几样，已开工「还没人领」，已合并「还没合并」，已部署「还没部署」，已发布「还没发布」
+ * （都不做的「已完成」写还没合并）。
+ */
 export type StageGap =
   | { kind: "missing"; missing: ("scope" | "difficulty" | "types")[] }
   | { kind: "nobody" }
   | { kind: "not-merged" }
-  | { kind: "not-deployed" };
+  | { kind: "not-deployed" }
+  | { kind: "not-released" };
 
 /** 标题行上到这一格的时刻：到秒的（at，Unix 秒），只有日期的（day，合并、部署没取到时刻），没留下记录的（none，写「无记录」）。 */
 export type StageWhen = { kind: "at"; at: number } | { kind: "day"; day: string } | { kind: "none" };
@@ -283,9 +312,9 @@ const FACT_ORDER: readonly StageFact[] = [
   "tag",
 ];
 
-/** 开工了：已开工、已合并、走完了。 */
-function begun(step: Pick<StepRow, "state" | "no_deploy" | "no_release">): boolean {
-  return step.state === "in-progress" || step.state === "merged" || isDone(step);
+/** 开工了：已开工、已合并（含已部署）、走完了。 */
+function begun(step: Pick<StepRow, "state">): boolean {
+  return step.state === "in-progress" || isMerged(step);
 }
 
 /** 每样事实行归哪一格（state），这一步没有这样的给 null。live：有对上这一步的 Paseo 会话在（开工前的细化会话也算）。 */
@@ -316,20 +345,33 @@ function factHome(step: StageStep, fact: StageFact, live: boolean, current: stri
     case "dependents":
       return step.dependents.length ? last : null;
     case "tag":
-      return step.track.find((cell) => cell.state === "live")?.tag ? "live" : null;
+      // 部署标签在部署那格：都开的是「已部署」，只部署的是终点
+      return step.track.find((cell) => cell.tag)?.state ?? null;
   }
 }
 
+/** 段标题行的时刻：pg 给了到秒的用它；没给的合并、部署、终点按日期补（终点：要发布的取完成那天，只部署的取部署那天）。 */
 function stageWhen(step: StageStep, cell: StepData["track"][number]): StageWhen {
   if (cell.at != null) return { kind: "at", at: cell.at };
+  const end = stepEnd(step);
   const day =
     cell.state === "merged"
       ? step.merged_on
-      : cell.state === "live"
-        ? ((step.no_deploy ? step.merged_on : step.deployed_on) ?? step.completed_on)
-        : null;
+      : cell.state === "deployed"
+        ? step.deployed_on
+        : cell.state === "live"
+          ? ((end === "released" ? null : end === "done" ? step.merged_on : step.deployed_on) ?? step.completed_on)
+          : null;
   return day ? { kind: "day", day } : { kind: "none" };
 }
+
+/** 跳过部署直接发布：「已部署」那格没有时刻也没有部署日期，后面已到终点；画成已过、不写时间。 */
+function skippedDeploy(step: StageStep, cell: StepData["track"][number]): boolean {
+  return cell.state === "deployed" && cell.at == null && !step.deployed_on && isDone(step);
+}
+
+/** 终点那格还没到时差的那样：要发布的差发布，只部署的差部署，都不做的差合并。 */
+const END_GAP = { released: "not-released", live: "not-deployed", done: "not-merged" } as const;
 
 function stageGap(step: StageStep, state: string): StageGap | null {
   if (state === "ready") {
@@ -340,7 +382,8 @@ function stageGap(step: StageStep, state: string): StageGap | null {
   }
   if (state === "in-progress") return { kind: "nobody" };
   if (state === "merged") return { kind: "not-merged" };
-  if (state === "live") return step.no_deploy ? { kind: "not-merged" } : { kind: "not-deployed" };
+  if (state === "deployed") return { kind: "not-deployed" };
+  if (state === "live") return { kind: END_GAP[stepEnd(step)] };
   return null;
 }
 
@@ -384,7 +427,7 @@ export function stepStages(step: StageStep, live = false): Stage[] | null {
       state: cell.state,
       cell: trackCell(step, index),
       place,
-      when: place === "ahead" ? null : stageWhen(step, cell),
+      when: place === "ahead" || skippedDeploy(step, cell) ? null : stageWhen(step, cell),
       facts,
       summary: place === "passed" ? stageSummary(step, cell.state, facts) : null,
       gap: place === "ahead" ? stageGap(step, cell.state) : null,
@@ -399,11 +442,11 @@ export function stageWhenText(i18n: Pick<I18n, "t" | "lang" | "tz">, when: Stage
   return i18n.t("step.stage.none");
 }
 
-/** 没到的段写的那句：「还差范围、难度」「还没人领」「还没合并」「还没部署」。 */
+/** 没到的段写的那句：「还差范围、难度」「还没人领」「还没合并」「还没部署」「还没发布」。 */
 export function stageGapText(i18n: T, gap: StageGap): string {
   if (gap.kind === "missing") return i18n.t("step.stage.missing", { list: list(i18n, gap.missing.map((key) => i18n.t(`step.stage.part.${key}`))) });
   if (gap.kind === "nobody") return i18n.t("step.who.nobody");
-  return i18n.t(gap.kind === "not-merged" ? "step.stage.notMerged" : "step.stage.notDeployed");
+  return i18n.t(gap.kind === "not-merged" ? "step.stage.notMerged" : gap.kind === "not-deployed" ? "step.stage.notDeployed" : "step.stage.notReleased");
 }
 
 /** 走过的段收着时的一句字：「3 个提交」「后续 2 步」；难度与类型那种由界面画签，给 null。 */

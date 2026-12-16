@@ -603,7 +603,7 @@ describe("部署段：入口卡自成一张卡、第二行写来源（最窄栏�
   test("源码：部署段返回两张卡（入口卡、整条已合并需求），没有哪样不画那张；等你部署、部署中都把同一个函数的结果放进 second、读屏也念", () => {
     assert.match(
       cut(project, "export function ProjectBody(", "function EarlierButton("),
-      /stage === "deploy"[\s\S]*head \? \(?\s*<Card styles=\{styles\}>\s*<DeployHeadRow[\s\S]*own\.length \? \(?\s*<Card styles=\{styles\} divided>\s*\{rowViews\(own\)\}/,
+      /stage === "deploy" \|\| stage === "release"[\s\S]*<ReleaseHeadRow[\s\S]*head \? <DeployHeadRow[\s\S]*card \? <Card styles=\{styles\}>\{card\}<\/Card>[\s\S]*own\.length \? \(?\s*<Card styles=\{styles\} divided>\s*\{rowViews\(own\)\}/,
     );
     assert.match(cut(project, "function DeployingRow(", "function ConfigureBanner("),
       /deploySource\(i18n, list\)[\s\S]*label=\{deployLabel\(i18n, text, source\)\}[\s\S]*second=\{source \? <DeploySourceLine parts=\{source\} project=\{project\} \/> : undefined\}/);

@@ -19,7 +19,7 @@ const en = {
   /** 需求行、需求栏头的进展条「28/40」：读屏照 a11y 念全句。 */
   progress: {
     a11y: "{{done}} of {{total}} steps done",
-    a11yMerged: "{{done}} of {{total}} steps done, {{merged}} to deploy",
+    a11yMerged: "{{done}} of {{total}} steps done, {{merged}} merged",
   },
   badge: {
     a11y_one: "{{count}} item needs you",
@@ -75,7 +75,7 @@ const zh: Mirror<En> = {
   },
   progress: {
     a11y: "做完 {{done}} 步，共 {{total}} 步",
-    a11yMerged: "做完 {{done}} 步，待部署 {{merged}} 步，共 {{total}} 步",
+    a11yMerged: "做完 {{done}} 步，已合并 {{merged}} 步，共 {{total}} 步",
   },
   badge: {
     a11y_one: "待你处理 {{count}} 件",

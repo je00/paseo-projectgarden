@@ -36,6 +36,7 @@ import { isTouch, measureIn, useHover, useHovered, usePointerTip } from "./hover
 import { discussWhat, type InboxAsk, inboxLookup, refTarget } from "./inbox-store";
 import { AskBadge, AskSummary } from "./question-summary";
 import { Scroll, useFold, useOpen, useScroll } from "./memory";
+import { barColor, barCounts, barGap } from "./progress-bars";
 import {
   type BarPart,
   barParts,
@@ -229,24 +230,27 @@ export function DeployingPress({
 // ---------- 进展 ----------
 
 /**
- * 三段条本身（不带数）：做完（满成功色）、已合并待部署（浅一档成功色，跟做完那段隔 1px）、其余（灰），各段是独立的块（照 sections.ts barParts），0 步的段不画。
+ * 进度条本身（不带数）：做完（满成功色）、已合并待部署或待发布（浅一档成功色，跟做完那段隔 1px）、其余（灰）三段；
+ * 给了 release（部署、发布都开）是四段：已落地、待发布、待部署、其余，段间 1px 分隔。各段是独立的块（照 client/progress-bars.ts barParts），0 步的段不画。
  * fill：铺满这一行剩下的宽，不然固定 width。
  */
 export function ProgressBar({
   done,
   merged = 0,
   total,
+  release,
   width = 120,
   fill = false,
 }: {
   done: number;
   merged?: number;
   total: number;
+  /** 部署、发布都开时等发布的步数（merged 只算等部署）；没给画三段。 */
+  release?: number;
   width?: number;
   fill?: boolean;
 }) {
   const { styles } = useBoardContext();
-  const colors = { done: styles.p.success, merged: styles.p.mergedBar, rest: styles.p.gray };
   return (
     <View
       style={{
@@ -258,16 +262,14 @@ export function ProgressBar({
         flexDirection: "row",
       }}
     >
-      {barParts(done, merged, total).map((part, index, parts) => (
+      {barParts(done, merged, total, release).map((part, index, parts) => (
         <View
           key={part.kind}
           style={{
             width: `${part.share * 100}%`,
             height: 6,
-            backgroundColor: colors[part.kind],
-            ...(part.kind === "merged" && index > 0 && parts[index - 1].kind === "done"
-              ? { borderLeftWidth: 1, borderLeftColor: styles.p.gray }
-              : null),
+            backgroundColor: barColor(styles.p, part.kind),
+            ...(barGap(parts, index) ? { borderLeftWidth: 1, borderLeftColor: styles.p.gray } : null),
           }}
         />
       ))}
@@ -275,7 +277,9 @@ export function ProgressBar({
   );
 }
 
-function progressA11y(i18n: I18n, done: number, merged: number, total: number): string {
+/** 读屏念的进度：给了 release（部署、发布都开）分开念待部署、待发布。 */
+function progressA11y(i18n: I18n, done: number, merged: number, total: number, release?: number): string {
+  if (release !== undefined && (merged || release)) return i18n.t("sections.progress.a11yStages", { done, merged, release, total });
   return merged ? i18n.t("parts.progress.a11yMerged", { done, merged, total }) : i18n.t("parts.progress.a11y", { done, total });
 }
 
@@ -287,6 +291,7 @@ export function Progress({
   done,
   merged = 0,
   total,
+  release,
   width = 120,
   numWidth,
   fill = false,
@@ -294,6 +299,8 @@ export function Progress({
   done: number;
   merged?: number;
   total: number;
+  /** 部署、发布都开时等发布的步数（照 ProgressBar）。 */
+  release?: number;
   width?: number;
   /** 数占固定的宽、靠右，上下行的条才对得齐。 */
   numWidth?: number;
@@ -303,10 +310,10 @@ export function Progress({
   const { styles } = useBoardContext();
   return (
     <View
-      accessibilityLabel={progressA11y(i18n, done, merged, total)}
+      accessibilityLabel={progressA11y(i18n, done, merged, total, release)}
       style={[styles.row, { gap: 8 }, fill ? { flex: 1, alignSelf: "stretch" } : null]}
     >
-      <ProgressBar done={done} merged={merged} total={total} width={width} fill={fill} />
+      <ProgressBar done={done} merged={merged} total={total} release={release} width={width} fill={fill} />
       <Text
         numberOfLines={1}
         style={[
@@ -341,6 +348,7 @@ export function FilterBar({
   segments,
   done,
   merged,
+  release,
   total,
   filter,
   scope,
@@ -349,6 +357,8 @@ export function FilterBar({
   segments: BarSegment[];
   done: number;
   merged: number;
+  /** 部署、发布都开时等发布的步数（merged 只算等部署）。 */
+  release?: number;
   total: number;
   filter: BarPart["kind"] | null;
   scope: string;
@@ -372,7 +382,7 @@ export function FilterBar({
           />
         ))}
       </View>
-      <Text numberOfLines={1} accessibilityLabel={progressA11y(i18n, done, merged, total)} style={[styles.num, { flexShrink: 0 }]}>
+      <Text numberOfLines={1} accessibilityLabel={progressA11y(i18n, done, merged, total, release)} style={[styles.num, { flexShrink: 0 }]}>
         {done}/{total}
       </Text>
     </View>
@@ -405,7 +415,7 @@ function FilterSegment({
   const ref = useRef(null as View | null);
   const { kind, count, text, hint } = segment;
   const p = styles.p;
-  const color = kind === "done" ? p.success : kind === "merged" ? p.mergedBar : look === "on" ? p.dotMuted : p.gray;
+  const color = kind === "rest" && look === "on" ? p.dotMuted : barColor(p, kind);
   const events = hover
     ? {
         onPointerEnter: (event: PointerEvent) => {
@@ -504,7 +514,7 @@ export function ProjectHeadProgress({ project }: { project: string }) {
       style={[styles.row, { gap: 8, minWidth: 0, alignSelf: "stretch" }]}
     >
       {progress.kind === "reqs" ? (
-        <ProgressBar done={progress.reqs.done} merged={progress.reqs.merged} total={progress.reqs.total} fill />
+        <ProgressBar {...barCounts(progress.reqs, { no_deploy: progress.noDeploy, no_release: progress.noRelease })} fill />
       ) : null}
       <Text numberOfLines={1} style={[progress.kind === "reqs" ? styles.headNum : styles.eyebrow, { flexShrink: 0 }]}>
         {text.main}
@@ -537,7 +547,7 @@ export function ProjectProgressRow({ project }: { project: string }) {
   const { reqs } = progress;
   return (
     <View accessible accessibilityLabel={text.a11y} style={[styles.row, { gap: 8, alignSelf: "stretch" }]}>
-      <ProgressBar done={reqs.done} merged={reqs.merged} total={reqs.total} fill />
+      <ProgressBar {...barCounts(reqs, { no_deploy: progress.noDeploy, no_release: progress.noRelease })} fill />
       <Text numberOfLines={1} style={[styles.headNum, { flexShrink: 0 }]}>
         {text.main}
         {text.sub ? <Text style={{ color: styles.eyebrow.color }}>{` · ${text.sub}`}</Text> : null}
@@ -1015,8 +1025,10 @@ export function ActionButton({
   const intent = useActionPrefetch(holder ? null : kind, project, action.step, board.prefetch);
   // 开工、接手、部署是主操作（主题主色实底）；别的是等你处理的事（警告色淡底细边）
   const primary = (kind === "start" || kind === "resume" || kind === "deploy");
-  const tone = manual ? styles.buttonPlain : primary ? styles.buttonPrimary : styles.buttonWarn;
-  const toneText = manual ? styles.buttonPlainText : primary ? styles.buttonPrimaryText : styles.buttonWarnText;
+  // 配发布方式是常驻入口、不是等你处理的事：次要描边
+  const entry = kind === "configure-release";
+  const tone = manual ? styles.buttonPlain : entry ? styles.buttonPlain : primary ? styles.buttonPrimary : styles.buttonWarn;
+  const toneText = manual ? styles.buttonPlainText : entry ? styles.buttonPlainText : primary ? styles.buttonPrimaryText : styles.buttonWarnText;
   const label = shown ?? (manual ? i18n.t("common.action.manualDeploy") : actionLabel(i18n, action.id));
   // 收件箱的事：等你答复开提问卡，等你去办开办完确认框（行上的按钮只带短名，全文和提问卡到等你的事、待跟进里找）
   const inbox = inboxAskOf(board.data, action, project, where, ask);

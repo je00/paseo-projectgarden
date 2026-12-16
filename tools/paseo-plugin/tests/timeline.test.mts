@@ -90,15 +90,18 @@ test("段头转圈：有会话在跑时立项、开发蓝转，部署青转；�
   assert.deepEqual(cases.map(([stage, dot, working]) => stageSpin(stage, dot, working)), cases.map((c) => c[3]));
 });
 
-test("段头节点：五段园艺图标，有部署、不部署的落地都是一树双花", () => {
+test("段头节点：各段园艺图标，发布段简笔五瓣花，开不开部署、发布的落地都是一树双花", () => {
   const p = derivePalette(Object.values(PASEO_THEMES)[0]!);
-  const glyphs = (noDeploy: boolean) => timelineStages({ no_deploy: noDeploy, no_release: true }).map((stage) => stageNode(stage, "blue", null, p).garden);
+  const glyphs = (noDeploy: boolean, noRelease = true) =>
+    timelineStages({ no_deploy: noDeploy, no_release: noRelease }).map((stage) => stageNode(stage, "blue", null, p).garden);
   assert.deepEqual(glyphs(false), ["seed", "tilling", "watering", "sprout", "garden"]);
   assert.deepEqual(glyphs(true), ["seed", "tilling", "watering", "garden"]);
+  assert.deepEqual(glyphs(false, false), ["seed", "tilling", "watering", "sprout", "blossom", "garden"]);
+  assert.deepEqual(glyphs(true, false), ["seed", "tilling", "watering", "blossom", "garden"]);
   assert.deepEqual(stageNode("deliver", "green", null, p), { garden: "garden", color: p.success, spin: null });
 });
 
-test("段头节点配色：空段柔化灰、想法主题主色、等你橙（在跑加运行蓝外环）、开发中主题主色（在跑图标也换运行蓝）、待部署清晰成功色、落地成功绿；部署嫩芽对页面 ≥ 4.5，空段比灰点和已合并字都淡", () => {
+test("段头节点配色：空段柔化灰、想法主题主色、等你橙（在跑加运行蓝外环）、开发中主题主色（在跑图标也换运行蓝）、待部署浅绿、待发布中绿、落地成功绿；部署嫩芽、发布五瓣花对页面 ≥ 4.5，空段比灰点和已合并字都淡", () => {
   for (const [name, theme] of Object.entries(PASEO_THEMES)) {
     const p = derivePalette(theme);
     const node = ([stage, dot, working]: [TimelineStage, StageDot, boolean]) => {
@@ -112,6 +115,8 @@ test("段头节点配色：空段柔化灰、想法主题主色、等你橙（�
       ["develop", "blue", false],
       ["deploy", "teal", true],
       ["deploy", "teal", false],
+      ["release", "teal", true],
+      ["release", "teal", false],
       ["deliver", "green", false],
       ["develop", "hollow", false],
       ["ideas", "blue", false],
@@ -122,8 +127,10 @@ test("段头节点配色：空段柔化灰、想法主题主色、等你橙（�
       [p.warning, null],
       [p.info, "blue"],
       [theme.accent, null],
-      [p.mergedText, "teal"],
-      [p.mergedText, null],
+      [p.deployText, "teal"],
+      [p.deployText, null],
+      [p.releaseText, "teal"],
+      [p.releaseText, null],
       [p.success, null],
       [p.stageMuted, null],
       [theme.accent, null],
@@ -131,7 +138,10 @@ test("段头节点配色：空段柔化灰、想法主题主色、等你橙（�
     ];
     assert.deepEqual(cases.map((c) => node([...c])), want.map(([color, spin]) => ({ color, spin })), name);
     const ratio = (color: string) => contrast(color, theme.surface0)!;
-    assert.ok(ratio(node(["deploy", "teal", false]).color) >= 4.5, `${name} 部署嫩芽 ${ratio(p.mergedText).toFixed(2)}`);
+    for (const stage of ["deploy", "release"] as const) {
+      const color = node([stage, "teal", false]).color;
+      assert.ok(ratio(color) >= 4.5, `${name} ${stage} ${ratio(color).toFixed(2)}`);
+    }
     assert.ok(ratio(p.stageMuted) < Math.min(ratio(p.dotMuted), ratio(p.mergedText)), `${name} 空段 ${ratio(p.stageMuted).toFixed(2)}`);
   }
 });
@@ -308,7 +318,7 @@ test("侧栏「项目」行尾按阶段数进行中、等回话：本轮结束�
   const pick = (now: ReturnType<typeof live>, data: Layers) =>
     RUN_STAGES.flatMap((stage): RunItem[] => runningStageItems(now, data)[stage]).map((item) => {
       const { stage, agentId, terminal, target } = item;
-      const extra = item.stage === "promote" ? { task: item.task } : item.stage === "deploy" ? { inline: item.inline } : { step: item.step, req: item.req };
+      const extra = item.stage === "promote" || item.stage === "release" ? { task: item.task } : item.stage === "deploy" ? { inline: item.inline } : { step: item.step, req: item.req };
       return { stage, agentId, terminal, target, ...extra };
     });
   const going = { kind: "step", project: "p", step: "going", req: "r" } as const;

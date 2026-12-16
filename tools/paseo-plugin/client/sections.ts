@@ -24,6 +24,8 @@ import type { LiveState } from "./live";
 import { afterSentence, blockedReason, blockedShort, blockerText } from "./texts";
 import { shownGroups } from "./triage-store";
 import { DEPLOY, FIXES, CANDIDATE_STEPS, isDone, NONURGENT, RESOLVED, stepMark, stepState } from "./words";
+import { isMerged, stepEnd } from "./stage-plan";
+import { RELEASE, releaseListIn } from "./release-list";
 
 type T = Pick<I18n, "t">;
 
@@ -134,10 +136,10 @@ export function listedRows(rows: Row[], project: string): Row[] {
 
 type PickData = {
   rows: Row[];
-  project_details: Pick<ProjectDetail, "id" | "requirements" | "fixes" | "candidates" | "nonurgent" | "resolved" | "deploy_list">[];
+  project_details: Pick<ProjectDetail, "id" | "requirements" | "fixes" | "candidates" | "nonurgent" | "resolved" | "deploy_list" | "release_list">[];
 };
 
-/** 存着的「上次看的」还在不在：需求还在计划里、零碎修补等还有东西、待部署清单还有步。 */
+/** 存着的「上次看的」还在不在：需求还在计划里、零碎修补等还有东西、待部署清单、待发布清单还有步。 */
 export function reqStillThere(data: PickData, project: string, req: string): boolean {
   const detail = data.project_details.find((p) => p.id === project);
   if (!detail) return false;
@@ -146,6 +148,7 @@ export function reqStillThere(data: PickData, project: string, req: string): boo
   if (req === NONURGENT) return detail.nonurgent.count > 0;
   if (req === RESOLVED) return detail.resolved.count > 0;
   if (req === DEPLOY) return detail.deploy_list.total > 0;
+  if (req === RELEASE) return releaseListIn(detail).total > 0;
   return detail.requirements.some((r) => r.req === req);
 }
 
@@ -307,7 +310,7 @@ type HiddenSlot = string;
 
 type ViewData = {
   overview: { waiting: Waiting[] };
-  project_details: Pick<ProjectDetail, "id" | "requirements" | "fixes" | "candidates" | "candidate_triage" | "deploy_list" | "no_deploy">[];
+  project_details: Pick<ProjectDetail, "id" | "requirements" | "fixes" | "candidates" | "candidate_triage" | "deploy_list" | "release_list" | "no_deploy" | "no_release">[];
 };
 
 /** 只带步没带需求的（搜索命中没归属的步、依赖图节点）：补上这一步在计划里归哪，左边跟到那里；查不到照原样。 */
@@ -319,7 +322,7 @@ export function withHome(data: StepHomes, to: NavTarget): NavTarget {
 
 /**
  * 需求栏这个视图从上到下列着的步（跟界面同一个先后）：需求、零碎修补照 stepSections，没做完的在前、做完的接后面；
- * 候选先待决策再待分流，点过修补、删除还在等的（hidden）不算；待部署清单照分组先后。待跟进、待消化、没拆步的需求给空。
+ * 候选先待决策再待分流，点过修补、删除还在等的（hidden）不算；待部署清单、待发布清单照分组先后。待跟进、待消化、没拆步的需求给空。
  */
 export function viewSteps(data: ViewData, project: string, req: string, hidden: ReadonlySet<HiddenSlot> = new Set()): string[] {
   const detail = data.project_details.find((p) => p.id === project);
@@ -329,9 +332,10 @@ export function viewSteps(data: ViewData, project: string, req: string, hidden: 
     return [...groups.needsDecision, ...groups.needsTriage].map((s) => s.step);
   }
   if (req === DEPLOY) return deployListIn(detail).groups.flatMap((g) => g.steps.map((s) => s.step));
+  if (req === RELEASE) return releaseListIn(detail).groups.flatMap((g) => g.steps.map((s) => s.step));
   const steps = req === FIXES ? detail.fixes.steps : (detail.requirements.find((r) => r.req === req)?.steps ?? []);
   const waiting = waitingFor(data.overview.waiting, project, req, steps);
-  const { open, done } = stepSections(steps, waitingSteps(waiting), !!detail.no_deploy);
+  const { open, done } = stepSections(steps, waitingSteps(waiting), { no_deploy: !!detail.no_deploy, no_release: detail.no_release ?? true });
   return [...open, ...done].map((s) => s.step);
 }
 
@@ -429,38 +433,41 @@ export function paneHolds(selection: { stepProject?: string; step?: string }, pr
 
 // ---------- 项目进度：按需求计数 ----------
 
-/** 一组的三段：做完（已部署，不部署的项目是已完成）、待部署（青）、总数。 */
-export interface Tally {
-  done: number;
-  merged: number;
-  total: number;
-}
+/** 一组的几段：做完（已落地）、等部署、等发布、总数（client/progress-bars.ts）。 */
+import { awaitsRelease, type BarKind, type BarMode, type BarPart, barDelivery, barParts, bothStages, noStages, stepBarParts, stepPart, type Tally } from "./progress-bars";
+export { awaitsRelease, type BarKind, type BarMode, type BarPart, barParts, stepBarParts, stepPart, type Tally };
 
-/** 项目进度：没有需求；或需求三段（主）加全部需求名下的步三段（辅）。项目栏头、桌面左栏、图标条名片、手机总览一个口径。 */
+/** 项目进度：没有需求；或需求几段（主）加全部需求名下的步几段（辅）。项目栏头、桌面左栏、图标条名片、手机总览一个口径。 */
 export type ProjectProgress =
   | { kind: "none" }
-  | { kind: "reqs"; reqs: Tally; steps: Tally; noDeploy: boolean };
+  | { kind: "reqs"; reqs: Tally; steps: Tally; noDeploy: boolean; noRelease: boolean };
 
 /**
- * 项目进度：只算全部需求（含已部署归档的；零碎修补、候选、想法不算）。做完的需求是 live 的（不部署的项目做完也是 live）；
- * 待部署的需求是没部署、至少 1 步、名下的步都已合并或已部署的（照 query.py 时间轴部署段），不部署的项目没有。
- * 步照每条需求的 deployProgress 加起来，不部署的项目没有待部署。有需求但 0 步照样给需求三段。
+ * 项目进度：只算全部需求（含已落地归档的；零碎修补、候选、想法不算）。做完的需求是 live 的（不部署不发布的项目做完也是 live）；
+ * 没做完、至少 1 步、名下的步都已合并或已部署的需求照 pg 时间轴分：还有步等部署的算等部署（部署段），不然有步等发布的算等发布（发布段）。
+ * 步照每条需求的 deployProgress 加起来；项目没开的那段不数。有需求但 0 步照样给需求几段。
  */
-export function projectProgress(detail: Pick<ProjectDetail, "requirements" | "no_deploy"> | undefined): ProjectProgress {
+export function projectProgress(
+  detail: (Pick<ProjectDetail, "requirements" | "no_deploy"> & Partial<Pick<ProjectDetail, "no_release">>) | undefined,
+): ProjectProgress {
   const list = detail?.requirements ?? [];
   if (!list.length) return { kind: "none" };
   const noDeploy = !!detail?.no_deploy;
-  const reqs = { done: 0, merged: 0, total: list.length };
-  const steps = { done: 0, merged: 0, total: 0 };
+  const noRelease = detail?.no_release ?? true;
+  const reqs = { done: 0, merged: 0, release: 0, total: list.length };
+  const steps = { done: 0, merged: 0, release: 0, total: 0 };
   for (const r of list) {
+    const settled = r.steps.length > 0 && r.steps.every(isMerged);
     if (r.state === "live") reqs.done += 1;
-    else if (!noDeploy && r.steps.length && r.steps.every((s) => s.state === "merged" || s.state === "live")) reqs.merged += 1;
+    else if (settled && !noDeploy && r.steps.some(awaitsDeploy)) reqs.merged += 1;
+    else if (settled && !noRelease && r.steps.some(awaitsRelease)) reqs.release += 1;
     const one = deployProgress(r.steps, r.progress);
     steps.done += one.done;
     steps.merged += noDeploy ? 0 : one.merged;
+    steps.release += noRelease ? 0 : one.release;
     steps.total += one.total;
   }
-  return { kind: "reqs", reqs, steps, noDeploy };
+  return { kind: "reqs", reqs, steps, noDeploy, noRelease };
 }
 
 /** 项目进度的字：主「53/66 需求」、辅「180 步」（0 步、没有需求是 null）、读屏整句（两行细账连起来）。没有需求时主是「还没有需求」。 */
@@ -478,20 +485,27 @@ export function projectProgressText(i18n: T, progress: ProjectProgress): { main:
   };
 }
 
-/** 悬停细账的一行：「需求」「步骤」、做完和待部署各一段（带色点）、末尾「共 66 条」（0 步写「还没拆步骤」）。 */
+/** 悬停细账的一行：「需求」「步骤」、做完和等部署、等发布各一段（带条上那段的色点）、末尾「共 66 条」（0 步写「还没拆步骤」）。 */
 export interface ProgressTipLine {
   label: string;
-  parts: { kind: "done" | "merged"; text: string }[];
+  parts: { kind: Exclude<BarKind, "rest">; text: string }[];
   total: string;
 }
 
-/** 悬停细账两行：需求、步骤。不部署的项目写「已完成」、不列待部署；0 步的步骤行只写「还没拆步骤」。 */
+/**
+ * 悬停细账两行：需求、步骤。做完照终点写已发布、已部署或已完成；开了部署列待部署、开了发布列待发布（四段条分 deploy、release 两色，
+ * 三段条都用 merged 那色）；0 步的步骤行只写「还没拆步骤」。
+ */
 export function projectProgressTip(i18n: T, progress: Extract<ProjectProgress, { kind: "reqs" }>): ProgressTipLine[] {
+  const mode = { no_deploy: progress.noDeploy, no_release: progress.noRelease };
+  const both = bothStages(mode);
+  const done = !progress.noRelease ? "sections.progress.released" : progress.noDeploy ? "sections.progress.completed" : "sections.progress.live";
   const line = (label: string, tally: Tally, total: string): ProgressTipLine => ({
     label,
     parts: [
-      { kind: "done" as const, text: i18n.t(progress.noDeploy ? "sections.progress.completed" : "sections.progress.live", { count: tally.done }) },
-      ...(progress.noDeploy ? [] : [{ kind: "merged" as const, text: i18n.t("sections.progress.toDeploy", { count: tally.merged }) }]),
+      { kind: "done" as const, text: i18n.t(done, { count: tally.done }) },
+      ...(progress.noDeploy ? [] : [{ kind: both ? ("deploy" as const) : ("merged" as const), text: i18n.t("sections.progress.toDeploy", { count: tally.merged }) }]),
+      ...(progress.noRelease ? [] : [{ kind: both ? ("release" as const) : ("merged" as const), text: i18n.t("sections.progress.toRelease", { count: tally.release }) }]),
     ],
     total,
   });
@@ -504,27 +518,6 @@ export function projectProgressTip(i18n: T, progress: Extract<ProjectProgress, {
   ];
 }
 
-/** 进度条的一段：做完（绿）、已合并待部署（青）、其余（灰）。 */
-export interface BarPart {
-  kind: "done" | "merged" | "rest";
-  count: number;
-  /** 占整条的比例，各段加起来是 1。 */
-  share: number;
-}
-
-/** 三段条从左到右的各段，0 步的段不出；做完、待部署超过总数时截到总数。 */
-export function barParts(done: number, merged: number, total: number): BarPart[] {
-  if (total <= 0) return [];
-  const d = Math.max(0, Math.min(total, done));
-  const m = Math.max(0, Math.min(total - d, merged));
-  const parts: BarPart[] = [
-    { kind: "done", count: d, share: d / total },
-    { kind: "merged", count: m, share: m / total },
-    { kind: "rest", count: total - d - m, share: (total - d - m) / total },
-  ];
-  return parts.filter((part) => part.count > 0);
-}
-
 /** 名下步里最近完成的那天（日历日期）：需求页的一条需求、项目页的全部需求；一步都没完成的是 null。 */
 export function lastDone(steps: Pick<StepRow, "state" | "no_deploy" | "no_release" | "completed_on">[]): string | null {
   let last: string | null = null;
@@ -535,12 +528,13 @@ export function lastDone(steps: Pick<StepRow, "state" | "no_deploy" | "no_releas
 /**
  * 项目栏「落地」段「更早」里的条目：完成了（live）、不在 pg 给的近 7 天那些行里的需求；withFixes（pg 没给零碎修补那行）时
  * 有零碎修补就也算一条，req 是 FIXES、title 空（界面按语言写名字）、完成日期照它名下最后完成的步。按完成日期从近到远，没有日期的排最后。
+ * 需求带上 pg 给的版本（version、releases、released_on），落地行的版本胶囊照它画。
  */
-export interface EarlierReq {
+export type EarlierReq = {
   req: string;
   title: string;
   completed: string | null;
-}
+} & Pick<Row, "version" | "releases" | "released_on">;
 
 export function earlierCompleted(
   detail: Pick<ProjectDetail, "requirements" | "fixes"> | undefined,
@@ -550,7 +544,14 @@ export function earlierCompleted(
   const shown = new Set(recent.map((row) => row.req));
   const reqs = (detail?.requirements ?? [])
     .filter((r) => r.state === "live" && !shown.has(r.req))
-    .map((r) => ({ req: r.req, title: r.title, completed: lastDone(r.steps) }));
+    .map((r) => ({
+      req: r.req,
+      title: r.title,
+      completed: lastDone(r.steps),
+      version: r.version ?? null,
+      releases: r.releases ?? [],
+      released_on: r.released_on ?? null,
+    }));
   const fixes = withFixes && detail?.fixes.count ? [{ req: FIXES, title: "", completed: lastDone(detail.fixes.steps) }] : [];
   return [...reqs, ...fixes].sort((a, b) => (b.completed ?? "").localeCompare(a.completed ?? ""));
 }
@@ -597,36 +598,31 @@ export function projectRowStatus(
   return toDeploy > 0 ? "toDeploy" : null;
 }
 
-// ---------- 需求栏：两段步骤、栏头三段条筛选 ----------
-
-/** 一步落在栏头三段条的哪一段：做完（已部署，不部署的项目合并就算完成）、已合并等部署（不部署的项目没有）、其余。 */
-export function stepPart(step: Pick<StepRow, "state" | "no_deploy" | "no_release">, noDeploy: boolean): BarPart["kind"] {
-  if (isDone(step) || (noDeploy && step.state === "merged")) return "done";
-  return step.state === "merged" ? "merged" : "rest";
-}
+// ---------- 需求栏：两段步骤、栏头进度条筛选 ----------
+// 段怎么分照 client/progress-bars.ts stepPart；mode 给项目详情（no_deploy、no_release），旧调用给 boolean（不部署）。
 
 /**
  * 需求栏、零碎修补「步骤」页的两段：顶上一张卡（没做完的，不分组、不折）按推进先后排，底下沉底的做完那组（最近完成的在前）。
  * 顶上那张从上到下：等你处理（回话、重派）、在跑、本轮结束或空闲或可接手、受阻的已暂停、可开工、受阻的已细化、
- * 待细化（已登记）、已合并等部署，同级照原先后。auto：顶上一步都没有时做完那组自己展开（照 foldState）。
+ * 待细化（已登记）、已合并或已部署等下一段，同级照原先后。auto：顶上一步都没有时做完那组自己展开（照 foldState）。
  */
 export function stepSections(
   steps: StepRow[],
   waiting: readonly string[] = [],
-  noDeploy = false,
+  mode: BarMode = false,
 ): { open: StepRow[]; done: StepRow[]; auto: boolean } {
   const open = byRank(
-    steps.filter((s) => stepPart(s, noDeploy) !== "done"),
+    steps.filter((s) => stepPart(s, mode) !== "done"),
     (s) => openRank(s, waiting),
   );
-  return { open, done: newestFirst(steps.filter((s) => stepPart(s, noDeploy) === "done")), auto: !open.length };
+  return { open, done: newestFirst(steps.filter((s) => stepPart(s, mode) === "done")), auto: !open.length };
 }
 
 function openRank(step: StepRow, waiting: readonly string[]): number {
   if (waiting.includes(step.step)) return 0;
   if (step.state === "in-progress") return step.running ? 1 : isBlockedPaused(step) ? 3 : 2;
   if (step.state === "ready") return isStartableReady(step) ? 4 : 5;
-  if (step.state === "merged") return 7;
+  if (isMerged(step)) return 7;
   return 6;
 }
 
@@ -638,21 +634,15 @@ function byRank<T>(list: T[], rank: (item: T) => number): T[] {
     .map((x) => x.item);
 }
 
-/** 需求栏栏头三段条从左到右的各段（照 barParts）：按步数，跟下面筛出来的步一一对得上。 */
-export function stepBarParts(steps: Pick<StepRow, "state" | "no_deploy" | "no_release">[], noDeploy: boolean): BarPart[] {
-  const count = (kind: BarPart["kind"]) => steps.filter((s) => stepPart(s, noDeploy) === kind).length;
-  return barParts(count("done"), count("merged"), steps.length);
-}
-
 /** 某一段的步：做完那段最近完成的在前，别的照 stepSections 顶上那张的先后。 */
 export function partSteps(
   steps: StepRow[],
-  kind: BarPart["kind"],
+  kind: BarKind,
   waiting: readonly string[] = [],
-  noDeploy = false,
+  mode: BarMode = false,
 ): StepRow[] {
-  const { open, done } = stepSections(steps, waiting, noDeploy);
-  return (kind === "done" ? done : open).filter((s) => stepPart(s, noDeploy) === kind);
+  const { open, done } = stepSections(steps, waiting, mode);
+  return (kind === "done" ? done : open).filter((s) => stepPart(s, mode) === kind);
 }
 
 /**
@@ -660,40 +650,46 @@ export function partSteps(
  * 记着的跟它不一样时调用方清掉记着的，下回这段又有步也不自己筛回去。
  */
 export function barFilter(
-  picked: BarPart["kind"] | null,
+  picked: BarKind | null,
   parts: Pick<BarPart, "kind">[],
   tab: "steps" | "doc",
-): BarPart["kind"] | null {
+): BarKind | null {
   if (!picked || tab !== "steps" || parts.length < 2) return null;
   return parts.some((p) => p.kind === picked) ? picked : null;
 }
 
 /** 点条上一段之后记哪段：只有一段不筛；点正筛着的那段取消；别的换成这段。 */
 export function pressPart(
-  now: BarPart["kind"] | null,
-  kind: BarPart["kind"],
+  now: BarKind | null,
+  kind: BarKind,
   parts: Pick<BarPart, "kind">[],
-): BarPart["kind"] | null {
+): BarKind | null {
   if (parts.length < 2) return null;
   return now === kind ? null : kind;
 }
 
-/** 段名：已部署（不部署的项目叫已完成）、已合并、未合并（不部署的项目叫未完成）。 */
-export function partName(i18n: T, kind: BarPart["kind"], noDeploy: boolean): string {
-  if (kind === "done") return stepState(i18n, noDeploy ? "done" : "live");
+/**
+ * 段名：做完照终点叫已发布、已部署或已完成；三段条中间叫已合并；四段条分待部署、待发布；
+ * 其余叫未合并（部署、发布都不开的项目叫未完成）。
+ */
+export function partName(i18n: T, kind: BarKind, mode: BarMode): string {
+  const delivery = barDelivery(mode);
+  if (kind === "done") return stepState(i18n, stepEnd(delivery));
   if (kind === "merged") return stepState(i18n, "merged");
-  return i18n.t(noDeploy ? "sections.bar.restNoDeploy" : "sections.bar.rest");
+  if (kind === "deploy") return i18n.t("sections.bar.toDeploy");
+  if (kind === "release") return i18n.t("sections.bar.toRelease");
+  return i18n.t(noStages(delivery) ? "sections.bar.restNoDeploy" : "sections.bar.rest");
 }
 
 /** 条上一段悬浮、读屏念的那句：「已部署 6 步 · 最后 12-02」「未合并 6 步」；last 只跟在做完那段后面。 */
 export function partText(
   i18n: Pick<I18n, "t" | "lang">,
   part: Pick<BarPart, "kind" | "count">,
-  noDeploy: boolean,
+  mode: BarMode,
   last?: string | null,
 ): string {
   const what = i18n.t("sections.bar.text", {
-    name: partName(i18n, part.kind, noDeploy),
+    name: partName(i18n, part.kind, mode),
     steps: i18n.t("common.count.steps", { count: part.count }),
   });
   return part.kind === "done" && last ? i18n.t("sections.fold.last", { what, day: day(i18n, last) }) : what;
@@ -702,8 +698,8 @@ export function partText(
 /** 悬浮那句后面的动作提示：只有一段不写；没在筛「点击筛选」，点的正是筛着的「再点取消筛选」，别的「点击切换筛选」。 */
 export function partHint(
   i18n: T,
-  kind: BarPart["kind"],
-  filter: BarPart["kind"] | null,
+  kind: BarKind,
+  filter: BarKind | null,
   parts: Pick<BarPart, "kind">[],
 ): string | null {
   if (parts.length < 2) return null;
@@ -712,8 +708,8 @@ export function partHint(
 }
 
 /** 筛着时标签下吸顶那条的字：「仅看已部署 6/14 步」。 */
-export function filterLine(i18n: T, kind: BarPart["kind"], count: number, total: number, noDeploy: boolean): string {
-  return i18n.t("sections.bar.only", { name: partName(i18n, kind, noDeploy), count, total });
+export function filterLine(i18n: T, kind: BarKind, count: number, total: number, mode: BarMode): string {
+  return i18n.t("sections.bar.only", { name: partName(i18n, kind, mode), count, total });
 }
 
 // ---------- 此刻派不派得出去：待开工能不能开工、已暂停能不能接手 ----------
@@ -767,6 +763,8 @@ export interface RowLook {
 export function requirementRowStatus(row: Pick<Row, "stage" | "status_code" | "action">): RowLook {
   const fallback: RowLook = { code: row.status_code, tone: row.status_code === "merged" ? "teal" : "gray", hover: false };
   if (row.status_code === "waiting" || row.stage === "deliver") return fallback;
+  // 发布段的行（pg 给 merged 或 deployed）：都写待发布，青（界面取中绿 releaseText）
+  if (row.stage === "release") return { code: "to-release", tone: "teal", hover: false };
   if (row.status_code === "detailing") return { code: "detailing", tone: "blue", hover: false };
   if (row.status_code === "clarifying") return { code: "clarifying", tone: "blue", hover: false };
   if (row.status_code === "ready-to-resume") return { code: "ready-to-resume", tone: "blue", hover: false };
@@ -879,13 +877,14 @@ export type StageDot = "hollow" | "orange" | "blue" | "teal" | "green";
 
 /**
  * 段头圆点：空段（一行都没有）是空心灰圈；「落地」是绿点；段里有等你处理的事（橙按钮：澄清、回话、去办、答复、重派、部署会话等你回话）是橙点；
- * 「部署」段有待部署、部署中的是青点；别的有条目的是蓝点，包括只有待细化需求的「立项」段。「等你部署」的按钮是青的，不算橙。rows 是叠过实时会话的行。
+ * 「部署」段有待部署、部署中的，「发布」段有待发布的（入口卡、需求行）是青点（style.ts stageNode 按段取浅绿、中绿）；别的有条目的是蓝点，
+ * 包括只有待细化需求的「立项」段。「等你部署」的按钮是青的，不算橙。rows 是叠过实时会话的行。
  */
 export function stageDot(stage: TimelineStage, rows: Pick<Row, "status_code" | "action">[], count: number): StageDot {
   if (count <= 0) return "hollow";
   if (stage === "deliver") return "green";
   if (rows.some((row) => row.status_code === "waiting" && row.action?.id !== "deploy")) return "orange";
-  return stage === "deploy" ? "teal" : "blue";
+  return stage === "deploy" || stage === "release" ? "teal" : "blue";
 }
 
 /** 时间轴节点转圈的颜色（会话工作中）：蓝、青；null 不转，画静止的点。 */
@@ -945,12 +944,18 @@ export function isProjectReply(waiting: Pick<StepWaiting, "req" | "step" | "bloc
   return !waiting.req && !waiting.step && !waiting.blocking_steps?.length && waiting.action?.id === "reply" && !waiting.ask;
 }
 
-/** 已合并步骤的「现在」：项目在部署写「正在部署」，不然写哪天合进主干、还没部署。 */
+/**
+ * 已合并步骤的「现在」：项目在部署写「正在部署」，不然写哪天合进主干、还没部署；不用部署、在等发布的（no_deploy 为真）写还没发布。
+ */
 export function mergedNow(
   i18n: Pick<I18n, "t" | "lang">,
-  step: { merged_on: string | null; deploying: boolean },
+  step: { merged_on: string | null; deploying: boolean; no_deploy?: boolean },
 ): { lead: string; rest: string } {
   const lead = i18n.t("common.state.merged");
+  if (step.no_deploy) {
+    const at = step.merged_on ? unbroken(day(i18n, step.merged_on)) : null;
+    return { lead, rest: at ? i18n.t("sections.now.mergedOnRelease", { day: at }) : i18n.t("sections.now.notReleased") };
+  }
   if (step.deploying) return { lead, rest: i18n.t("sections.now.mergedDeploying") };
   if (step.merged_on) return { lead, rest: i18n.t("sections.now.mergedOn", { day: unbroken(day(i18n, step.merged_on)) }) };
   return { lead, rest: i18n.t("sections.now.mergedNotLive") };
@@ -984,7 +989,7 @@ export function stepAction(step: Pick<StepRow, "action">): Action | null {
 /** 分支上还没提交、列出来的提交都在主干上（多是改计划的）时，说一句是什么，「现在」和提交列表都用。 */
 export function mainOnly(step: StepData): { plan: boolean; count: number } | null {
   if (step.branch_commits.count || !step.commits.length) return null;
-  if (step.state === "merged" || isDone(step)) return null;
+  if (isMerged(step)) return null;
   return {
     plan: step.commits.every((c) => c.subject.startsWith("docs(plan)")),
     count: step.commits.length,
@@ -1036,6 +1041,14 @@ export function stepNow(
   tone: "green" | "blue" | "orange" | "teal" | "plain";
   rest: string;
 } {
+  if (isDone(step) && !step.no_release) {
+    const at = step.completed_on ? unbroken(day(i18n, step.completed_on)) : null;
+    const version = step.releases.find((r) => r.primary && r.version)?.version ?? step.releases.find((r) => r.version)?.version;
+    const rest = at
+      ? i18n.t(version ? "sections.now.releasedAtVersion" : "sections.now.releasedAt", { day: at, version })
+      : i18n.t("sections.now.stop");
+    return { lead: i18n.t("common.state.released"), tone: "green", rest };
+  }
   if (isDone(step)) {
     const when = step.no_deploy
       ? (step.merged_on ?? step.completed_on)
@@ -1052,6 +1065,14 @@ export function stepNow(
       lead: i18n.t("common.state.live"),
       tone: "green",
       rest: at ? i18n.t("sections.now.deployedAt", { day: at }) : i18n.t("sections.now.stop"),
+    };
+  }
+  if (step.state === "deployed") {
+    const at = step.deployed_on ? unbroken(day(i18n, step.deployed_on)) : null;
+    return {
+      lead: i18n.t("common.state.deployed"),
+      tone: "teal",
+      rest: at ? i18n.t("sections.now.deployedOnRelease", { day: at }) : i18n.t("sections.now.notReleased"),
     };
   }
   if (step.state === "merged") return { ...mergedNow(i18n, step), tone: "teal" };
@@ -1156,14 +1177,15 @@ export function deploySource(i18n: T, list: Pick<DeployList, "total" | "outside"
   return [`${where} ·`, `${i18n.t("common.noun.deployList")} ›`];
 }
 
-/** 需求行、零碎修补行的进度条分三段：做完的、已合并等部署的、其余。给了 base（pg 算好的做完数、总数）就照它，等部署的从步里数。 */
-export function deployProgress(
-  steps: StepRow[],
-  base?: { done: number; total: number },
-): { done: number; merged: number; total: number } {
+/**
+ * 需求行、零碎修补行进度条的数：做完的、已合并等部署的、等发布的（client/progress-bars.ts awaitsRelease）、总数。
+ * 给了 base（pg 算好的做完数、总数）就照它，等部署、等发布的从步里数；画成几段照项目开关（progress-bars.ts barCounts）。
+ */
+export function deployProgress(steps: StepRow[], base?: { done: number; total: number }): Tally {
   return {
     done: base?.done ?? steps.filter(isDone).length,
     merged: steps.filter(awaitsDeploy).length,
+    release: steps.filter(awaitsRelease).length,
     total: base?.total ?? steps.length,
   };
 }

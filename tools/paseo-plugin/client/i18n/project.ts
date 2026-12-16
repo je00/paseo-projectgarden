@@ -55,6 +55,24 @@ const en = {
     allDevelop: "All in Develop",
     allOther: "All in other stages",
   },
+  /**
+   * 「发布」段（client/release-list.ts、stage-cards.tsx、release-list-page.tsx）：入口卡第一行、第二行的受影响目标和「待发布清单 ›」、
+   * 需求行右边的状态字、清单页（眉标、空、组头的去处、步名下面的目标）、目标之间的分隔、版本胶囊悬停里还没发的目标。不进「等你处理」。
+   */
+  release: {
+    head_one: "To release: {{count}} step",
+    head_other: "To release: {{count}} steps",
+    targets: "Targets: {{names}}",
+    list: "Release list",
+    row: "To release",
+    eyebrow: "Release",
+    empty: "Nothing to release.",
+    toReq: "Requirement ›",
+    toFixes: "Small fixes ›",
+    sep: " · ",
+    pending: "to release",
+    pillA11y: "Version {{version}}: {{targets}}",
+  },
   /** 落地段的行上写哪天完成。 */
   completedOn: "Completed {{day}}",
   /** 落地段最底下的按钮：再列更早完成的一批（最多 20 条）。 */
@@ -109,6 +127,20 @@ const zh: Mirror<En> = {
     moreOther_other: "另有 {{count}} 步在其他段",
     allDevelop: "均在开发段",
     allOther: "均在其他段",
+  },
+  release: {
+    head_one: "待发布：{{count}} 步",
+    head_other: "待发布：{{count}} 步",
+    targets: "目标：{{names}}",
+    list: "待发布清单",
+    row: "待发布",
+    eyebrow: "清单",
+    empty: "现在没有待发布的步骤。",
+    toReq: "需求页 ›",
+    toFixes: "零碎修补 ›",
+    sep: " · ",
+    pending: "待发布",
+    pillA11y: "版本 {{version}}：{{targets}}",
   },
   completedOn: "{{day}} 完成",
   earlier: "更早 {{count}} 条",

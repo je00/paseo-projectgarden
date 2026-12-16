@@ -11,6 +11,7 @@ import {
   type InboxItem,
   isAutoSession,
   type Layers,
+  type ProjectDetail,
   type Requirement,
   type StepRef,
   type StepRow,
@@ -18,7 +19,8 @@ import {
   type Waiting,
 } from "../shared/board";
 import { effortName, findOffered, levelOf, pickName } from "../shared/models";
-import { reqDocSections, sectionName, stepLook } from "./detail";
+import { releaseLines, reqDocSections, sectionName, stepLook } from "./detail";
+import { type Delivery, isMerged } from "./stage-plan";
 import { useI18n } from "./i18n";
 import { day } from "./i18n/format";
 import { ResolvedCard, resolvedById, ResolvedHead, ResolvedList } from "./inbox";
@@ -80,7 +82,10 @@ import {
   waitingSteps,
 } from "./sections";
 import { afterSentence, afterSplit, gradeText } from "./texts";
-import { DEPLOY, FIXES, CANDIDATE_STEPS, isDone, liveWord, modelText, NONURGENT, planLiveWord, RESOLVED, stepState } from "./words";
+import { bothStages } from "./progress-bars";
+import { RELEASE } from "./release-list";
+import { ReleaseListPane } from "./release-list-page";
+import { DEPLOY, FIXES, CANDIDATE_STEPS, liveWord, modelText, NONURGENT, planLiveWord, RESOLVED, stepState } from "./words";
 
 /** 需求栏的名字（client/detail.ts，离线测试在那里）。 */
 export { reqTitle } from "./detail";
@@ -117,8 +122,8 @@ function StepLine({
   const paused = pausedLine(i18n, step, mine);
   const resumable = paused?.resume === true;
   const stuck = paused && !paused.resume ? paused : null;
-  // 已合并、已完成的不画难度
-  const merged = step.state === "merged" || isDone(step);
+  // 已合并（含已部署）、已完成的不画难度
+  const merged = isMerged(step);
   const level = merged ? 0 : levelOf(step.difficulty);
   const grade = gradeText(i18n, step);
   const after =
@@ -273,10 +278,14 @@ function SuggestLine({ project, step, on }: { project: string; step: StepRow; on
   );
 }
 
-/** 这个项目上不部署：不部署的合并就算完成，没有已合并那段。 */
-function useNoDeploy(project: string): boolean {
+/** 这个项目的部署、发布开关（进度条几段、做完那组叫什么）；找不到项目照旧版当部署、不发布。 */
+function deliveryOf(detail: Pick<ProjectDetail, "no_deploy" | "no_release"> | undefined): Delivery {
+  return { no_deploy: detail?.no_deploy ?? false, no_release: detail?.no_release ?? true };
+}
+
+function useDelivery(project: string): Delivery {
   const { data } = useBoardContext();
-  return !!data.project_details.find((p) => p.id === project)?.no_deploy;
+  return deliveryOf(data.project_details.find((p) => p.id === project));
 }
 
 /**
@@ -299,9 +308,9 @@ function StepList({
 }) {
   const i18n = useI18n();
   const { styles, selection } = useBoardContext();
-  const noDeploy = useNoDeploy(project);
+  const mode = useDelivery(project);
   const picked = selection.stepProject === project ? selection.step : undefined;
-  const { open, done, auto } = stepSections(steps, waitingSteps(waiting), noDeploy);
+  const { open, done, auto } = stepSections(steps, waitingSteps(waiting), mode);
   const line = (step: StepRow) => <StepLine key={step.step} project={project} req={req} step={step} waiting={waiting} />;
   return (
     <View style={styles.groups}>
@@ -314,7 +323,7 @@ function StepList({
       <FoldGroup
         // 沿用原来做完那组的键，用户点过的展开、收起照旧认
         memoKey={`done:req:${project}/${req}`}
-        title={partName(i18n, "done", noDeploy)}
+        title={partName(i18n, "done", mode)}
         dot="green"
         count={done.length}
         summary={foldSummary(i18n, "steps", done.length, done[0]?.completed_on)}
@@ -343,7 +352,7 @@ function PartList({
   kind: BarPart["kind"];
 }) {
   const { styles } = useBoardContext();
-  const shown = partSteps(steps, kind, waitingSteps(waiting), useNoDeploy(project));
+  const shown = partSteps(steps, kind, waitingSteps(waiting), useDelivery(project));
   return (
     <View style={styles.groups}>
       <Card styles={styles} divided>
@@ -394,7 +403,7 @@ function ClarifyExtra({ steps }: { steps: StepRow[] }) {
   const i18n = useI18n();
   const { styles } = useBoardContext();
   const waiting = steps.filter(
-    (s) => !isDone(s) && s.state !== "merged",
+    (s) => !isMerged(s),
   ).length;
   return waiting ? (
     <Text style={styles.muted}>{i18n.t("requirement.clarifyExtra", { count: waiting })}</Text>
@@ -604,6 +613,35 @@ function PlanLine({ project, requirement }: { project: string; requirement: Requ
   );
 }
 
+/**
+ * 需求涉及的发布目标和版本，栏头里一行一个：「仓库/目标  版本」，还没发的写待发布，胶囊上那个主版本加粗、带「主版本」小字。
+ * 不涉及发布的需求不画。
+ */
+function ReleaseVersions({ requirement }: { requirement: Requirement }) {
+  const i18n = useI18n();
+  const { styles } = useBoardContext();
+  const lines = releaseLines(requirement);
+  if (!lines.length) return null;
+  return (
+    <View accessibilityLabel={i18n.t("requirement.release.label")} style={{ gap: 2, marginTop: 8 }}>
+      {lines.map((line) => (
+        <View key={line.name} style={[styles.row, { gap: 8 }]}>
+          <Text numberOfLines={1} style={[styles.small, { flexShrink: 1 }]}>
+            {line.name}
+          </Text>
+          <Text
+            numberOfLines={1}
+            style={[styles.small, line.version ? { color: styles.p.releaseText, fontWeight: line.main ? "700" : "400" } : null]}
+          >
+            {line.version ?? i18n.t("requirement.release.pending")}
+          </Text>
+          {line.main ? <Text style={styles.small}>{i18n.t("requirement.release.main")}</Text> : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** 需求栏栏头右上：AI 拟定的需求先是「AI 拟定」（client/ai-drafted.tsx），再是「删除」（没开工的才有）。 */
 function HeadRight({ project, requirement }: { project: string; requirement: Requirement }) {
   const { styles } = useBoardContext();
@@ -635,8 +673,8 @@ export function RequirementPane({
   // 条上筛的哪段按「哪条需求」记，换了需求清掉。每次都调，hook 的先后不随分支变
   const [tab, setTab] = useStickyTab<ReqTab>("req", "steps");
   const [picked, setPicked] = useTab<BarPart["kind"] | "">("req-filter", `${project}/${req}`, "");
-  const noDeploy = !!detail?.no_deploy;
-  const parts = stepBarParts(requirement?.steps ?? [], noDeploy);
+  const mode = deliveryOf(detail);
+  const parts = stepBarParts(requirement?.steps ?? [], mode);
   // 切到「需求说明」、只剩一段、筛的那段没步了：回到看全部，记着的也清掉
   const filter = barFilter(picked || null, parts, tab);
   useEffect(() => {
@@ -666,6 +704,8 @@ export function RequirementPane({
       </Pane>
     );
   }
+  // 待发布清单（client/release-list-page.tsx，第 1 期只浏览）
+  if (req === RELEASE) return <ReleaseListPane project={project} scrollId={scrollId} />;
   if (req === FIXES || req === CANDIDATE_STEPS) {
     const candidates = req === CANDIDATE_STEPS;
     const list = candidates ? detail?.candidates : detail?.fixes;
@@ -802,11 +842,12 @@ export function RequirementPane({
           segments={parts.map((part) => ({
             kind: part.kind,
             count: part.count,
-            text: partText(i18n, part, noDeploy, last),
+            text: partText(i18n, part, mode, last),
             hint: partHint(i18n, part.kind, filter, parts),
           }))}
           done={count("done")}
-          merged={count("merged")}
+          merged={count("merged") + count("deploy")}
+          release={bothStages(mode) ? count("release") : undefined}
           total={total}
           filter={filter}
           scope={`req:${project}/${req}`}
@@ -829,12 +870,13 @@ export function RequirementPane({
       }
     >
       <PlanLine project={project} requirement={requirement} />
+      <ReleaseVersions requirement={requirement} />
     </ColumnHead>
   );
   return (
     <Pane
       head={head}
-      top={filter ? <FilterStrip kind={filter} text={filterLine(i18n, filter, count(filter), total, noDeploy)} onClear={clear} /> : null}
+      top={filter ? <FilterStrip kind={filter} text={filterLine(i18n, filter, count(filter), total, mode)} onClear={clear} /> : null}
       // 筛着时另记滚动位置：从头看这一段，点「显示全部」回到原来看到的地方
       scrollId={`${scrollId}${tab === "doc" ? ":doc" : filter ? `:only-${filter}` : ""}`}
     >

@@ -4,8 +4,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { isDone, stepCells, stepEnd, timelineStages } from "../client/stage-plan.ts";
+import { releaseLines, stageGapText, stepLook, stepStages } from "../client/detail.ts";
+import { overlayStep } from "../client/overlay.ts";
+import { removable } from "../client/req-rm.ts";
 import { stepState } from "../client/words.ts";
+import { merged } from "../server/autodeploy.ts";
 import { EN } from "./i18n.mts";
+import { step, stepData } from "./fixtures.mts";
 
 const spec = JSON.parse(readFileSync(new URL("../../../spec/fixtures/layout/release-stages.json", import.meta.url), "utf8")) as {
   cases: { deploy: boolean; hit: string[]; state: string; end: string; cells: number }[];
@@ -36,5 +41,47 @@ describe("两阶段组合跟 pg 一致", () => {
     ];
     for (const [no_deploy, no_release, stages] of cases) assert.deepEqual(timelineStages({ no_deploy, no_release }), stages);
     assert.deepEqual(timelineStages(null), ["ideas", "promote", "develop", "deploy", "deliver"]);
+  });
+});
+
+describe("已部署算已合并之后", () => {
+  const both = { no_deploy: false, no_release: false };
+  test("自动推进、实时叠加、删需求、需求页步行都把已部署当合并过", () => {
+    const deployed = step("s", "deployed", both);
+    assert.equal(merged(deployed), true);
+    assert.equal(overlayStep(deployed, { state: "run", agent: "a", gone: 0 }), deployed);
+    assert.equal(removable({ state: "clarified", steps: [deployed] }), false);
+    const looks: [string, object, string, string][] = [
+      ["deployed", {}, "merged", "Deployed"],
+      ["merged", { no_deploy: true }, "merged", "Merged, not released"],
+      ["merged", {}, "merged", "Merged, not deployed"],
+      ["live", { completed_on: "2026-12-01" }, "done", "Released Dec 1"],
+    ];
+    for (const [state, over, square, text] of looks) {
+      const look = stepLook(EN, step("s", state, { ...both, ...over }), []);
+      assert.deepEqual([look.square, look.text], [square, text], `${state} ${JSON.stringify(over)}`);
+    }
+  });
+
+  test("六格轨：跳过部署直接发布的「已部署」画成已过、不写时间；没到的终点写还没发布", () => {
+    const track = stepCells(both).map((state, i) => ({ state, at: i === 4 ? null : 1796100000 + i, tag: null }));
+    const skipped = stepStages(stepData("s", "live", { ...both, track }))!;
+    assert.deepEqual(skipped.slice(3).map((s) => [s.state, s.place, s.when?.kind ?? null]), [
+      ["merged", "passed", "at"], ["deployed", "passed", null], ["live", "current", "at"],
+    ]);
+    const waiting = stepStages(stepData("s", "deployed", { ...both, track, deployed_on: "2026-12-01" }))!;
+    assert.deepEqual(waiting.slice(4).map((s) => [s.place, s.cell]), [["current", "merged"], ["ahead", "ahead"]]);
+    assert.equal(stageGapText(EN, waiting[5]!.gap!), "Not released yet");
+  });
+
+  test("需求详情的版本：全部目标照先后，未发写 null，主版本标在主目标上", () => {
+    const r = (target: string, version: string | null, primary = false) => ({ repo: "app", target, primary, tag: null, version, at: null });
+    assert.deepEqual(releaseLines({ releases: [r("cli", "v2"), r("web", "v2", true), r("docs", null)], version: "v2" }), [
+      { name: "app/cli", version: "v2", main: false },
+      { name: "app/web", version: "v2", main: true },
+      { name: "app/docs", version: null, main: false },
+    ]);
+    assert.deepEqual(releaseLines({ releases: [r("cli", "v1"), r("web", null, true)], version: "v1" }).map((l) => l.main), [true, false]);
+    assert.deepEqual(releaseLines({}), []);
   });
 });

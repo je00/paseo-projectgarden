@@ -83,6 +83,7 @@ import {
 import { StageBadge, StageSection, type TrackStep } from "./stages";
 import { blockerText, blockerTitle, difficultyName, scopeItemTexts, typesText } from "./texts";
 import { FIXES, hitNames, isDone, liveWord, sessionStatus } from "./words";
+import { isMerged } from "./stage-plan";
 
 const COMMITS_SHOWN = 3;
 
@@ -128,7 +129,7 @@ function ModelLine({ name, effort }: { name: string; effort?: string | null }) {
 }
 
 function started(step: StepData): boolean {
-  return step.state === "in-progress" || step.state === "merged" || isDone(step);
+  return step.state === "in-progress" || isMerged(step);
 }
 
 /**
@@ -787,11 +788,11 @@ function StepFact({
     case "dependents":
       return step.dependents.length ? (
         <Fact label={i18n.t("step.fact.dependents")}>
-          <StepLinks project={project} links={step.dependents} waiting={step.state !== "merged" && !isDone(step)} />
+          <StepLinks project={project} links={step.dependents} waiting={!isMerged(step)} />
         </Fact>
       ) : null;
     case "tag": {
-      const tag = step.track.find((cell) => cell.state === "live")?.tag;
+      const tag = step.track.find((cell) => cell.tag)?.tag;
       return tag ? (
         <Fact label={i18n.t("step.fact.tag")}>
           <View style={[styles.row, { minHeight: 21 }]}>

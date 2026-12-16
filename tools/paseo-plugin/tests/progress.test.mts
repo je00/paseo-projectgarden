@@ -15,10 +15,10 @@ describe("等部署：进度条三段", () => {
       step("d", "merged", { no_deploy: true }),
       step("e", "ready"),
     ];
-    assert.deepEqual(deployProgress(steps), { done: 2, merged: 2, total: 5 });
+    assert.deepEqual(deployProgress(steps), { done: 2, merged: 2, release: 0, total: 5 });
   });
   test("给了 pg 算好的做完数和总数就照它", () => {
-    assert.deepEqual(deployProgress([step("b", "merged")], { done: 3, total: 9 }), { done: 3, merged: 1, total: 9 });
+    assert.deepEqual(deployProgress([step("b", "merged")], { done: 3, total: 9 }), { done: 3, merged: 1, release: 0, total: 9 });
   });
 });
 
@@ -39,12 +39,12 @@ describe("项目进度：按需求计数", () => {
 
   test("需求三段、步三段：含已部署的需求，不部署的项目没有青段", () => {
     const table: [Progress, Progress][] = [
-      [deploy, { kind: "reqs", reqs: { done: 1, merged: 2, total: 5 }, steps: { done: 3, merged: 4, total: 8 }, noDeploy: false }],
-      [noDeploy, { kind: "reqs", reqs: { done: 1, merged: 0, total: 5 }, steps: { done: 3, merged: 0, total: 8 }, noDeploy: true }],
+      [deploy, { kind: "reqs", reqs: { done: 1, merged: 2, release: 0, total: 5 }, steps: { done: 3, merged: 4, release: 0, total: 8 }, noDeploy: false, noRelease: true }],
+      [noDeploy, { kind: "reqs", reqs: { done: 1, merged: 0, release: 0, total: 5 }, steps: { done: 3, merged: 0, release: 0, total: 8 }, noDeploy: true, noRelease: true }],
       [projectProgress({ no_deploy: false, requirements: [with_("x", "live", [], 0), with_("y", "live", [step("y1", "live")], 1)] }),
-        { kind: "reqs", reqs: { done: 2, merged: 0, total: 2 }, steps: { done: 1, merged: 0, total: 1 }, noDeploy: false }],
+        { kind: "reqs", reqs: { done: 2, merged: 0, release: 0, total: 2 }, steps: { done: 1, merged: 0, release: 0, total: 1 }, noDeploy: false, noRelease: true }],
       [projectProgress({ no_deploy: false, requirements: [req("a", []), req("b", [])] }),
-        { kind: "reqs", reqs: { done: 0, merged: 0, total: 2 }, steps: { done: 0, merged: 0, total: 0 }, noDeploy: false }],
+        { kind: "reqs", reqs: { done: 0, merged: 0, release: 0, total: 2 }, steps: { done: 0, merged: 0, release: 0, total: 0 }, noDeploy: false, noRelease: true }],
       [projectProgress(undefined), { kind: "none" }],
       [projectProgress({ no_deploy: false, requirements: [] }), { kind: "none" }],
     ];

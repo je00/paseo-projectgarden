@@ -7,8 +7,16 @@ const en = {
   row: {
     completedOn: "Completed {{day}}",
     deployedOn: "Deployed {{day}}",
+    releasedOn: "Released {{day}}",
     mergedNotLive: "Merged, not deployed",
+    mergedNotReleased: "Merged, not released",
     startedIdle: "Started, no session running",
+  },
+  /** 需求栏头里的发布目标和版本（requirement.tsx ReleaseVersions）。 */
+  release: {
+    label: "Release targets and versions",
+    pending: "Not released",
+    main: "Main version",
   },
   /** 读屏：几段之间的分隔。 */
   sep: ", ",
@@ -98,8 +106,15 @@ const zh: Mirror<En> = {
   row: {
     completedOn: "{{day}} 完成",
     deployedOn: "{{day}} 部署",
+    releasedOn: "{{day}} 发布",
     mergedNotLive: "已合并，没部署",
+    mergedNotReleased: "已合并，没发布",
     startedIdle: "已开工，没有会话在跑",
+  },
+  release: {
+    label: "发布目标和版本",
+    pending: "待发布",
+    main: "主版本",
   },
   sep: "，",
   goTo: {

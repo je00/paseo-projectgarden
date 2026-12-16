@@ -1,7 +1,8 @@
 // 顶栏搜索的索引和匹配（纯函数，不引 RN）：全部已接入项目的想法全文、需求（标题、短名、五段正文，含已部署）、
 // 步（需求名下、零碎修补、候选，标题和短名，含已完成）。索引按看板数据对象缓存，同一份数据反复搜不重建；
 // 摘录、高亮只给最后露出来的那几条算（client/search.tsx 画）。
-import type { Layers, ProjectDetail } from "../shared/board";
+import type { Layers, ProjectDetail, Requirement } from "../shared/board";
+import { stateKey } from "./stage-plan";
 import { CANDIDATE_STEPS, FIXES, plain } from "./words";
 
 export type SearchKind = "idea" | "req" | "step";
@@ -20,7 +21,10 @@ export interface SearchEntry {
   slug: string | null;
   /** 正文：想法第一行以后的字、需求五段；步没有。 */
   body: string;
-  /** 需求、步的状态代号（想法没有）。 */
+  /**
+   * 需求、步的状态代号（想法没有）。走到终点的换成终点名：步照 stage-plan stateKey（released、live、done），
+   * 做完的需求要发布的是 released、不部署的是 done。
+   */
   state: string | null;
   head: string;
   text: string;
@@ -53,6 +57,13 @@ function entry(kind: SearchKind, project: string, id: string, fields: Partial<Se
   };
 }
 
+/** 需求的状态代号：做完的按终点叫，名下有要发布的步或带了发布目标的是 released，项目不部署的是 done，别的照 pg。 */
+function reqState(detail: Pick<ProjectDetail, "no_deploy">, r: Pick<Requirement, "state" | "steps" | "releases">): string {
+  if (r.state !== "live") return r.state;
+  if (r.releases?.length || r.steps.some((s) => !s.no_release)) return "released";
+  return detail.no_deploy ? "done" : r.state;
+}
+
 function projectEntries(detail: ProjectDetail): SearchEntry[] {
   const kept = byProject.get(detail);
   if (kept) return kept;
@@ -63,11 +74,11 @@ function projectEntries(detail: ProjectDetail): SearchEntry[] {
   }
   for (const r of detail.requirements) {
     const body = r.sections.map((s) => plain(s.text)).filter(Boolean).join("\n");
-    out.push(entry("req", detail.id, r.req, { title: r.title, slug: r.req, body, state: r.state }));
-    for (const s of r.steps) out.push(entry("step", detail.id, s.step, { title: s.name, slug: s.step, home: r.req, state: s.state }));
+    out.push(entry("req", detail.id, r.req, { title: r.title, slug: r.req, body, state: reqState(detail, r) }));
+    for (const s of r.steps) out.push(entry("step", detail.id, s.step, { title: s.name, slug: s.step, home: r.req, state: stateKey(s) }));
   }
   for (const [home, list] of [[FIXES, detail.fixes.steps], [CANDIDATE_STEPS, detail.candidates.steps]] as const) {
-    for (const s of list) out.push(entry("step", detail.id, s.step, { title: s.name, slug: s.step, home, state: s.state }));
+    for (const s of list) out.push(entry("step", detail.id, s.step, { title: s.name, slug: s.step, home, state: stateKey(s) }));
   }
   byProject.set(detail, out);
   return out;

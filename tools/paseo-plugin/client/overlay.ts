@@ -41,7 +41,7 @@ import {
   stepLinked,
 } from "./live";
 import type { StageRows, TimelineStage } from "./sections";
-import { isDone } from "./words";
+import { isMerged } from "./stage-plan";
 
 /**
  * 一步对上的 Paseo 会话：state 是主会话判成的（没有主会话是 null），agent 是主会话编号，gone 是对上过、已结束的个数。
@@ -225,7 +225,7 @@ export function overlayStep<S extends Pick<StepRow, "state" | "no_deploy" | "no_
   inboxHeld = false,
   stoppedAt: number | null = null,
 ): S {
-  if (!l || step.state === "merged" || isDone(step)) return step;
+  if (!l || isMerged(step)) return step;
   if (l.state === null) return step.running ? { ...step, running: false } : step;
   const started = step.state === "in-progress";
   let mark = step.mark;
@@ -335,10 +335,10 @@ function rowSteps(row: Row, detail: ProjectDetail | undefined): StepRow[] {
 
 /**
  * 一行叠过以后：等你的事收掉过期的（全收空了照叠过的步重算），不等你的需求行、零碎修补行照叠过的步重算状态字、动作、底行。
- * 段照 pg 给的；落地段、按项目算的行和零步需求都用 pg 给的状态和动作。
+ * 段照 pg 给的；发布段（名下全合并、等发布，pg 写已合并或已部署）、落地段、按项目算的行和零步需求都用 pg 给的状态和动作。
  */
 function liveRow(row: Row, detail: ProjectDetail | undefined, index: LiveIndex, stopped: Readonly<Record<StepKey, number>>): Row {
-  if ((row.kind !== "requirement" && row.kind !== "fix") || row.stage === "deliver") return row;
+  if ((row.kind !== "requirement" && row.kind !== "fix") || row.stage === "release" || row.stage === "deliver") return row;
   const steps = rowSteps(row, detail);
   if (!steps.length) return row;
   const req = row.kind === "requirement" ? (row.req ?? null) : null;
@@ -570,7 +570,7 @@ export function stepSession(
   project: string,
   step: Pick<StepRow, "step" | "name" | "state" | "sessions" | "no_deploy" | "no_release">,
 ): StepSession | null {
-  if (step.state === "in-progress" || step.state === "merged" || isDone(step)) return null;
+  if (step.state === "in-progress" || isMerged(step)) return null;
   const main = stepLinked(live, project, step).agents[0];
   if (!main) return null;
   return {
@@ -605,7 +605,7 @@ export function stagesWorking(
 ): Partial<Record<TimelineStage, boolean>> {
   const rowWorking = (row: Row) => {
     const steps = rowSteps(row, detail);
-    if (steps.some((s) => s.running && !isDone(s) && s.state !== "merged")) return true;
+    if (steps.some((s) => s.running && !isMerged(s))) return true;
     // 单步细化：名下没开工的步上有会话在跑
     if (stepSessions(live, project, steps).some((s) => s.state === "run" && s.ask === null)) return true;
     const req = row.kind === "requirement" ? detail?.requirements.find((r) => r.req === row.req) : undefined;

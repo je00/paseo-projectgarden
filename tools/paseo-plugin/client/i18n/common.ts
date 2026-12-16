@@ -98,6 +98,8 @@ const en = {
     /** 自动推进接管部署时「部署」按钮换成这个（次要描边，点了先提醒）。 */
     manualDeploy: "Manual deploy",
     configure: "Configure",
+    /** 项目数据页发布记录处的常驻入口。 */
+    "configure-release": "Set up releases",
     sync: "Fix",
     health: "Configure",
     "initial-commit": "Prepare initial commit",
@@ -119,6 +121,7 @@ const en = {
     detail: "Detailing",
     deploy: "Deploying",
     configure: "Configuring",
+    "configure-release": "Setting up releases",
     sync: "Fixing",
     health: "Configuring",
     "initial-commit": "Preparing the initial commit",
@@ -304,6 +307,7 @@ const zh: Mirror<En> = {
     deploy: "部署",
     manualDeploy: "手动部署",
     configure: "配置",
+    "configure-release": "配发布方式",
     sync: "处理",
     health: "配置",
     "initial-commit": "整理初始提交",
@@ -323,6 +327,7 @@ const zh: Mirror<En> = {
     detail: "细化中",
     deploy: "部署中",
     configure: "配置中",
+    "configure-release": "配发布方式中",
     sync: "处理中",
     health: "配置中",
     "initial-commit": "整理初始提交中",
