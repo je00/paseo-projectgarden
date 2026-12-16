@@ -12,11 +12,15 @@ HISTORY = {
 }
 
 
-# Remove each entry as the board and public documentation adopt the new terminology.
-PENDING_DELIVERY = ('plugins/', 'README.md', 'README.zh-CN.md')
 RETIRED_DELIVERY = re.compile(r'上线|\bLive\b')
 LEGACY_ROLES = '"规划", "部署", "上线", "项目管理"'
 COMPATIBILITY = {
+    'plugins/projectgarden/skills/projectgarden-rules/SKILL.md': (
+        'Legacy Chinese titles `<project> 上线` and `<project> 配上线方式` remain recognized',
+    ),
+    'plugins/projectgarden/skills/dev-workflow/references/deploy.md': (
+        'legacy `<project> 配上线方式` remains recognized',
+    ),
     'spec/README.md': ('Legacy headings `上线前查什么` and `怎么上`',
                        'legacy locks without `kind` match holder prefixes `上线` or `打上线标记`',
                        'Legacy titles `上线` and `配上线方式`'),
@@ -35,7 +39,7 @@ COMPATIBILITY = {
 
 
 def retired_delivery(name, line):
-    if name.startswith(PENDING_DELIVERY) or name == 'scripts/check-old-names.py':
+    if name == 'scripts/check-old-names.py':
         return False
     if name == 'spec/README.md' and (entry := re.match(r'^- (\d+)[：:（]', line)) and int(entry[1]) <= 141:
         return False
