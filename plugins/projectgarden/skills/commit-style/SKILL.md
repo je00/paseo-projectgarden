@@ -23,7 +23,7 @@ arch-baseline: relax before splitting the file, tighten in the next step
   - `<type>` is only one of the lowercase English words in the table below. `<scope>` is a module, package, skill or directory name; pick from the project style page's list if it has one; omit it if none fits (`docs: …`).
   - Use ASCII colon and parentheses; one space after the colon.
   - Describe the result, not the steps taken. Use the project's language (if the style page is silent, match the existing repository). The whole line (type and scope included) is 72 characters or fewer. No trailing period.
-  - For an incompatible change, put `!` before the colon: `feat(portal)!: …`, and add the trailer `BREAKING CHANGE: <what others must change>`.
+  - For an incompatible change, put `!` before the colon: `feat(portal)!: …`, and add the trailer `BREAKING CHANGE: <what others must change>`. `pg release status` reads both, with `feat` and `fix`, to suggest the next version.
 - Body: one blank line after the subject. Write the why and what others cannot see in the diff (what was verified, what was not, actions needed outside the repository). No narrative, no pleasantries.
 - Trailers: one blank line after the body; one `Key: value` per line; keys exactly as in the table below (case, ASCII colon plus space); no blank lines between them.
 
@@ -62,7 +62,7 @@ Save body and config edits to the managed plan with `pg plan push`; structured w
 - Platform merges (GitHub's `Merge pull request #<number> from <user>/<branch>`) are recognized too; leave them as they are.
 
 ## Releases
-- The commit that bumps versions and edits CHANGELOG: `chore(release): <package> <version>`. When releasing several packages, list as many as fit in the subject and end with how many remain (e.g. `and 9 more`); the whole subject stays within 72 characters. Body: one line per package `- <package> <old version> -> <new version>`, then the trailer `Branches: <branch>, <branch>` listing the branches this release carries. The release script writes it; do not write it by hand.
+- The commit that bumps versions and edits CHANGELOG: `chore(release): <package> <version>`. When releasing several packages, list as many as fit in the subject and end with how many remain (e.g. `and 9 more`); the whole subject stays within 72 characters. Body: one line per package `- <package> <old version> -> <new version>`, then the trailer `Branches: <branch>, <branch>` listing the branches this release carries. A project's release script writes it; without one, the release session writes it in the same form (the dev-workflow skill, `references/release.md`).
 
 ## Never write
 - Secrets, tokens, passwords, credentials inside internal addresses. For login identifiers write “see the password manager”.
