@@ -91,11 +91,23 @@ export function autoDeployMessage(lang: ProjectLang, code: AutoDeployRefusal): s
   return autoDeployWords[lang][code];
 }
 
-export function finishUnarchivedMessage(lang: ProjectLang, entries: { workspaceId: string; titles: string[]; error: Problem }[]): string {
-  const heading = lang === "zh" ? "请在收尾汇报中列出以下未归档的会话及原因。"
-    : "List these unarchived sessions and their reasons in your closing report.";
-  return [heading, ...entries.map(({ workspaceId, titles, error }) =>
-    `- ${titles.join(", ")} (${workspaceId}) ${error.code}${error.detail ? ` (${error.detail})` : ""}`)].join("\n");
+export function finishCleanupMessage(
+  lang: ProjectLang, unarchived: { workspaceId: string; titles: string[]; error: Problem }[],
+  detachFailed: { agentId: string; title: string; error: Problem }[],
+): string {
+  const reason = (error: Problem) => error.detail ? `${error.code} (${error.detail})` : error.code;
+  const lines = [];
+  if (unarchived.length) {
+    lines.push(lang === "zh" ? "请在收尾汇报中列出以下未归档的会话及原因。"
+      : "List these unarchived sessions and their reasons in your closing report.");
+    for (const { workspaceId, titles, error } of unarchived) lines.push(`- ${titles.join(", ")} (${workspaceId}) ${reason(error)}`);
+  }
+  if (detachFailed.length) {
+    lines.push(lang === "zh" ? "请在收尾汇报中列出以下分离失败的步骤会话及原因，提醒负责人先手动分离，再归档自动推进会话，以免连带归档。"
+      : "Report these detachment failures and their reasons. Ask the Owner to detach these steps before archiving the auto-advance session to avoid archiving them with it.");
+    for (const { agentId, title, error } of detachFailed) lines.push(`- ${title} (${agentId}) ${reason(error)}`);
+  }
+  return lines.join("\n");
 }
 
 const clarificationWords: Record<ProjectLang, {
