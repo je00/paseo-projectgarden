@@ -22,7 +22,7 @@ Project Garden pairs Paseo's visual **Projects** sidebar page with the `pg` CLI 
 
 Stronger coding models are eager to take over everything—one vague prompt often produces a black-box run and a generic local optimum. Models can implement any path; humans decide product taste and the right production approach.
 
-Building on "interview-before-coding" skills like `grill-me` and `Superpowers`, Project Garden runs inside Paseo (an open-source ADE that unifies multiple coding agents in isolated Git worktrees across desktop and mobile) to make the whole workflow visually transparent and remove the friction of capturing ideas via a model-free **Ideas** inbox:
+Project Garden runs inside Paseo, an open-source development environment for multiple coding agents in isolated Git worktrees. Capture ideas on desktop or mobile without starting a model. When you’re ready to plan, the built-in `pg-grill` skill asks questions and records the decisions in your project plan.
 
 | Black-box vibe coding | Project Garden |
 |---|---|
@@ -118,7 +118,7 @@ paseo plugin install https://github.com/je00/paseo-projectgarden --path tools/pa
 ### Get running in 3 steps
 
 1. **Enable Projects in the sidebar**: Open **Settings > Sidebar** in Paseo and turn on **Projects**.
-2. **Install the managed toolchain**: Open **Projects** and use the first-run setup dialog to preview and install the managed `pg` command (`~/.local/bin/pg`, plus `pg.cmd` on Windows) and the three bundled core skills (`projectgarden-rules`, `dev-workflow`, `commit-style`). You can browse the **Projects** page and add projects even before installing the toolchain.
+2. **Install the managed toolchain**: Open **Projects** and use the first-run setup dialog to preview and install the managed `pg` command (`~/.local/bin/pg`, plus `pg.cmd` on Windows) and all six built-in skills (`projectgarden-rules`, `dev-workflow`, `commit-style`, `write-docs`, `pg-grill`, and `pg-domain-modeling`). You can browse the **Projects** page and add projects even before installing the toolchain.
 3. **Add your first project and start planning**: Click **+ Add project** to connect a Git repository (or initialize Git for a plain folder), then jot down your first idea in **Ideas** or click **Plan** to clarify requirements, split steps, and dispatch sessions.
 
 **Clean uninstall:** Before removing the Paseo plugin, use **Pre-uninstall cleanup** in **General** settings—or run `pg uninstall --dry-run` to preview and `pg uninstall --yes` to remove managed toolchain files cleanly (local plans are kept by default). See the [plugin overview](tools/paseo-plugin/OVERVIEW.md) for data paths and permissions, and the [pgtool README](tools/pgtool/README.md) (including [managed toolchain cleanup](tools/pgtool/README.md#managed-toolchain-cleanup)) for full CLI details.
@@ -129,7 +129,7 @@ paseo plugin install https://github.com/je00/paseo-projectgarden --path tools/pa
 
 ### Standalone CLI and agent plugin marketplaces
 
-You can use the `pg` CLI and standard Agent Skills without Paseo (any coding agent that reads Agent Skills can load them), or install the skills directly from the Claude Code and Codex plugin marketplaces:
+You can use `pg` and the skills without Paseo. Install the CLI separately. The `projectgarden` plugin on the Claude Code and Codex marketplaces includes all six skills.
 
 ```sh
 # Standalone pg CLI (requires Python 3.9+ and uv or pipx)
@@ -140,12 +140,10 @@ uv tool install "git+https://github.com/je00/paseo-projectgarden@pgtool-v<versio
 # Claude Code
 /plugin marketplace add https://github.com/je00/paseo-projectgarden
 /plugin install projectgarden@projectgarden
-/plugin install write-docs@projectgarden
 
 # Codex
 codex plugin marketplace add https://github.com/je00/paseo-projectgarden
 codex plugin add projectgarden@projectgarden
-codex plugin add write-docs@projectgarden
 ```
 
 See the [pgtool README](tools/pgtool/README.md) for the complete command reference.
@@ -159,7 +157,7 @@ git clone https://github.com/je00/paseo-projectgarden ~/Projects/projectgarden
 ~/Projects/projectgarden/install.sh
 ```
 
-`install.sh` links the skills into `~/.claude/skills/` and `~/.agents/skills/`, links subagents into `~/.claude/agents/`, installs `~/.local/bin/pg` from this checkout via `uv` (or `pipx`), and—if `paseo` is present—installs or reloads the `projectgarden` Paseo plugin without restarting the daemon. Rerun it after moving the repository or upgrading. If Paseo already manages your `pg` or one of those skill links, the script stops before editing files and directs you to run `pg uninstall --yes` first. With skills linked this way, do not also install them from the agent marketplace.
+`install.sh` links the skills into `~/.claude/skills/` and `~/.agents/skills/` and installs `~/.local/bin/pg` from this checkout via `uv` (or `pipx`). If `paseo` is present, it installs or reloads the `projectgarden` plugin without restarting the daemon. Rerun it after moving the repository or upgrading. If Paseo already manages your `pg` or one of those skill links, the script stops before editing files and directs you to run `pg uninstall --yes` first. With skills linked this way, do not also install them from the agent marketplace.
 
 For a Paseo-managed toolchain, run `pg toolchain status` to inspect installed paths and `pg uninstall --dry-run` to preview cleanup (see [managed toolchain cleanup](tools/pgtool/README.md#managed-toolchain-cleanup)).
 
@@ -168,14 +166,15 @@ For a Paseo-managed toolchain, run `pg toolchain status` to inspect installed pa
 ```text
 .claude-plugin/marketplace.json   Plugin marketplace manifest (read by Claude Code and Codex)
 plugins/
-  projectgarden/                  Plugin: planning rules, multi-session workflow, commit messages
+  projectgarden/                  Single agent plugin with six built-in skills
     .claude-plugin/plugin.json
     skills/projectgarden-rules/   Plans hold intent, Git and sessions supply status, checks cover claims, pushes & health
     skills/dev-workflow/          One step, one session: planning, taking a step to merge, deploy/release setup, path-triggered review
     skills/commit-style/          Commit, merge, and release message format and machine-read trailers
-  write-docs/                     Plugin: writing rules, skills, and prompts for AI sessions
-    skills/write-docs/
-    agents/docs-reviewer.md       Read-only review subagent
+    skills/write-docs/            Rules, skills, and prompts for AI sessions
+      references/docs-reviewer.md Cross-agent review checklist
+    skills/pg-grill/              Clarify requirements and record decisions in the managed plan
+    skills/pg-domain-modeling/    Define shared terms and document architecture decisions
 tools/pgtool/                     Standalone Python CLI (pg): project setup, taking steps, stamps, status, health, review
 tools/paseo-plugin/               Paseo plugin (paseo-projectgarden): Projects sidebar page, Model Table, "How it works"
 spec/                             Conventions, JSON Schemas, and fixtures tested by pgtool and downstream implementations
@@ -191,7 +190,7 @@ Skills use the Agent Skills format (`SKILL.md` plus `references/`), so a single 
 
 - **Agent plugins** (`plugins/<plugin>/`): bump `version` in `<plugin>/.claude-plugin/plugin.json`, record changes in its `CHANGELOG.md`, and tag `<plugin>--v<version>` after merging into `main` (the tag form Claude Code uses to resolve plugin dependencies). When adding, renaming, or removing a skill or plugin, update `.claude-plugin/marketplace.json` and run `claude plugin validate .`.
 - **CLI package** (`tools/pgtool/`): bump `__version__` in `tools/pgtool/src/pgtool/__init__.py`, record changes in `tools/pgtool/CHANGELOG.md`, and tag `pgtool-v<version>` after merging into `main`. Install by tag with `uv tool install "git+<URL>@pgtool-v<version>#subdirectory=tools/pgtool"`.
-- **Paseo plugin npm package** (`tools/paseo-plugin/`): bump `version` in `tools/paseo-plugin/package.json` and record changes in `tools/paseo-plugin/CHANGELOG.md`. After merging into `main`, run `npm publish` in `tools/paseo-plugin/` from that merge commit (`prepack` bundles `pg` and the three core skills), then tag `paseo-projectgarden-v<version>`.
+- **Paseo plugin npm package** (`tools/paseo-plugin/`): bump `version` in `tools/paseo-plugin/package.json` and record changes in `tools/paseo-plugin/CHANGELOG.md`. After merging into `main`, run `npm publish` in `tools/paseo-plugin/` from that merge commit (`prepack` bundles `pg` and all six built-in skills), then tag `paseo-projectgarden-v<version>`.
 - **Conventions and fixtures** (`spec/`): whenever parsing or derivation semantics change, update fixtures first, bump the convention version in [spec/README.md](spec/README.md), and record the entry.
 - **Sharing a single skill**: run `git subtree split --prefix=plugins/<plugin>/skills/<skill> -b <skill>-only` and push it to a read-only mirror. Changes go back into this repository, which remains the single master copy.
 

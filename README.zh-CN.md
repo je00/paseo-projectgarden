@@ -22,7 +22,7 @@ Project Garden 将 Paseo 侧栏「项目」页、`pg` 命令行与通用 Agent S
 
 大模型越强越容易“大包大揽”，一句模糊提示词换来的往往是黑盒过程与模型的局部最优解。模型能走通每条实现路径，但只有人能决定产品品味与生产路线。
 
-在 `grill-me`、`Superpowers` 等“先拷问再开发”的技能之上，Project Garden 依托 Paseo（统一接入多款编码代理、原生隔离 Git 工作副本并支持手机跨端的开源 ADE），用图形化界面把整条工作流变得透明，并用不接入模型的「想法」区消除随手提想法的心智负担：
+Project Garden 运行在开源开发环境 Paseo 中，让多款编码代理在隔离的 Git 工作副本中协作。你可以在电脑或手机上随手记下想法，无需调用模型。开始规划时，内置的 `pg-grill` 技能会逐轮追问，把决定写入项目计划。
 
 | 盲盒式 Vibe Coding | Project Garden |
 |---|---|
@@ -118,7 +118,7 @@ paseo plugin install https://github.com/je00/paseo-projectgarden --path tools/pa
 ### 三步开始使用
 
 1. **在侧栏启用「项目」**：打开 Paseo 的 **设置 > 侧栏**，开启 **项目** 入口。
-2. **安装托管工具链**：打开 **项目** 页，在首次安装引导弹窗中预览并一键安装托管的 `pg` 命令（`~/.local/bin/pg`，Windows 同时生成 `pg.cmd`）与内置的三项核心技能（`projectgarden-rules`、`dev-workflow`、`commit-style`）。未安装工具链前，也可以先浏览页面并接入项目。
+2. **安装托管工具链**：打开 **项目** 页，在首次安装引导弹窗中预览并一键安装托管的 `pg` 命令（`~/.local/bin/pg`，Windows 同时生成 `pg.cmd`）与全部六项内置技能（`projectgarden-rules`、`dev-workflow`、`commit-style`、`write-docs`、`pg-grill` 和 `pg-domain-modeling`）。未安装工具链前，也可以先浏览页面并接入项目。
 3. **接入首个项目并开始规划与派发**：点击 **+ 接入项目** 接入现有 Git 仓库（普通目录也可引导初始化 Git），在「想法」区随手记下第一个点子或点击 **规划**，即可开始澄清需求、拆步并派发会话。
 
 **一键干净卸载**：移除 Paseo 插件前，可在 **通用** 设置中点击 **卸载前清理**，或运行 `pg uninstall --dry-run` 预览、`pg uninstall --yes` 清理托管工具链文件（默认保留本地计划数据）。数据路径与权限说明见 [插件说明](tools/paseo-plugin/OVERVIEW.zh-CN.md)，命令行与清理细则见 [pgtool 说明](tools/pgtool/README.md) 与 [托管工具链清理](tools/pgtool/README.md#managed-toolchain-cleanup)。
@@ -129,7 +129,7 @@ paseo plugin install https://github.com/je00/paseo-projectgarden --path tools/pa
 
 ### 独立 CLI 与代理插件市场安装
 
-不安装 Paseo 插件也可以单独使用 `pg` 命令与通用 Agent Skills 技能（任意支持 Agent Skills 格式的编码代理均可加载），或直接通过 Claude Code / Codex 插件市场安装：
+在 Paseo 之外也可以使用 `pg` 和这些技能。请单独安装命令行工具。Claude Code 和 Codex 插件市场中的 `projectgarden` 插件已包含全部六项技能。
 
 ```sh
 # 单独安装 pg 命令行（需要 Python 3.9+ 及 uv 或 pipx）
@@ -140,12 +140,10 @@ uv tool install "git+https://github.com/je00/paseo-projectgarden@pgtool-v<versio
 # Claude Code
 /plugin marketplace add https://github.com/je00/paseo-projectgarden
 /plugin install projectgarden@projectgarden
-/plugin install write-docs@projectgarden
 
 # Codex
 codex plugin marketplace add https://github.com/je00/paseo-projectgarden
 codex plugin add projectgarden@projectgarden
-codex plugin add write-docs@projectgarden
 ```
 
 完整命令行参数与子命令参考见 [pgtool 说明](tools/pgtool/README.md)。
@@ -159,7 +157,7 @@ git clone https://github.com/je00/paseo-projectgarden ~/Projects/projectgarden
 ~/Projects/projectgarden/install.sh
 ```
 
-`install.sh` 会将技能软链到 `~/.claude/skills/` 和 `~/.agents/skills/`、将子代理软链到 `~/.claude/agents/`，用 `uv`（或 `pipx`）从当前工作副本安装 `~/.local/bin/pg`，并在检测到 `paseo` 命令时安装或热重载 `projectgarden` 插件（无需重启守护进程）。移动仓库路径或升级后重新执行即可。如果 `pg` 或对应技能链接已由 Paseo 托管，脚本会在改写前停下并提示先执行 `pg uninstall --yes`。使用此脚本链接技能后，请勿再从代理插件市场重复安装。
+`install.sh` 会将技能软链到 `~/.claude/skills/` 和 `~/.agents/skills/`，用 `uv`（或 `pipx`）从当前工作副本安装 `~/.local/bin/pg`，并在检测到 `paseo` 命令时安装或热重载 `projectgarden` 插件（无需重启守护进程）。移动仓库路径或升级后重新执行即可。如果 `pg` 或对应技能链接已由 Paseo 托管，脚本会在改写前停下并提示先执行 `pg uninstall --yes`。使用此脚本链接技能后，请勿再从代理插件市场重复安装。
 
 对于 Paseo 托管的工具链，可用 `pg toolchain status` 查看本机安装位置，用 `pg uninstall --dry-run` 预览清理（详见 [托管工具链清理](tools/pgtool/README.md#managed-toolchain-cleanup)）。
 
@@ -168,14 +166,15 @@ git clone https://github.com/je00/paseo-projectgarden ~/Projects/projectgarden
 ```text
 .claude-plugin/marketplace.json   代理插件市场清单（Claude Code 与 Codex 共用）
 plugins/
-  projectgarden/                  插件：项目规矩、多会话开发流程与提交说明
+  projectgarden/                  包含六项内置技能的代理插件
     .claude-plugin/plugin.json
     skills/projectgarden-rules/   计划只写意图、Git 与会话算状态、机器把关领步推送与代码健康
     skills/dev-workflow/          一步一个会话：规划、领步到合并、部署与发布配置及按路径触发审查
     skills/commit-style/          提交、合并与发版说明格式及机器读取的尾部字段
-  write-docs/                     插件：编写给 AI 会话阅读的规矩、技能与提示词
-    skills/write-docs/
-    agents/docs-reviewer.md       只读文档审查子代理
+    skills/write-docs/            编写给 AI 会话阅读的规矩、技能与提示词
+      references/docs-reviewer.md 跨代理通用的文档审查清单
+    skills/pg-grill/              追问澄清需求，把决定写入托管计划
+    skills/pg-domain-modeling/    统一术语并记录架构决策
 tools/pgtool/                     独立 Python CLI（pg）：接入项目、领步、凭证、状态、代码健康与复盘
 tools/paseo-plugin/               Paseo 插件（paseo-projectgarden）：「项目」侧栏页、模型表与「怎么运转」
 spec/                             机器可校验约定、JSON Schema 与认法样例，供 pgtool 及下游测试对照
@@ -191,7 +190,7 @@ install.sh                        本地开发安装脚本（Linux / macOS）
 
 - **代理插件**（`plugins/<plugin>/`）：更新 `<plugin>/.claude-plugin/plugin.json` 中的 `version` 并在其 `CHANGELOG.md` 记录变更，合入 `main` 后打标签 `<plugin>--v<version>`（Claude Code 依赖解析格式）。新增、改名或删除技能与插件时，同步更新 `.claude-plugin/marketplace.json` 并运行 `claude plugin validate .`。
 - **CLI 包**（`tools/pgtool/`）：更新 `tools/pgtool/src/pgtool/__init__.py` 中的 `__version__` 与 `tools/pgtool/CHANGELOG.md`，合入 `main` 后打标签 `pgtool-v<version>`。外部可通过 `uv tool install "git+<URL>@pgtool-v<version>#subdirectory=tools/pgtool"` 安装。
-- **Paseo 插件 npm 包**（`tools/paseo-plugin/`）：更新 `tools/paseo-plugin/package.json` 的 `version` 与 `tools/paseo-plugin/CHANGELOG.md`；合入 `main` 后在该合并提交的 `tools/paseo-plugin/` 目录执行 `npm publish`（`prepack` 会自动打包 `pg` 与三项核心技能），再打标签 `paseo-projectgarden-v<version>`。
+- **Paseo 插件 npm 包**（`tools/paseo-plugin/`）：更新 `tools/paseo-plugin/package.json` 的 `version` 与 `tools/paseo-plugin/CHANGELOG.md`；合入 `main` 后在该合并提交的 `tools/paseo-plugin/` 目录执行 `npm publish`（`prepack` 会自动打包 `pg` 与全部六项内置技能），再打标签 `paseo-projectgarden-v<version>`。
 - **约定与样例**（`spec/`）：解析或推导语义变化时先改样例、同步递增 [spec/README.md](spec/README.md) 的约定版本并记录变更。
 - **单独分享某项技能**：运行 `git subtree split --prefix=plugins/<plugin>/skills/<skill> -b <skill>-only` 推到只读镜像；修改一律回到本仓库，本仓库是唯一母本。
 
