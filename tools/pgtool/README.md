@@ -1,6 +1,6 @@
 # pgtool
 
-The Project Garden CLI, `pg`, takes work from plan to merge and deployment. Uses the Python standard library only and requires Python 3.9+. For the visual board, open the Projects page in the Paseo sidebar, provided by `tools/paseo-plugin/` in this repository.
+The Project Garden CLI, `pg`, takes work from plan to merge, deployment, and release. Uses the Python standard library only and requires Python 3.9+. For the visual board, open the Projects page in the Paseo sidebar, provided by `tools/paseo-plugin/` in this repository.
 
 ## Install
 
@@ -47,7 +47,7 @@ Verify the installation with `pg --version`. Onboard a new project by running `p
 | `pg next [--json]`, `pg take [<step>]`, `pg start <session> <branch>` | List resumable steps then ready steps; unnamed `pg take` claims the first claimable ready step, `pg start` resumes a branch; checks prerequisites, scopes, and slot limit and records model/effort |
 | `pg pause <step> --why <reason>` | Pause a step and release its slot. Keeps local-mode branches and branches already pushed in remote mode |
 | `pg check`, `pg reviewed`, `pg land [<step>] [--dry-run]` | Manage check stamps, security-path review records, and landing into main (merge failures tracked per branch head) |
-| `pg deploy mode show`, `set`, `template` | Inspect repository deploy modes, configure project defaults or per-repo overrides, and generate a blank `DEPLOY.md` template (`pg deploy mode --help` for usage) |
+| `pg deploy mode show`, `set`, `template` | Inspect repository deploy modes and scopes, configure project defaults or per-repo overrides (including `--local` or `--shared` scope), and generate a blank `DEPLOY.md` template (`pg deploy mode --help` for usage) |
 | `pg deploy [--local \| --shared]` | Run configured deployments. Record on this machine with `--local` or share under `refs/pg/deploy/` with `--shared`. Older settings keep `deploy/*` tags |
 | `pg release mode show`, `set`, `template` | Configure release tracking for the project or one repository. These commands do not publish a version |
 | `pg release target set`, `rm` | Manage package paths, tag prefixes and the primary version to display |
