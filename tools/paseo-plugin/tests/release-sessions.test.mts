@@ -10,7 +10,7 @@ import { runningStageItems } from "../client/live.ts";
 import { liveIndex, overlayLayers } from "../client/overlay.ts";
 import { RELEASE } from "../client/release-list.ts";
 import { runRow } from "../client/runs-store.ts";
-import { sessionBadge } from "../client/session-badge.ts";
+import { headerLook, sessionBadge } from "../client/session-badge.ts";
 import { findTarget, promptFor, type Target } from "../server/guard.ts";
 import { canAsk } from "../server/question-scope.ts";
 import { agent, layersInput, live, plugin, step } from "./fixtures.mts";
@@ -68,8 +68,8 @@ test("徽标是精简五瓣花、落到项目页，侧栏进行中算发布一�
   // 发布会话：同一朵花，去待发布清单，侧栏一行写「待发布清单」；发完清单空了去项目页
   const r = agent("rel", { labels: plugin("p", "release"), status: "running" });
   const shipping = runningStageItems(live(r), data).release[0]!;
-  assert.deepEqual([sessionBadge(r, data, [r])?.role, shipping.target, runRow(ZH, shipping, data, "P").title],
-    ["release", { kind: "req", project: "p", req: RELEASE }, "待发布清单"]);
+  assert.deepEqual([sessionBadge(r, data, [r])?.role, shipping.target, runRow(ZH, shipping, data, "P").title, headerLook(ZH, sessionBadge(r, data, [r])!, data).label],
+    ["release", { kind: "req", project: "p", req: RELEASE }, "待发布清单", "待发布"]);
   const empty = board({ release_list: { total: 0, outside: 0, outside_stages: [], groups: [] } });
   assert.deepEqual([sessionBadge(r, empty, [r])?.target, sessionBadge(r, empty, [r])?.task], [{ kind: "project", project: "p" }, "release"]);
 });

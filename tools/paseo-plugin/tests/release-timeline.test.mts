@@ -27,7 +27,7 @@ test("待发布入口卡：清单有步才画、写受影响目标；能当一�
   assert.equal(releaseEntry(ZH, releaseListIn(full())), null);
   const detail = full({ ...BOTH, release_list: list([{ step: "s1", name: "S1", targets: [rel("cli", null), rel("web", null, true)] }, { step: "s2", name: "S2" }]) });
   assert.deepEqual(releaseEntry(ZH, releaseListIn(detail)), { head: "待发布：2 步", sub: ["目标：web · cli ·", "待发布清单 ›"] });
-  assert.deepEqual(releaseEntry(EN, releaseListIn(detail))?.head, "To release: 2 steps");
+  assert.deepEqual(releaseEntry(EN, releaseListIn(detail))?.head, "To release: 2\u00a0steps");
   const data = { rows: [], overview: { waiting: [] }, project_details: [detail] };
   assert.deepEqual([reqStillThere(data, "p", RELEASE), viewSteps(data, "p", RELEASE)], [true, ["s1", "s2"]]);
   const parsed = layersSchema.parse({ ...layersInput(detail), rows: [row("r", "release", { status_code: "merged" })] });
