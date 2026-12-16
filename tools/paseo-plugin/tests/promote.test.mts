@@ -118,17 +118,19 @@ describe("勾了自动立项、自动澄清", () => {
       /If you created only one, continue in this session following “Auto promotion”/]],
   ];
 
-  test("四种入口和两种归类方式的中英文开场白：人工提示替代追问补 --skill，自动版保持 --skill auto", () => {
+  test("四种入口和两种归类方式的中英文开场白：人工提示自定义技能不可用时补 --skill pg-grill，自动版保持 --skill auto", () => {
     for (const [lang, subject, title, want] of cases) {
       const { t, text } = say(lang, { ...subject, auto: true });
       assert.deepEqual([t.title, t.auto], [title, "dialog"]);
       for (const re of want) assert.match(text, re, `${lang} ${subject.kind}`);
-      assert.doesNotMatch(text, /Questioning|当面追问|ask them directly|替代追问|fell back/);
+      assert.doesNotMatch(text, /Questioning|当面追问|ask them directly|grill_skill|--skill pg-grill/);
       const zh = lang === "zh";
       const prefix = subject.kind === "clarify" ? "`pg req confirm alpha`"
-        : "candidate" in subject ? (zh ? "`pg req confirm cand1`（短名另起了就换成另起的；" : "`pg req confirm cand1` (with the other short name if you picked one; ")
+        : "candidate" in subject ? (zh ? "`pg req confirm cand1`（若改了短名，请用新短名。" : "`pg req confirm cand1` (use the new short name if you renamed it, and ")
         : (zh ? "`pg req confirm <短名>`" : "`pg req confirm <short-name>`");
-      const manualHint = `${prefix}${"candidate" in subject ? "" : zh ? "（" : " ("}${zh ? "替代追问时按「Questioning」补上 `--skill`）" : "if questioning fell back, add `--skill` per “Questioning”)"}`;
+      const fallback = zh ? "仅在配置的 `grill_skill` 不可用而改用内置追问时加 `--skill pg-grill`）"
+        : "add `--skill pg-grill` only if the configured `grill_skill` was unavailable and you used the built-in skill)";
+      const manualHint = prefix + ("candidate" in subject ? "" : zh ? "（" : " (") + fallback;
       for (const s of subject.kind === "group" ? [{ ...subject, clarifyMode: "shared" as const }, { ...subject, clarifyMode: "per-requirement" as const }] : [subject]) {
         const manual = say(lang, s).text;
         assert.ok(manual.includes(manualHint), `${lang} ${s.kind}`);

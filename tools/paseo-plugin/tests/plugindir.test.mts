@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { isAbsolute, join, resolve } from "node:path";
 import { test } from "node:test";
+import fixture from "../../../spec/fixtures/toolchain.json" with { type: "json" };
 import { createBundleLookup, locateBundle, type PluginBundle } from "../server/plugindir.ts";
 
 const root = resolve("sample checkout");
 const directory = join(root, "tools", "paseo-plugin");
 const bundled = { pgSource: join(directory, "bundled"), skills: join(directory, "bundled", "skills") };
 const source = { pgSource: join(root, "tools", "pgtool", "src"), skills: join(root, "plugins", "projectgarden", "skills") };
-const skills = ["projectgarden-rules", "dev-workflow", "commit-style"];
+const skills = fixture.skills;
 
 function files({ pgSource, skills: skillDir }: PluginBundle) {
   return [join(pgSource, "pgtool", "__init__.py"), ...skills.map((skill) => join(skillDir, skill, "SKILL.md"))];
@@ -41,8 +42,10 @@ test("包内路径优先，只有目录安装能回退到完整的源码工具�
       },
       isFile: async (path) => { paths.push(path); return present.includes(path); },
     });
-    if (expected) assert.deepEqual(await attempt, expected);
-    else await assert.rejects(attempt, /toolchain/i);
+    if (expected) {
+      assert.deepEqual(await attempt, expected);
+      for (const file of files(expected)) assert.ok(paths.includes(file), file);
+    } else await assert.rejects(attempt, /toolchain/i);
     if (kind !== "directory" || expected === bundled) {
       assert.ok(paths.every((path) => files(bundled).includes(path)), kind);
     }

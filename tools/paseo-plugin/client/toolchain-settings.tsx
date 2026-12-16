@@ -51,7 +51,7 @@ function wordColor(styles: Styles, word: Word | null): string {
   return styles.muted.color;
 }
 
-/** 技能目录那行的说明：关着的一句；三个技能一样的写个数和一个词，不一样的逐个写。 */
+/** 技能目录那行的说明：关着的一句；所有技能状态一样的写个数和一个词，不一样的逐个写。 */
 function dirHint(i18n: I18n, view: DirView, count: number): string {
   if (view.word === "off") return i18n.t("toolchain.section.offHint", { state: i18n.t("toolchain.state.off") });
   if (view.word === "unused") return i18n.t("toolchain.state.unused");

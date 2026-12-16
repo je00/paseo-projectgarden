@@ -2,6 +2,7 @@
 // 仓库 Git 钩子按仓库汇总、清理预案按种类分组和摘要。一份造出来的 pg toolchain status 喂各函数，用例都是表。跑法：npm test。
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import fixture from "../../../spec/fixtures/toolchain.json" with { type: "json" };
 import type { ToolchainInventory } from "../shared/toolchain.ts";
 import {
   agentName,
@@ -30,9 +31,9 @@ type Repo = ToolchainInventory["hook_repos"][number];
 type SkillState = Dir["skills"][number]["state"];
 type HookState = Repo["hooks"][number]["state"];
 
-const NAMES = ["projectgarden-rules", "dev-workflow", "commit-style"];
+const NAMES = fixture.skills;
 function dir(path: string, state: "on" | "off", skills: SkillState[], exists = true): Dir {
-  return { path, state, mode: "link", exists, skills: NAMES.map((name, i) => ({ name, path: `${path}/${name}`, state: skills[i] })) };
+  return { path, state, mode: "link", exists, skills: NAMES.map((name, i) => ({ name, path: `${path}/${name}`, state: skills[i] ?? "missing" })) };
 }
 const HOOKS = ["commit-msg", "pre-commit", "pre-merge-commit", "pre-push"] as const;
 /** states 里写 "foreign*" 是豁免的外部钩子；extra.bypassed 是 core.hooksPath 指到别处。 */
@@ -45,11 +46,11 @@ function repo(path: string, states: (HookState | "foreign*")[], extra: Partial<R
   return { name: path, path, hooks_path: `${path}/.git/hooks`, hooks, ...extra };
 }
 
-const AGENTS = dir("/h/.agents/skills", "on", ["missing", "missing", "missing"], false);
-const MIXED = dir("/h/.claude/skills", "on", ["external", "missing", "missing"]);
-const OWN = dir("/h/.codex/skills", "on", ["external", "external", "external"]);
-const ABSENT_AGENT = dir("/h/.gemini/skills", "off", ["missing", "missing", "missing"], false);
-const OFF = dir("/h/.gemini/config/skills", "off", ["missing", "missing", "missing"]);
+const AGENTS = dir("/h/.agents/skills", "on", [], false);
+const MIXED = dir("/h/.claude/skills", "on", ["external"]);
+const OWN = dir("/h/.codex/skills", "on", NAMES.map(() => "external"));
+const ABSENT_AGENT = dir("/h/.gemini/skills", "off", [], false);
+const OFF = dir("/h/.gemini/config/skills", "off", []);
 
 function inventory(state: ToolchainInventory["state"]): ToolchainInventory {
   const pg = { path: "/h/.local/bin/pg", state: "missing" as const, version: null };
@@ -117,11 +118,12 @@ test("首次卡片列检测到的目录（外部已有的技能不覆盖）、pg
 test("技能目录那行：一样的写一个词、不一样逐个写，关着的目录在写手动关闭、没建过写未启用；外部已有的和同意前都没有开关", () => {
   const rows: [Dir, boolean, string | null, string, boolean][] = [
     [AGENTS, true, "missing", "", true],
-    [MIXED, true, null, "projectgarden-rules external,dev-workflow missing,commit-style missing", true],
+    [MIXED, true, null, ["projectgarden-rules external", ...NAMES.slice(1).map((name) => `${name} missing`)].join(), true],
     [OWN, true, "external", "", false],
     [OFF, true, "off", "", true],
     [ABSENT_AGENT, true, "unused", "", true],
-    [dir("/x", "on", ["managed", "managed-copy", "broken"]), false, null, "projectgarden-rules managed,dev-workflow copy,commit-style broken", false],
+    [dir("/x", "on", ["managed", "managed-copy", "broken", "external", "managed", "missing"]), false, null,
+      "projectgarden-rules managed,dev-workflow copy,commit-style broken,write-docs external,pg-grill managed,pg-domain-modeling missing", false],
   ];
   for (const [entry, canToggle, word, skills, toggle] of rows) {
     const view = dirView(entry, canToggle);
