@@ -1,6 +1,7 @@
 """Deployment markers and release targets derived from configuration and Git history."""
 from bisect import bisect_left
 import datetime
+from pathlib import Path
 import re
 
 from . import clock
@@ -9,7 +10,7 @@ from . import githistory as G
 from . import oscompat as OS
 from . import planindex
 from . import reviewpatch as R
-from .parse import cells
+from .parse import cells, release_problems
 from .i18n import translator
 
 t = translator(__name__)
@@ -67,6 +68,18 @@ def release(config, repo):
     targets = setting.get('targets', [{'name': 'default', 'tag_prefix': 'v'}])
     primary = next((r for r in targets if r.get('primary')), targets[0])
     return dict(setting, targets=[dict(r, primary=r is primary) for r in targets])
+
+
+def guide_problems(directory, setting):
+    if setting['mode'] != 'manual':
+        return []
+    try:
+        text = (Path(directory) / 'RELEASE.md').read_text(encoding='utf-8') if directory else None
+    except FileNotFoundError:
+        return [t('Missing RELEASE.md at the repository root. Run pg release mode template to generate one')]
+    except (OSError, UnicodeError):
+        text = None
+    return release_problems(text)
 
 
 def release_flags(config):

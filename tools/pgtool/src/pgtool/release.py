@@ -6,6 +6,7 @@ from . import core as C
 from . import delivery as D
 from . import deploymode
 from . import land as L
+from . import parse as P
 from . import planstore as PS
 from .i18n import translator, using
 
@@ -33,11 +34,17 @@ def parser(group):
     return root, actions.choices
 
 
+def guide_errors(repo, setting):
+    return [f"{repo} RELEASE.md: {msg}" for msg in D.guide_problems(dict(C.REPOS).get(repo), setting)]
+
+
 def show():
     for repo in C.CFG['repos']:
         setting = D.release(C.CFG, repo)
         label = {'auto': t('automatic'), 'manual': t('manual'), 'none': t('no release')}[setting['mode']]
         print(t('{repo}: {mode}', repo=repo['name'], mode=label), setting.get('command', ''))
+        for problem in guide_errors(repo['name'], setting):
+            print('  ' + problem)
         for target in setting['targets']:
             print('  ' + target['name'], target['tag_prefix'] + '*', ', '.join(target.get('paths', ['**'])),
                   t('(primary)') if target['primary'] else '')
@@ -77,6 +84,11 @@ def change(raw, args):
                     target.pop('primary', None)
                 current['primary'] = True
     D.validate_release(setting)
+    if args.group == 'mode' and args.mode == 'manual':
+        errors = [error for repo in raw['repos'] if repo.get('release', raw.get('release')) is setting
+                  for error in guide_errors(repo['name'], setting)]
+        if errors:
+            raise ValueError('\n'.join(errors))
 
 
 def main(argv, config):
@@ -89,8 +101,10 @@ def main(argv, config):
         if config:
             C.load_config(config, read_only=args.action in ('template', 'show'))
         if args.action == 'template':
-            with using(PS.project_language(C.CFG.get('language') if config else None)):
-                print(t('# Release instructions\n\n## Preparation\n\n## Publication\n\n## Verification'))
+            lang = PS.project_language(C.CFG.get('language') if config else None)
+            with using(lang):
+                print(t('# Release instructions\n') + ''.join('\n## %s\n' % title for title in P.RELEASE_SECTIONS[lang]),
+                      end='')
             return
         if not config:
             L.die(t('Run this command in a registered project'))

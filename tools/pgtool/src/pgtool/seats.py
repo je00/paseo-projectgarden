@@ -147,7 +147,7 @@ def shown_lines(d):
 
 def brief(d, key=None, session=None, *, cwd=None):
     """开工提示（pg brief）：你是做哪一步的会话、它占着的分支和工作副本；不是做一步的会话列占着的步和接下来的几步。
-    配置 read_first 写了这种会话（规划、做一步、部署）要先读的，第二行列出来。"""
+    配置 read_first 写了这种会话（规划、做一步、部署、发布）要先读的，第二行列出来。"""
     now = d['now']
     if session and not key:
         key = next((C.line_key(s['name']) for s in d['sessions'] if session in A.session_ids(s)), None)
@@ -157,7 +157,7 @@ def brief(d, key=None, session=None, *, cwd=None):
                  (key and C.line_key(row['name']) == C.line_key(key)) or
                  (session and any(session in A.session_ids(s) for s in d['facts'][row['step']].get('sessions', [])))), None)
     kind = P.session_kind(key, C.CFG.get('name', ''))
-    fixed = key in C.fixed_roles() or kind in ('plan', 'deploy')
+    fixed = key in C.fixed_roles() or kind in ('plan', 'deploy', 'release')
     if not mine and not fixed and cwd and not key:
         mine = next((row for row in st['taken'] if A.in_dirs(cwd, [os.path.realpath(p) for p in row['paths']])), None)
     who = (t('This session is working on "{step}"', step=mine['name']) if mine else
