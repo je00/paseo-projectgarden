@@ -10,6 +10,7 @@
 事件：代理的钩子往项目的事件目录里写，一个会话一个文件 `<agent>-<session>.jsonl`，一行一条
 `{"ts", "agent", "session", "cwd", "kind": start|stop|waiting|error, "text", "paseo_session_id"?}`；看板只读每个文件最后一行。
 """
+from concurrent.futures import ThreadPoolExecutor
 import datetime
 import glob
 import json
@@ -25,7 +26,7 @@ from . import sessiontree
 
 STALE = 15 * 60     # Codex：会话记录这么久没动就不算在干活
 KINDS = ('start', 'stop', 'waiting', 'error')
-PASEO_TIMEOUT = 0.8
+PASEO_TIMEOUT = 3.0  # 会话列表和待批准两条命令共用；守护进程没起时命令立即非零退出，不会等满
 PASEO_UNREAD = object()
 PASEO = 'paseo'
 BRANCH_SESSION_KEYS = {'claude': 'claudesession', 'codex': 'codexsession', PASEO: 'paseosession'}
@@ -254,14 +255,19 @@ def paseo_snapshot(*, permissions=True):
     if not exe:
         return None
     deadline = time.monotonic() + PASEO_TIMEOUT
-    listed = _paseo_json(exe, ['ls', '--global', '--all', '--json'], deadline)
+    listing = ['ls', '--global', '--all', '--json']
+    if permissions:  # 两条命令各起一次 CLI，并行拉省掉一次启动时间
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            listed, permits = (f.result() for f in [pool.submit(_paseo_json, exe, listing, deadline),
+                                                     pool.submit(_paseo_json, exe, ['permit', 'ls', '--json'], deadline)])
+    else:
+        listed, permits = _paseo_json(exe, listing, deadline), None
     if listed is None:
         return None
     out = {s['id']: s for r in listed if (s := _paseo_row(r)) is not None}
     if not permissions:  # paseo_effort needs the exact session ID, including descendants.
         return out
     if any(s['state'] != 'closed' and not s['archived'] for s in out.values()):
-        permits = _paseo_json(exe, ['permit', 'ls', '--json'], deadline)
         if permits is None:
             return None
         for row in permits:

@@ -7,6 +7,7 @@ from shlex import quote
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import threading
 from types import SimpleNamespace
 import time
 import unittest
@@ -60,9 +61,52 @@ class SessionActivitySpec(unittest.TestCase):
 
     @staticmethod
     def snapshot(rows, permits=()):
+        # 两条命令并行拉，按子命令给回复，不按调用先后。
+        replies = {'ls': rows, 'permit': permits}
         with (patch.object(agents, 'paseo_command', return_value='paseo'),
-              patch.object(agents, '_paseo_json', side_effect=[rows, permits])):
+              patch.object(agents, '_paseo_json', side_effect=lambda exe, args, deadline: replies[args[0]])):
             return agents.paseo_snapshot()
+
+    def test_Paseo快照并行拉会话列表和待批准_两条共用三秒期限(self):
+        rows = [dict(id='main', name='校对清单', cwd='/work', provider='claude/sample', status='idle')]
+        replies = {'ls': rows, 'permit': [{'agentId': 'main', 'description': '请确认'}]}
+        barrier = threading.Barrier(2, timeout=5)
+        deadlines = []
+
+        def fetch(exe, args, deadline):
+            deadlines.append(deadline)
+            barrier.wait()  # 串行拉时第一条等不到第二条，这里抛 BrokenBarrierError
+            return replies[args[0]]
+
+        with (patch.object(agents, 'paseo_command', return_value='paseo'),
+              patch.object(agents, '_paseo_json', side_effect=fetch)):
+            began = time.monotonic()
+            snapshot = agents.paseo_snapshot()
+        self.assertEqual(snapshot['main']['waiting'], '请确认')
+        self.assertEqual(len(deadlines), 2)
+        self.assertEqual(deadlines[0], deadlines[1])
+        self.assertAlmostEqual(deadlines[0] - began, 3.0, delta=0.5)
+
+    def test_Paseo快照列表读不到就整份读不到_只有开着的会话才要待批准(self):
+        row = dict(id='main', name='校对清单', cwd='/work', provider='claude/sample', status='idle')
+        for why, rows, permits, expect in (
+                ('列表读不到', None, [], None),
+                ('有开着的会话、待批准读不到', [row], None, None),
+                ('会话都关了、待批准读不到', [dict(row, status='closed')], None, ['main']),
+                ('会话都归档了、待批准读不到', [dict(row, archivedAt='2026-12-15T00:00:00Z')], None, ['main'])):
+            with self.subTest(why):
+                got = self.snapshot(rows, permits)
+                self.assertEqual(None if got is None else sorted(got), expect)
+        calls = []
+
+        def listing(exe, args, deadline):
+            calls.append(args[0])
+            return [row]
+
+        with (patch.object(agents, 'paseo_command', return_value='paseo'),
+              patch.object(agents, '_paseo_json', side_effect=listing)):
+            self.assertEqual(sorted(agents.paseo_snapshot(permissions=False)), ['main'])
+        self.assertEqual(calls, ['ls'])
 
     def test_宿主子会话合并到主会话并保留等批入口(self):
         main = dict(id='main', name='示例项目 校对清单', cwd='/work', provider='codex/sample', status='idle')

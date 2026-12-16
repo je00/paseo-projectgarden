@@ -6,8 +6,9 @@ import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { ADVANCE_DEPLOY, ADVANCE_DONE, autoDeployExhausted, type Layers, layersSchema, type Row, type StepData, type StepRow, stepRowsOf } from "../shared/board.ts";
 import { blockerLook } from "../client/detail.ts";
-import { advanceAutoDeploy, liveSnapshot, NOT_READY } from "../client/live.ts";
+import { advanceAutoDeploy, type LiveAgent, liveSnapshot, NOT_READY } from "../client/live.ts";
 import { requirementRowStatus, stageDot, stageRows } from "../client/sections.ts";
+import { sessionBadge } from "../client/session-badge.ts";
 import { rowStatus } from "../client/status.ts";
 import {
   liveIndex,
@@ -137,6 +138,14 @@ describe("一步叠上它的 Paseo 主会话", () => {
       assert.deepEqual([out.mark, out.running, out.action?.id ?? null], expect);
     });
 
+  test("停了没合并以后又动过（续跑完一轮、pg 还没重算）：本轮结束、空闲的动静晚过停下时刻 1 秒以上才改会话空闲", () => {
+    const AT = 1_800_000_000;
+    for (const [state, activeAt, stoppedAt, want] of [
+      ["finished", AT * 1000 + 1001, AT, "session-idle"], ["finished", AT * 1000 + 1000, AT, "stopped-unmerged"], ["idle", null, AT, "stopped-unmerged"],
+      ["error", AT * 1000 + 60_000, AT, "stopped-unmerged"], ["idle", AT * 1000 + 60_000, null, "stopped-unmerged"], ["run", null, AT, "developing"],
+    ] as const) assert.equal(overlayStep(started("stopped-unmerged"), { ...at(state), activeAt }, false, stoppedAt).mark, want, `${state} ${activeAt} ${stoppedAt}`);
+  });
+
   test("停着（本轮结束、空闲、出错）：开发中、合并中、审查中、已暂停改叫会话空闲，接手收掉", () => {
     for (const state of ["finished", "idle", "error"] as const)
       for (const mark of ["developing", "merging", "in-review", "paused"]) {
@@ -245,7 +254,7 @@ describe("整份看板叠上实时会话", () => {
       assert.deepEqual([action?.id, action?.session_id, action?.session_parent_id], ["reply", child.id, "main"]);
   });
 
-  test("待你处理保留停下的会话和时间，会话再跑或等批后收起旧提示", () => {
+  test("待你处理保留停下的会话和时间，会话再跑、等批或续跑完一轮停着（动静晚过停下时刻）后收起旧提示", () => {
     const base = board({ s1: { mark: "stopped-unmerged" } });
     const stopped = { at: 1800000000, seconds: 901, session: "样例会话", session_id: "a1" };
     const action = { id: "stopped-unmerged", step: "s1", session_id: "a1" };
@@ -256,12 +265,31 @@ describe("整份看板叠上实时会话", () => {
     });
     assert.deepEqual(data.overview.waiting[0].stopped, stopped);
     assert.equal(rowStatus(ZH, data.rows[0]), "停了没合并");
-    for (const l of [s1Running, live(agent("a1", { status: "running", pending: 1, labels: plugin("p", "start", { "pg.step": "s1" }) }))]) {
+    const s1 = (over: Partial<LiveAgent>) => live(agent("a1", { labels: plugin("p", "start", { "pg.step": "s1" }), ...over }));
+    const quiet = overlayLayers(data, liveIndex(s1({ activeAt: stopped.at * 1000 }), data));
+    assert.deepEqual([quiet.overview.waiting_count, stepRowsOf(quiet.project_details[0])[0].mark], [1, "stopped-unmerged"]);
+    for (const l of [s1Running, s1({ status: "running", pending: 1 }), s1({ activeAt: stopped.at * 1000 + 60_000 })]) {
       const next = overlayLayers(data, liveIndex(l, data));
       assert.equal(next.overview.waiting_count, 0);
       assert.equal(next.rows[0].status_code, "ready");
       assert.notEqual(stepRowsOf(next.project_details[0])[0].mark, "stopped-unmerged");
     }
+  });
+
+  test("同一步多会话不串扰：等批的旧会话土黄，在跑的蓝、空闲的灰；回话入口照指向旧会话", () => {
+    const onF1 = plugin("p", "start", { "pg.step": "f1" });
+    const [old, running, idle] = [agent("old", { labels: onF1, pending: 1 }), agent("run", { labels: onF1, status: "running" }), agent("idle", { labels: onF1 })];
+    const reply = { project: "p", req: null, step: "f1", code: "reply", action: { id: "reply", step: "f1", session_id: "old" }, blocking_steps: [] };
+    const base = board();
+    const raw = layersSchema.parse({ ...base, overview: { ...base.overview, waiting: [reply], waiting_count: 1 } });
+    const all = [old, running, idle];
+    const data = overlayLayers(raw, liveIndex(live(...all), raw));
+    assert.deepEqual(all.map((a) => sessionBadge(a, data, all)?.tone), ["warning", "info", "muted"]);
+    assert.deepEqual(data.overview.waiting.map((w) => w.action?.session_id), ["old"]);
+    // 旧会话不在快照里（另一台设备、快照没追上），pg 给的回话指着它：空闲的那个照样灰；单独停下等你回话的照样土黄
+    raw.project_details[0]!.fixes.steps[0]!.mark = "action-needed";
+    assert.equal(sessionBadge(idle, raw, [idle])?.tone, "muted");
+    assert.equal(sessionBadge(agent("old", { labels: onF1 }), raw, [idle])?.tone, "warning");
   });
 
   test("快照没到、没对上任何会话：原样返回", () => {
@@ -470,9 +498,12 @@ describe("步骤详情叠上它的 Paseo 会话", () => {
     const inbox = stepData({ waiting: [{ ...reply, code: "inbox-respond", action: null }] });
     assert.equal(overlayStepData(inbox, at("run")).mark, "action-needed");
   });
-  test("停着的：live 是会话此刻怎样，等你回话照留；没对上的 live 是 null", () => {
+  test("停着的：live 是会话此刻怎样，等你回话照留，停了没合并只在动静晚过停下时刻时收起；没对上的 live 是 null", () => {
     const idle = overlayStepData(stepData({ mark: "developing" }), at("idle"));
     assert.deepEqual([idle.mark, idle.live, idle.waiting.length], ["session-idle", "idle", 2]);
+    const stopped = { ...reply, code: "stopped-unmerged", stopped: { at: 1_800_000_000, seconds: 901, session: null, session_id: null } };
+    const view = (activeAt: number) => overlayStepData(stepData({ mark: "stopped-unmerged", waiting: [stopped] }), { ...at("finished"), activeAt });
+    assert.deepEqual([view(1_800_000_060_000), view(1_800_000_000_000)].map((v) => [v.mark, v.waiting.length]), [["session-idle", 0], ["stopped-unmerged", 1]]);
     assert.equal(overlayStepData(stepData(), null).live, null);
   });
 });

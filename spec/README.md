@@ -6,7 +6,7 @@
 - Timing observations for built-in test health: `times.schema.json`. A suite using `runner: times` writes JSON or JUnit XML to `{out}`.
 - Fixtures: files under `fixtures/` pair given inputs with expected outputs. Tests under `tools/pgtool/tests/` run every case. Downstream implementations can pin this directory by commit and run the same fixtures against their own code.
 
-Convention version 142. Bump the version and add an entry under [Changes](#changes) when introducing or changing a documented command or protocol, or when a fixture's expected output changes. Adding fixtures for existing behavior leaves the version unchanged.
+Convention version 143. Bump the version and add an entry under [Changes](#changes) when introducing or changing a documented command or protocol, or when a fixture's expected output changes. Adding fixtures for existing behavior leaves the version unchanged.
 
 ## Fixtures
 
@@ -187,7 +187,7 @@ Same-tree `--no-ff` merge commits (whose parent is the checked branch tip) and e
 
 ### Sessions
 
-- `pg` locates the Paseo CLI via `PASEO_CLI` or standard install paths. It reads `ls --global --all --json`, including background and archived rows, and matches approval prompts via `permit ls --json` (`agentId`). Both share a 0.8s timeout. If either required response is missing or unreadable, `pg` falls back to native session sources.
+- `pg` locates the Paseo CLI via `PASEO_CLI` or standard install paths. It reads `ls --global --all --json`, including background and archived rows, and matches approval prompts via `permit ls --json` (`agentId`). With approval prompts requested, both commands run in parallel and share a 3s deadline; a stopped daemon fails them at once. If either required response is missing or unreadable, `pg` falls back to native session sources.
 - Paseo reports `provider` as `<provider>/<full-model>` (or `<provider>` alone) and `thinking` as effort. Split on the first `/` only. Missing model or effort falls back to the start record. Default `auto` counts as unreadable effort.
 - Before project matching, follow `labels["paseo.parent-agent-id"]` across the snapshot, including `background: true` sessions, and fold descendants into the top unarchived ancestor. A missing or archived parent ends the chain. `labels["pg.plugin"] == "projectgarden"` starts an independent tree, including its own descendants. Cyclic chains stay separate. Folded descendants have no separate session links. Only unarchived descendants whose state is other than `closed` contribute activity.
 - A session's own approval takes priority, then the pending approval of the descendant with the newest `updatedAt`. Both produce `wait`. Otherwise initialization, running, active `backgroundWork`, a running descendant, or paired native activity produces `busy`. The session's own `idle`, `error`, or `closed` state supplies the fallback. Busy work keeps the main session as its open target. A descendant approval's `reply` uses the waiting descendant's Paseo ID, its title (falling back to the main session title), and its approval description. The existing 24-hour window for waiting events still applies.
@@ -957,6 +957,7 @@ Status includes prospective installation paths before consent. `pg quota --json`
 
 ## Changes
 
+- 143: Read the Paseo session list and approval prompts in parallel under a shared 3s deadline instead of one after the other within 0.8s.
 - 142: Link auto-advance steps to their planning session in Paseo and detach unarchived steps at finish. Report detachment failures alongside archive failures.
 - 141: Add the read-only `pg step rm` preview, revision checks and confirmed inbox cleanup. Include archived dependents in removal blockers.
 - 140: Trim project names at onboarding, normalize board slugs and new managed directory names, match sessions with padded project names, and include project IDs and keys in hook groups.
