@@ -92,18 +92,16 @@ def change(raw, args):
 
 
 def main(argv, config):
-    if argv[:1] == ['status']:
+    if not argv or argv[0] not in ('mode', 'target'):
         if not config:
             L.die(t('Run this command in a registered project'))
-        C.load_config(config, read_only=True)
+        C.load_config(config, read_only=argv[:1] == ['status'] or '--dry-run' in argv)
         try:
-            return releaserun.status(argv[1:])
+            return releaserun.main(argv)
         except L.Stop as error:
             L.die(error.msg, error.code)
         except (ValueError, OSError) as error:
             L.die(str(error), 3)
-    if not argv or argv[0] not in ('mode', 'target'):
-        L.die(t('Use pg release mode or pg release target'))
     group = argv[0]
     args = parser(group)[0].parse_args(argv[1:])
     args.group = group

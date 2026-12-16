@@ -187,7 +187,8 @@ class DeployModeCommand(unittest.TestCase):
     def test_automatic_release_checks_remote_tags(self):
         p = self.project
         command = ('test "$(git rev-parse HEAD)" = {commit} && cd {root} && '
-                   'if git tag -l v1.0.0 | grep -q .; then git push origin v1.0.0; else git tag v1.0.0; fi')
+                   'if git tag -l v1.0.0 | grep -q .; then git commit --allow-empty -qm "chore(release): app 1.0.1" '
+                   '&& git tag v1.0.1 && git push origin main v1.0.1; else git tag v1.0.0; fi')
         p.init_layout(repos=[{'name': 'app', 'path': '.'}], deploy=True, release={'mode': 'auto', 'command': command})
         p.git(p.root, 'checkout', '-qb', 'feat-x')
         p.commit(p.root, 'x/item', 'x', 'fix: item\n\nStep: A1')
@@ -202,4 +203,43 @@ class DeployModeCommand(unittest.TestCase):
                 for word in case['output']:
                     self.assertIn(word, r.stdout + r.stderr)
                 self.assertEqual(len(list(logs.glob('app-*.log'))), case['logs'])
+                if case['args'] == ['--dry-run']:
+                    self.assertFalse(p.state_path('land-app.lock').exists())
+                    self.assertFalse(logs.exists())
                 self.assertEqual(Path(p.plan_path('steps/done/feat-x.md')).is_file(), case.get('archived', False))
+
+    def test_release_recovers_from_failed_command_and_rejects_conflicts(self):
+        p = self.project
+        command = 'git tag -a v1.2.3 -m Final && git push origin v1.2.3 && echo failed && exit 7'
+        p.init_layout(repos=[{'name': 'app', 'path': '.'}], deploy=True, release={'mode': 'auto', 'command': command})
+        git = lambda *args: p.git(p.root, *args).stdout.strip()
+        git('checkout', '-qb', 'feat-x')
+        p.commit(p.root, 'x/file', 'x', 'feat: item\n\nStep: A1')
+        git('tag', 'v9.0.0')
+        git('push', '-q', 'origin', 'v9.0.0')
+        git('checkout', '-q', 'main')
+        info = lambda: json.loads(p.pg('release', 'status', '--json', check=True).stdout)['repos'][0]
+        self.assertIsNone(info()['targets'][0]['base'])
+        self.assertEqual(p.pg('release', '--mark', 'v9.0.0').returncode, 2)
+        git('merge', '--no-ff', '-q', 'feat-x')
+        p.commit(p.root, 'notes', 'updated', 'docs: details')
+        git('push', '-q', 'origin', 'main')
+        result = p.pg('release')
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn('v1.2.3', result.stderr)
+        self.assertIn('--mark', result.stderr)
+        log, = p.state_path('release-logs').glob('*.log')
+        self.assertIn('failed', log.read_text())
+        self.assertTrue(Path(p.plan_path('steps/feat-x.md')).exists())
+        git('tag', '-f', 'v1.2.3', 'HEAD^')
+        conflict = p.pg('release', '--mark', 'v1.2.3')
+        self.assertEqual(conflict.returncode, 2)
+        for ref in ('HEAD', 'HEAD^'):
+            self.assertIn(git('rev-parse', ref), conflict.stderr)
+        self.assertEqual(git('rev-parse', 'v1.2.3'), git('rev-parse', 'HEAD^'))
+        git('tag', '-d', 'v1.2.3')
+        p.pg('release', '--mark', 'v1.2.3', check=True)
+        self.assertTrue(Path(p.plan_path('steps/done/feat-x.md')).exists())
+        git('remote', 'set-url', 'origin', p.path('offline'))
+        self.assertTrue(info()['stale'])
+        self.assertEqual(p.pg('release', '--mark', 'v1.2.3').returncode, 3)

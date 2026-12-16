@@ -4,14 +4,15 @@ import json
 import os
 import subprocess
 
+from . import clock, data_paths
 from . import core as C
 from . import delivery as D
-from . import deploy, deploymode, gitrefs
+from . import deploy, deploymode, githistory, gitrefs
 from . import land as L
 from . import planwrite as W
 from . import releasefacts as F
 from .i18n import translator
-from .progress import say
+from .progress import run_logged, say, tail
 
 t = translator(__name__)
 
@@ -20,6 +21,17 @@ def status_parser():
     parser = argparse.ArgumentParser(prog='pg release status', allow_abbrev=False,
                                      description=t('List pending changes and suggested versions by release target.'))
     parser.add_argument('--json', action='store_true', help=t('Print the inventory as JSON'))
+    return parser
+
+
+def run_parser():
+    parser = argparse.ArgumentParser(prog='pg release', allow_abbrev=False,
+                                     description=t('Run one automatic release or verify a published tag and archive completed steps.'))
+    parser.add_argument('--repo', help=t('Select a repository by name or label'))
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--dry-run', action='store_true', help=t('Preview the command and targets without publishing'))
+    mode.add_argument('--mark', metavar='TAG', help=t('Verify a formal version tag already on origin'))
+    parser.add_argument('--target', help=t('Check that the marked tag belongs to this target'))
     return parser
 
 
@@ -175,3 +187,131 @@ def status(argv):
     else:
         for row in rows:
             show(row)
+
+
+def select(args):
+    if args.target is not None and args.mark is None:
+        raise L.Stop(t('--target requires --mark <tag>'), 2)
+    items = configured(args.repo)
+    if args.mark is not None:
+        items = [it for it in items if F.target_for(args.mark, it['targets'])]
+        if not items:
+            raise L.Stop(t('{tag} is not a formal version tag for any enabled target', tag=args.mark), 2)
+    if len(items) > 1:
+        raise L.Stop(t('Multiple repositories match. Select one with --repo: {repos}',
+                       repos=', '.join(it['repo'] for it in items)), 2)
+    it = items[0]
+    if args.target is not None and F.target_for(args.mark, it['targets']) != args.target:
+        raise L.Stop(t('Tag {tag} does not belong to target {target}', tag=args.mark, target=args.target), 2)
+    if args.mark is None and it['mode'] == 'manual':
+        raise L.Stop(t('Follow RELEASE.md in {repo}, then run pg release --mark <tag>', repo=it['repo']), 2)
+    return it
+
+
+def verify(it, tags, names, head, *, marking=False):
+    chain = set(git(it, 'rev-list', '--first-parent', head).splitlines())
+    for name in names:
+        sha = tags.get(name)
+        if not sha:
+            raise L.Stop(t('Tag {tag} is missing from origin', tag=name), 2)
+        local = L.rev(it['shared'], 'refs/tags/' + name)
+        if local != sha:
+            raise L.Stop(t('Tag {tag} differs. Local {local}, origin {remote}. Resolve the conflict before retrying',
+                           tag=name, local=local, remote=sha), 2)
+        if sha not in chain:
+            if not githistory.is_ancestor(it['shared'], sha, head):
+                raise L.Stop(t('Tag {tag} points outside origin/{main}. Push the commit to main before marking it',
+                               tag=name, main=L.main_name()), 2 if marking else 1)
+            say(t('Tag {tag} is off the first-parent chain. Its merge may still await release', tag=name))
+        say(t('Verified {repo} · {tag} ({commit}) on origin', repo=it['repo'], tag=name, commit=sha[:12]))
+
+
+def close(it, tags):
+    # A step can span repositories. Never let an unpushed tag in a sibling close it.
+    snapshots = {it['repo']: tags}
+    for other in configured():
+        if other['repo'] != it['repo']:
+            snapshots[other['repo']] = refresh(other)
+    with D.release_view(snapshots):
+        try:
+            rc, moved = W.auto_tidy()
+        except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+            say(str(error))
+            rc = 1
+    if rc:
+        raise L.Stop(t('Versions verified, but archival failed. Fix the issue and rerun pg plan tidy'))
+    if moved:
+        plan = deploy.layout_now()
+        say(t('Archived steps: {steps}', steps=', '.join(plan.steps[name]['title'] for name in moved)))
+
+
+def run_command(it, command, before):
+    directory = data_paths.checked_path(L.state_dir(), data_paths.RELEASE_LOGS)
+    directory.mkdir(parents=True, exist_ok=True)
+    stamp = clock.local_time().strftime('%Y%m%d-%H%M%S-%f')
+    log = data_paths.checked_path(directory, f"{it['repo']}-{stamp}.log")
+    say(t('Run {command} in {path} (log {log})', command=command, path=it['shared'], log=log))
+    try:
+        rc = run_logged(command, log, t('Release command'), shell=True, cwd=it['shared'])
+    except OSError as error:
+        raise L.Stop(t('Cannot run the release command. Log {log}: {error}', log=log, error=error)) from error
+    if git(it, 'status', '--porcelain'):
+        say(t('The shared checkout has uncommitted changes. Check and clean up {path}', path=it['shared']))
+    if rc:
+        message = t('Release command failed (exit {code}). Nothing archived. Log {log}\n{tail}',
+                    code=rc, log=log, tail=tail(log))
+        try:
+            published = sorted(remote(it).keys() - before.keys())
+            if published:
+                message += '\n' + t('New remote tags: {tags}. Check the result, then run pg release --mark <tag>',
+                                     tags=', '.join(published))
+        except L.Stop as error:
+            message += '\n' + error.msg
+        raise L.Stop(message)
+
+
+def automatic(it, *, dry):
+    before = refresh(it, offline=dry)
+    row, = inventory([it], {it['repo']: before})
+    head = row['main']
+    command = deploy.command_line(it['command'], head)
+    show(row, draft=False)
+    if dry:
+        say(t('Would run {command} in {path}', command=command, path=it['shared']))
+        return
+    deploy.ready(it, head, command='pg release')
+    changed = [item['target'] for item in row['targets'] if item['changed']]
+    if not changed:
+        return
+    run_command(it, command, before)
+    after = remote(it)
+    head = fetch(it, after)
+    new = sorted(after.keys() - before.keys())
+    if not new:
+        raise L.Stop(t('No new formal tag on origin. Push the tag or wait for publication, then run pg release --mark <tag>'))
+    verify(it, after, new, head)
+    released = {F.target_for(tag, it['targets']) for tag in new}
+    for target in changed:
+        if target not in released:
+            say(t('Still missing a new version tag: {target}', target=target))
+    close(it, after)
+
+
+def main(argv):
+    try:
+        if argv[:1] == ['status']:
+            return status(argv[1:])
+        args = run_parser().parse_args(argv)
+        it = select(args)
+        if args.dry_run:
+            return automatic(it, dry=True)
+        minutes = float(C.CFG.get('land_wait_minutes', 30))
+        with deploy.locks([it], t('Release'), minutes, kind='release'):
+            if args.mark is None:
+                return automatic(it, dry=False)
+            tags = remote(it)
+            head = fetch(it, tags)
+            verify(it, tags, [args.mark], head, marking=True)
+            close(it, tags)
+    except subprocess.TimeoutExpired as error:
+        raise L.Stop(str(error), 3) from error

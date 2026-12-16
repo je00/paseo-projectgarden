@@ -21,6 +21,8 @@ GENERAL = """pg for Project Garden. Status comes from Git, sessions, and events.
   pg land [<slug|alias>] [--dry-run]
   pg deploy [--mark <commit> [--repo <repository>]] [--local | --shared] [--dry-run]
   pg deploy mode <show|set|template>
+  pg release status [--json]
+  pg release [--repo <repository>] [--dry-run | --mark <tag> [--target <name>]]
   pg release mode <show|set|template> | target <set|rm>
   pg review [--config <path>] [--steps] [--json] [--out <file>] [--no-fetch]
   pg review --mark [--config <path>]

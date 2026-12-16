@@ -87,6 +87,22 @@ class Delivery(unittest.TestCase):
         remote = fixture['remote']
         self.assertEqual(F.remote_tags(remote['lines'], D.release({}, {})['targets']), remote['tags'])
 
+    def test_repository_selection(self):
+        from pgtool import releaserun as run
+        repos = [dict(name='app', label='client', release=dict(mode='auto', command='publish')),
+                 dict(name='library', release=dict(mode='manual')), dict(name='disabled')]
+        with patch.object(run.C, 'REPOS', [(r['name'], '.') for r in repos]), patch.object(run.C, 'CFG', dict(repos=repos)):
+            for case in load('layout', 'release-status.json')['selection']:
+                with self.subTest(case=case):
+                    args = run.run_parser().parse_args(case['args'])
+                    if 'repo' in case:
+                        self.assertEqual(run.select(args)['repo'], case['repo'])
+                    else:
+                        with self.assertRaises(run.L.Stop) as caught:
+                            run.select(args)
+                        self.assertEqual(caught.exception.code, case['code'])
+                        self.assertIn(case['hint'], str(caught.exception))
+
     def test_stable_tags(self):
         for tag, expected in self.fixture['tags']:
             self.assertEqual(next((v for t in self.targets if (v := D.version(tag, t['tag_prefix']))), None), expected)

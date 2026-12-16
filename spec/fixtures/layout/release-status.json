@@ -25,6 +25,15 @@
        {"type": "docs", "scope": "", "subject": "docs: help", "breaking": false, "commit": "0", "step": null, "req": null}
      ]}
   ],
+  "selection": [
+    {"args": [], "code": 2, "hint": "--repo"},
+    {"args": ["--mark", "v1.2.0", "--target", "default"], "code": 2, "hint": "--repo"},
+    {"args": ["--repo", "library", "--dry-run"], "code": 2, "hint": "RELEASE.md"},
+    {"args": ["--repo", "client", "--dry-run"], "repo": "app"},
+    {"args": ["--repo", "library", "--mark", "v1.2.0"], "repo": "library"},
+    {"args": ["--target", "default"], "code": 2, "hint": "--mark"},
+    {"args": ["--mark", "other-v1.2.3"], "code": 2, "hint": "other-v1.2.3"}
+  ],
   "remote": {
     "lines": ["a\trefs/tags/v1.0.0", "b\trefs/tags/v2.0.0", "c\trefs/tags/v2.0.0^{}", "d\trefs/tags/v3.0.0-rc.1", "e\trefs/tags/other-v1"],
     "tags": {"v1.0.0": "a", "v2.0.0": "c"}

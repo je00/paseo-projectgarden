@@ -5,7 +5,7 @@ MESSAGES = {
     'Waiting for another session to finish editing the plan…': '别的会话在改计划，排队等它改完…',
     'Cannot read the committed local plan: {error}': '读本机已提交的计划：{error}',
     'Invalid layout after the changes:\n': '改完的布局格式不合格：\n',
-    'No completed steps to archive': '没有完成了没收的步',
+    'No completed steps to archive': '没有要归档的步',
     'No changes': '没有改动',
     'Work files linked to these steps: ': '跟这批步关联的工作文件：',
     '(--dry-run: using local plan commit {commit}, with no fetch, writes, or commits)': '（--dry-run：照本机计划提交 {commit}，没取远端，没写也没提交）',

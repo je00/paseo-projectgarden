@@ -10,9 +10,9 @@
     {"args": ["--mark", "v1.0.0"], "code": 2, "output": ["v1.0.0"], "logs": 1},
     {"args": ["--mark", "v1.0.0-rc.1"], "code": 2, "output": ["v1.0.0-rc.1"], "logs": 1},
     {"args": ["--mark", "v1.0.0", "--target", "bad"], "code": 2, "output": ["bad"], "logs": 1},
-    {"args": [], "code": 0, "output": ["v1.0.0"], "logs": 2, "archived": true},
+    {"args": [], "code": 0, "output": ["v1.0.1"], "logs": 2, "archived": true},
     {"args": [], "code": 0, "output": ["跳过"], "logs": 2, "archived": true},
-    {"args": ["--mark", "v1.0.0", "--target", "default"], "code": 0, "output": ["没有要归档的步"], "logs": 2, "archived": true}
+    {"args": ["--mark", "v1.0.1", "--target", "default"], "code": 0, "output": ["没有要归档的步"], "logs": 2, "archived": true}
   ],
   "cases": [
     {"why": "查看没有配置的老项目", "args": ["show"], "code": 0, "output": ["app：没选", "web：没选"]},

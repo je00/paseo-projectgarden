@@ -52,6 +52,9 @@ Verify the installation with `pg --version`. Onboard a new project by running `p
 | `pg deploy [--local \| --shared]` | Run configured deployments. Record on this machine with `--local` or share under `refs/pg/deploy/` with `--shared`. Older settings keep `deploy/*` tags |
 | `pg release mode show`, `set`, `template` | Configure release tracking for the project or one repository. These commands do not publish a version |
 | `pg release target set`, `rm` | Manage package paths, tag prefixes and the primary version to display |
+| `pg release status [--json]` | List versions, changes, draft entries and pending steps for each target. Flag steps that still need deployment verification |
+| `pg release [--repo <repo>] [--dry-run]` | Preview or run one repository's automatic release command |
+| `pg release --mark <tag> [--target <name>] [--repo <repo>]` | Verify a published tag on origin and archive completed work. Safe to repeat |
 | `pg plan tidy` | Archive completed steps and requirements. Steps that need a release wait for version tags on every affected package |
 | `pg inbox <command>` | Register, read, resolve, reopen, or remove questions and actions. See [Inbox Files and Commands](../../spec/README.md#inbox-files-and-commands) |
 | `pg plan check` | Validate plan layout and format |
@@ -69,6 +72,15 @@ The managed plan store lives at `${PASEO_HOME:-~/.paseo}/plugin-data/projectgard
 Git repositories can claim, pause, land and record deploys locally. When the shared checkout starts tracking main on `origin`, pg switches to remote collaboration. `--init-git` creates an empty initial commit for empty folders when Git identity is available. For folders with files and existing zero-commit repos, review `.gitignore` and make the first commit before claiming a step.
 
 `pg take` and `pg start` accept `--provider` and `--model` to record actual usage (pass the selected model identifier, or alias if Claude Code selected one). Effort is read automatically from the session environment when available; pass `--effort` only when unreadable. Review subagent suggestions appear separately in claim output. Local table and project override formats: [Model Tables and Start Records](../../spec/README.md#model-tables-and-start-records).
+
+## Publishing a project version
+
+Run `pg release mode show` to check the method and tag prefixes. Use `pg release status` to review each target since its last formal version on main. If the inventory warns about stale data, reconnect to origin and run it again. Check the suggested versions against package manifests and confirm which targets to publish. Use `--json` for the [inventory fields and version rules](../../spec/README.md#release-command).
+
+- For manual publication, start with `pg release mode template` and fill the four sections in the repository's `RELEASE.md` before running `pg release mode set manual`. Follow the guide, push a formal version tag on main, then run `pg release --mark <tag>`. Use `--target` to check the package name.
+- For automation, set `pg release mode set auto --command './publish {commit} {root}'` with your own script. Run `pg release --dry-run` first. When ready, run `pg release`. If several repositories publish, add `--repo <name>` to both commands. The script runs in the clean shared checkout on main. It receives the commit and project root as shell-quoted arguments and must push the version tags to origin.
+
+After publication, `pg` checks remote tags and runs `pg plan tidy`. Only targets with changes need new tags. If the command fails, check the log under `release-logs/` and verify what reached users before retrying. If a tag arrives later through CI, run `pg release --mark <tag>` to finish. Set `read_first.release` to list instructions for release sessions in `pg brief`.
 
 ## Projects Page
 
