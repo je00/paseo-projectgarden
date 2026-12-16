@@ -27,7 +27,7 @@ To detach a project, click “Detach…” at the top right of its project colum
 | `repos[].depends_on` | Repositories this one depends on; check and merge use a checkout of their latest main |
 | `gated` | Branches protected on push. The first is the main branch for the project's Git workflow |
 | `repos`, `project_dir` | The first repository is the primary one; its path is `.`. Other repository paths and the project root are relative to the primary checkout |
-| `grill_skill` | Preferred questioning skill for live planning and default recorded by `pg req confirm` without `--skill` (falls back per the dev-workflow skill, `references/questioning-and-modeling.md` “Skill selection”; unset defaults to recording `grill-with-docs`) |
+| `grill_skill` | Optional override for the questioning skill in live planning and the default recorded by `pg req confirm` without `--skill`; unset defaults to `pg-grill` (if a configured `grill_skill` is unavailable, falls back to `pg-grill` per the dev-workflow skill, `references/planning.md` “Questioning”) |
 | `read_first` | Files the planning, step and deploy sessions each read before starting |
 
 This machine's `local.json` holds the real-info lists (`real_info`, keyed by repository name), the worktree directory, and project-specific SSH jump hosts. Machine-wide `ssh_fallback` and out-of-project hooks `hook_repos` go in this machine's `projects.json`; its `projects` index is maintained by the onboarding commands.
