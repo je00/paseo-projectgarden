@@ -178,6 +178,42 @@ class QuotaAllocation(QuotaProject):
 
 
 class QuotaNesting(QuotaProject):
+    def test_领份时不能把新进程号的末位认成祖先(self):
+        slot = self.directory / 'slot-1'
+        open_lock = Q.OS.open_lock
+
+        def open_during_claim(path, **options):
+            file = open_lock(path, **options)
+            if path == slot and not options['write']:
+                read = file.read
+
+                def read_then_claim(size):
+                    data = read(size)
+                    # 旧记录的前 19 个空格读完时发布新记录。逐字节读会拼出 PID 1。
+                    if file.tell() >= 19:
+                        file.read = read
+                        Q._write(writer, 4321)
+                    return data
+
+                file.read = read_then_claim
+            return file
+
+        with self.block_mutex(), Q._lock(slot) as writer, mock.patch.dict(os.environ, self.p.env, clear=True), \
+                mock.patch.object(Q.OS, 'ancestors', return_value={1}), \
+                mock.patch.object(Q.OS, 'open_lock', open_during_claim):
+            Q._write(writer, 0)
+            with Q.reserve(1, wait=False) as grant:
+                self.assertIsNone(grant)
+        self.assertEqual(Q._holder(slot), (4321, 0))
+
+    def test_持有记录没读全不能把会话号的前缀当成会话号(self):
+        with self.block_mutex():
+            slot = self.directory / 'slot-1'
+            with Q._lock(slot) as writer:
+                Q._write(writer, 4321, 1234)
+                writer.truncate(writer.tell() - 2)
+                self.assertEqual(Q._holder(slot), (0, 0))
+
     def test_祖先和环境的上限_过期的环境单独不算(self):
         self.p.env['PG_QUOTA_JOBS'] = '1'
         out = self.pg('run', '--', sys.executable, '-c', NESTED)
