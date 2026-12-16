@@ -116,6 +116,25 @@ export function onSolid(bg: string, c: Pick<ThemeColors, "surface0" | "foregroun
 /** 跟主题无关的固定值：浮层投影的颜色、拎起来那行的投影（网页端 boxShadow）。 */
 export const SHADOW = { color: "#000000", lift: "0 4px 14px rgba(0,0,0,0.28)" } as const;
 
+/** 自绘看图浮窗（client/attachment-lightbox.tsx，宿主原生浮窗开不了时）：跟宿主浮窗一样不随主题的暗底、浅字、半透明顶栏。 */
+export const VIEWER = {
+  scrim: "rgba(0, 0, 0, 0.92)",
+  bar: "rgba(24, 27, 26, 0.86)",
+  barBorder: "rgba(255, 255, 255, 0.14)",
+  ink: "#fafafa",
+  muted: "#a1a5a4",
+  press: "rgba(255, 255, 255, 0.14)",
+} as const;
+
+/**
+ * 卡内超长图底缘的渐隐（高 76，底色 surface1 透明度 0 → 0.92（72% 处）→ 1）：网页端认 backgroundImage，原生端认
+ * experimental_backgroundImage，两个都给。多层半透明叠放在深色下有条纹，不用。
+ */
+export function fadeStyle(base: string): { backgroundImage: string; experimental_backgroundImage: string } {
+  const gradient = `linear-gradient(to bottom, ${withAlpha(base, 0)}, ${withAlpha(base, 0.92)} 72%, ${withAlpha(base, 1)})`;
+  return { backgroundImage: gradient, experimental_backgroundImage: gradient };
+}
+
 /** 交互小样帧的纸色：小样自己没写底色时照浏览器默认的白底看，深色主题下也不透出看板的深底（client/web.ts sandboxFrame）。 */
 export const FRAME_PAPER = "#ffffff";
 

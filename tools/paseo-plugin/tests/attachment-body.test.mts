@@ -1,10 +1,10 @@
 // 附件在看板上怎么摆、怎么预览（shared/attachments.ts 的纯函数）、客户端按 digest 的缓存（client/attachments-store.ts createPreviewCache）、
-// 网页端的沙盒帧和图的宽高（client/web.ts）。不起子进程、不等真计时。
+// 网页端的沙盒帧（client/web.ts）。不起子进程、不等真计时。
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { drawsInline, galleryOf, NATIVE_AUTO_MAX, previewMode, sizeTotal, splitVisual } from "../shared/attachments.ts";
 import { createPreviewCache, type Loaded } from "../client/attachments-store.ts";
-import { FRAME_SANDBOX, loadedSize, sandboxFrame } from "../client/web.ts";
+import { FRAME_SANDBOX, sandboxFrame } from "../client/web.ts";
 
 const at = (name: string, size = 10) => ({ path: `assets/steps/s/${name}`, size });
 
@@ -97,13 +97,10 @@ describe("按 digest 的缓存", () => {
   });
 });
 
-test("交互小样的帧只给 allow-scripts、不带同源，内容原样放进 srcDoc；图的宽高先看 source、再看节点", () => {
+test("交互小样的帧只给 allow-scripts、不带同源，内容原样放进 srcDoc", () => {
   const frame = sandboxFrame("<p>hi</p>", "flow.html", "paper") as { type: string; props: Record<string, unknown> };
   assert.deepEqual(
     [frame.type, frame.props.sandbox, frame.props.srcDoc, frame.props.referrerPolicy, FRAME_SANDBOX.includes("same-origin")],
     ["iframe", "allow-scripts", "<p>hi</p>", "no-referrer", false],
   );
-  assert.deepEqual(loadedSize({ nativeEvent: { source: { width: 400, height: 200 } } }), { width: 400, height: 200 });
-  assert.deepEqual(loadedSize({ nativeEvent: {}, target: { naturalWidth: 30, naturalHeight: 10 } }), { width: 30, height: 10 });
-  assert.equal(loadedSize({ nativeEvent: { source: { width: 0, height: 0 } } }), null);
 });

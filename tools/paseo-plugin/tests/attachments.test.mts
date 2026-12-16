@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import {
-  attachmentSchema, bodyLinks, CARD_IMAGE_MAX, CARD_NATIVE_BYTES, CARD_TEXT_MAX, cardInline, cardPreview, fileTabWorkspace, formatSize, isMarkdown,
-  parseAttachmentPath, plainLabel, previewKind, previewMode, splitBody, svgShell, typeLabel,
+  attachmentSchema, bodyLinks, CARD_NATIVE_BYTES, CARD_NATIVE_IMAGE_MAX, CARD_TEXT_MAX, CARD_WEB_IMAGE_MAX, cardInline, cardPreview, fileTabWorkspace,
+  formatSize, imageFrame, isMarkdown, opensLightbox, parseAttachmentPath, plainLabel, previewKind, previewMode, splitBody, svgShell, typeLabel,
 } from "../shared/attachments.ts";
 
 const spec = JSON.parse(readFileSync(new URL("../../../spec/fixtures/attachments.json", import.meta.url), "utf8")) as {
@@ -98,12 +98,19 @@ test("点开怎么预览：网页端照旧；手机应用有 HtmlFrame 时 SVG�
   assert.deepEqual(["a.md", "a.MD", "a.txt", "md"].map(isMarkdown), [true, false, false, false]);
 });
 
-test("提问卡卡内直览：位图 ≤ 1 MiB、文本类 ≤ 64 KiB，HTML、SVG、PDF 一律紧凑条；手机应用每卡位图封顶", () => {
-  const rows: Array<[string, number, string]> = [
-    ["a.png", CARD_IMAGE_MAX, "image"], ["a.gif", CARD_IMAGE_MAX + 1, "row"], ["a.md", CARD_TEXT_MAX, "text"], ["a.yml", CARD_TEXT_MAX + 1, "row"],
-    ["a.csv", 10, "text"], ["a.html", 10, "row"], ["a.svg", 10, "row"], ["a.pdf", 10, "row"],
+test("提问卡卡内直览：网页端位图和 SVG ≤ 5 MiB、手机应用位图 ≤ 1 MiB，文本类 ≤ 64 KiB，HTML、PDF 紧凑条；手机应用每卡位图封顶", () => {
+  // [文件, 大小, 网页端, 手机应用, 点开进看图浮窗（网页端、手机应用）]
+  const rows: Array<[string, number, string, string, [boolean, boolean]]> = [
+    ["a.png", CARD_NATIVE_IMAGE_MAX, "image", "image", [true, true]], ["a.gif", CARD_NATIVE_IMAGE_MAX + 1, "image", "row", [true, true]],
+    ["a.jpg", CARD_WEB_IMAGE_MAX, "image", "row", [true, true]], ["a.webp", CARD_WEB_IMAGE_MAX + 1, "row", "row", [true, true]],
+    ["a.svg", 10, "image", "row", [true, false]], ["a.svg", CARD_WEB_IMAGE_MAX + 1, "row", "row", [true, false]],
+    ["a.md", CARD_TEXT_MAX, "text", "text", [false, false]], ["a.yml", CARD_TEXT_MAX + 1, "row", "row", [false, false]],
+    ["a.html", 10, "row", "row", [false, false]], ["a.pdf", 10, "row", "row", [false, false]],
   ];
-  for (const [name, size, mode] of rows) assert.equal(cardPreview({ path: `assets/steps/s/${name}`, size }), mode, name);
+  for (const [name, size, web, native, lightbox] of rows) {
+    const item = { path: `assets/steps/s/${name}`, size };
+    assert.deepEqual([cardPreview(item, true), cardPreview(item, false), [opensLightbox(item.path, true), opensLightbox(item.path, false)]], [web, native, lightbox], `${name} ${size}`);
+  }
   const mb = 1024 * 1024;
   const list = [
     ...[1, 2, 3, 4, 5].map((i) => ({ path: `assets/steps/s/${i}.png`, size: 10 })),
@@ -113,6 +120,26 @@ test("提问卡卡内直览：位图 ≤ 1 MiB、文本类 ≤ 64 KiB，HTML、S
   assert.deepEqual([...cardInline(list, false)], ["1.png", "2.png", "3.png", "4.png", "t.md"].map((name) => `assets/steps/s/${name}`));
   const heavy = [mb, mb, mb, mb, 10].map((size, i) => ({ path: `assets/steps/s/${i}.png`, size: i === 3 ? CARD_NATIVE_BYTES - 3 * mb + 1 : size }));
   assert.deepEqual([...cardInline(heavy, false)], ["0.png", "1.png", "2.png", "4.png"].map((name) => `assets/steps/s/${name}`));
+});
+
+test("卡内清晰图：整行不超自然宽、宽屏竖图两张并排、窄屏单列，SVG 先放大，超出截断高 40 以上才截，卡框最窄 220", () => {
+  // [自然宽高, 可用宽, 窄屏, SVG] → [图宽, 图高, 卡框宽, 截断高, 占半行]
+  const rows: Array<[[number, number], number, boolean, boolean, [number, number, number, number | null, boolean]]> = [
+    [[2880, 1800], 750, false, false, [750, 469, 750, null, false]],
+    [[320, 140], 750, false, false, [320, 140, 320, null, false]],
+    [[100, 50], 750, false, false, [100, 50, 220, null, false]],
+    [[390, 844], 740, false, false, [365, 790, 365, 420, true]],
+    [[1170, 2532], 750, false, false, [370, 801, 370, 420, true]],
+    [[390, 844], 312, true, false, [312, 675, 312, 360, false]],
+    [[390, 844], 400, false, false, [390, 844, 390, 460, false]],
+    [[1440, 1800], 750, false, false, [750, 938, 750, 460, false]],
+    [[1000, 495], 900, false, false, [900, 446, 900, null, false]],
+    [[300, 150], 750, false, true, [640, 320, 640, null, false]],
+  ];
+  for (const [[width, height], available, compact, svg, expected] of rows) {
+    const frame = imageFrame({ width, height }, available, compact, svg);
+    assert.deepEqual([frame.width, frame.height, frame.card, frame.clip, frame.half], expected, `${width}×${height} @${available}`);
+  }
 });
 
 test("开内置文件标签还是插件预览：宿主有工作区布局、取到这张卡所在会话的工作区才开标签", () => {
