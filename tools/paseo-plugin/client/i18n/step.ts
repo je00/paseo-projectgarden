@@ -98,6 +98,20 @@ const en = {
   },
   prerequisite: "Needed before this step can start",
   nothingForYou: "Nothing needs you on this step right now.",
+  /** 栏头的「删除」和它的确认框（client/step-rm-button.tsx）；加载、原因、事项、附件那些句子跟删需求共用（requirement.rm）。 */
+  rm: {
+    a11y: "Delete step {{name}}",
+    running: "A session for this step or its requirement is running. Delete it after this turn ends.",
+    title: "Delete step",
+    lead: "Deletes {{name}} and removes it from the plan in one plan commit. To get it back, look in the plan history.",
+    blocked: "Can't delete {{name}}:",
+    archived: "This step is already completed and archived.",
+    started: "This step has started.",
+    dependents: "These steps wait on it:",
+    nothing: "No linked inbox items or attachments.",
+    sessions: "Sessions already open for this step won't be archived automatically.",
+    done: "Deleted {{name}}",
+  },
 };
 
 type En = typeof en;
@@ -182,6 +196,19 @@ const zh: Mirror<En> = {
   },
   prerequisite: "领之前要你先办",
   nothingForYou: "这一步现在没有要你做的事。",
+  rm: {
+    a11y: "删除步骤{{name}}",
+    running: "这一步或所属需求的会话正在运行，等这一轮结束再删。",
+    title: "删除步骤",
+    lead: "删掉{{name}}并从计划里移出，一次计划提交。要找回，去计划的历史里找。",
+    blocked: "删不了{{name}}：",
+    archived: "这一步已经完成归档。",
+    started: "这一步已经开工。",
+    dependents: "这些步在等它：",
+    nothing: "没有关联的收件箱事项和附件。",
+    sessions: "不会自动归档这一步已打开的会话。",
+    done: "已删除{{name}}",
+  },
 };
 
 export default { en, zh };

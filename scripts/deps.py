@@ -18,7 +18,7 @@ unless the (module, part) pair is explicitly listed in PARTS for a module split 
   data        clock inbox inboxcard core docrefs rules layout layoutgit githistory models modellist planstore stepstate testduration attachments
               Reads Git, plans, and sessions without touching hooks, views, or CLI commands.
   feature     hooks review steps cost worker ui ui_parts ui_charts ui_shell how query graph planedit
-              planwrite reqremove blockview docview take land deploy deprepos checks reviews push seats
+              planwrite reqremove stepremove blockview docview take land deploy deprepos checks reviews push seats
               modelpage planfiles plansync managedplan health_command health_reporting health_calibration health_measure projectdata
               toolchain uninstall detach attachstore plancompact
   entry       board cli plancommand attachcommand __main__
@@ -34,7 +34,7 @@ LAYERS = {'parse': 0, 'agents': 0, 'commitmsg': 0, 'bigfiles': 0, 'health': 0, '
           'hooks': 2, 'review': 2, 'steps': 2, 'worker': 2, 'ui': 2, 'ui_parts': 2, 'ui_charts': 2, 'ui_shell': 2, 'how': 2, 'query': 2, 'planedit': 2, 'planwrite': 2, 'cost': 2, 'take': 2, 'land': 2, 'checks': 2, 'deprepos': 2, 'deploy': 2, 'reviews': 2, 'push': 2, 'seats': 2, 'modelpage': 2,
           'planstore': 1, 'stepstate': 1, 'testduration': 1, 'projectdata': 2, 'planfiles': 2, 'plansync': 2, 'managedplan': 2, 'health_command': 2, 'health_reporting': 2, 'health_calibration': 2, 'health_measure': 2, 'graph': 2,
           'quota': 0, 'data_paths': 0, 'sessiontree': 0, 'blockview': 2, 'docview': 2, 'toolchain': 2, 'uninstall': 2,
-          'reqremove': 2, 'detach': 2, 'gitrefs': 0, 'planindex': 1, 'deploylist': 1,
+          'reqremove': 2, 'stepremove': 2, 'detach': 2, 'gitrefs': 0, 'planindex': 1, 'deploylist': 1,
           'attachments': 1, 'inboxcard': 1, 'attachstore': 2, 'plancompact': 2, 'oscompat': 0, 'oscompat_win': 0,
           'board': 3, 'cli': 3, 'plancommand': 3, 'attachcommand': 3, '__main__': 3}
 NAMES = ['standalone', 'data', 'feature', 'entry']

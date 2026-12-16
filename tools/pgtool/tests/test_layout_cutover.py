@@ -257,7 +257,7 @@ class StepGuards(unittest.TestCase):
             (('after', 'feat-x', 'follow-up'), ('after-cycle', 'steps/feat-x.md', path)),
             (('after', 'follow-up', 'missing-step'), ('after-missing',)),
             (('after', 'feat-x', 'A1'), ('after-self',)),
-            (('rm', 'feat-y', '--why', '重复登记'), ('follow-up', '补前置步之后的功能', 'pg step after')),
+            (('rm', 'feat-y', '--why', '重复登记'), ('follow-up', '补前置步之后的功能', 'pg step after', '已归档')),
         ]
         for args, words in cases:
             with self.subTest(args=args):

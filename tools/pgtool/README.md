@@ -26,6 +26,7 @@ Verify the installation with `pg --version`. Onboard a new project by running `p
 | `pg req add`, `confirm`, `order`, `list` | Register, confirm, reorder, and list requirements. Registration appends to `PLAN.md` and confirms session-raised requirements immediately |
 | `pg req add <slug> <title> --from-idea <id> [--from-idea <id> ...]` | Promote one or more ideas to one requirement in a single plan commit, keeping their text in Original |
 | `pg req rm <req> --why "<reason>" [--cascade] [--rev <revision>] [--dry-run]` | Delete an unstarted requirement. Preview with `pg req rm <req> --preview [--json]`. Add `--cascade` to confirm linked changes and `--rev` to apply the preview you saw. See [Requirement removal preview](../../spec/README.md#requirement-removal-preview). |
+| `pg step rm <step> --why "<reason>" [--cascade] [--rev <revision>] [--dry-run]` | Delete an unstarted step. Any dependent step, even an archived one, blocks deletion. Preview blockers, inbox changes and attachments with `pg step rm <step> --preview [--json]`. Pass the preview's `rev` with `--rev` and add `--cascade` if inbox items will change. See [Step removal preview](../../spec/README.md#step-removal-preview). |
 | `pg idea add ["<text>"]` | Record an idea and print its ID. Omit the text to read the full body from stdin |
 | `pg idea list [--json]` | List ideas in saved order, with unlisted ideas first by newest registration |
 | `pg idea edit <id> ["<text>"]` | Edit an idea by ID. Omit the text to read the full body from stdin |

@@ -701,7 +701,7 @@ def dispatch(args):
         die(t('Claude Code session hooks have been removed. Run pg hooks to clean up old entries'))
     if len(name) == 2 and name[0] == 'hook' and name not in PROJECT_COMMANDS:
         die(t('Unknown hook: {name!r}', name=name[1]))
-    config_options = {'read_only': True} if plancommand.req_rm_read_only(args) or plancommand.attach_read_only(args) else {}
+    config_options = {'read_only': True} if plancommand.removal_read_only(args) or plancommand.attach_read_only(args) else {}
     cfg = find_config(args, **config_options)
     if args[:2] == ['deploy', 'mode']:
         sys.exit(deploy.mode(args[2:], cfg))
