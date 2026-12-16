@@ -1,10 +1,10 @@
-"""Manage release methods and targets without publishing anything."""
+"""Configure release methods and targets and dispatch release commands."""
 import argparse
 from copy import deepcopy
 
 from . import core as C
 from . import delivery as D
-from . import deploymode
+from . import deploymode, releaserun
 from . import land as L
 from . import parse as P
 from . import planstore as PS
@@ -92,6 +92,16 @@ def change(raw, args):
 
 
 def main(argv, config):
+    if argv[:1] == ['status']:
+        if not config:
+            L.die(t('Run this command in a registered project'))
+        C.load_config(config, read_only=True)
+        try:
+            return releaserun.status(argv[1:])
+        except L.Stop as error:
+            L.die(error.msg, error.code)
+        except (ValueError, OSError) as error:
+            L.die(str(error), 3)
     if not argv or argv[0] not in ('mode', 'target'):
         L.die(t('Use pg release mode or pg release target'))
     group = argv[0]

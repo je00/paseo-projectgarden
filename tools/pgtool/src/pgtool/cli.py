@@ -638,6 +638,7 @@ def command_help():
                                       ('release mode', release.parser('mode')), ('release target', release.parser('target'))):
         usages[group] = parser.format_help().rstrip()
         usages.update((group + ' ' + name, child.format_help().rstrip()) for name, child in children.items())
+    usages['release status'] = release.releaserun.status_parser().format_help().rstrip()
     event_args = t('--agent <name> --session <id> [--text <message>] [--cwd <directory>]')
     usages.update(('event ' + kind, t('Usage: pg event ') + kind + ' ' + event_args) for kind in A.KINDS)
     for group in ('req', 'step', 'inbox', 'idea', 'plan', 'hook', 'release', 'event'):
