@@ -1,6 +1,9 @@
 """Deployment markers and release targets derived from configuration and Git history."""
 from bisect import bisect_left
+from contextlib import contextmanager
+from contextvars import ContextVar
 import datetime
+from pathlib import Path
 import re
 
 from . import clock
@@ -9,7 +12,7 @@ from . import githistory as G
 from . import oscompat as OS
 from . import planindex
 from . import reviewpatch as R
-from .parse import cells
+from .parse import cells, release_problems
 from .i18n import translator
 
 t = translator(__name__)
@@ -67,6 +70,18 @@ def release(config, repo):
     targets = setting.get('targets', [{'name': 'default', 'tag_prefix': 'v'}])
     primary = next((r for r in targets if r.get('primary')), targets[0])
     return dict(setting, targets=[dict(r, primary=r is primary) for r in targets])
+
+
+def guide_problems(directory, setting):
+    if setting['mode'] != 'manual':
+        return []
+    try:
+        text = (Path(directory) / 'RELEASE.md').read_text(encoding='utf-8') if directory else None
+    except FileNotFoundError:
+        return [t('Missing RELEASE.md at the repository root. Run pg release mode template to generate one')]
+    except (OSError, UnicodeError):
+        text = None
+    return release_problems(text)
 
 
 def release_flags(config):
@@ -158,18 +173,38 @@ def _history(directory, *args, stdin=None):
     return result.stdout.splitlines()
 
 
-def _versions(sources, targets, positions):
+_release_view = ContextVar('release_view', default=None)
+
+
+@contextmanager
+def release_view(tags_by_repo):
+    """Restrict inventory and nested plan tidy to main and the verified tag commits.
+
+    A None entry permits local tags for offline inventory only. Unverified repositories
+    default to no tags. Ordinary board queries and standalone tidy keep their normal view.
+    """
+    token = _release_view.set(tags_by_repo)
+    try:
+        yield
+    finally:
+        _release_view.reset(token)
+
+
+def _versions(sources, targets, positions, *, merged=None, verified=None):
     """Use the checkout's tags first, then fill gaps from the refreshed mirror without writing refs."""
     fmt = '%(refname:strip=2)%00%(objectname)%00%(*objectname)%00%(creatordate:unix)%00%(objecttype)%00%(*objecttype)'
     tags = {}
+    flags = ['--merged=' + merged] if merged else []
     for source in sources:
         other = set()
-        for line in _history(source, 'for-each-ref', '--format=' + fmt, 'refs/tags/'):
+        for line in _history(source, 'for-each-ref', *flags, '--format=' + fmt, 'refs/tags/'):
             tag, sha, peeled, stamp, kind, obj = line.split('\0')
             if tag in tags or (obj or kind) != 'commit' or not stamp:
                 continue
             if any(version(tag, target['tag_prefix']) for target in targets):
                 sha = peeled or sha
+                if verified is not None and verified.get(tag) != sha:
+                    continue
                 tags[tag] = tag, sha, int(stamp)
                 if sha not in positions:
                     other.add(sha)
@@ -193,7 +228,9 @@ def release_facts(name, setting, directory, main, merges, empty, *, tag_sources=
     if not main:
         return facts
     positions = {sha: i for i, sha in enumerate(_history(directory, 'rev-list', '--first-parent', '--reverse', main))}
-    tags = _versions(tag_sources or (directory,), targets, positions)
+    view = _release_view.get()
+    tags = _versions(tag_sources or (directory,), targets, positions,
+                     merged=main if view is not None else None, verified=view.get(name, {}) if view is not None else None)
     changed = set(merges.values()) - empty.keys()
     affected = {}
     for target in targets:
@@ -202,7 +239,7 @@ def release_facts(name, setting, directory, main, merges, empty, *, tag_sources=
         hit = _history(directory, 'rev-list', '--first-parent', main, '--', *specs(paths)) if paths else changed
         affected[target['name']] = changed.intersection(hit)
     facts['release_by_merge'] = release_index(name, targets, affected, tags, positions)
-    facts['versions'] = [_release(name, target, tag, at)
+    facts['versions'] = [dict(_release(name, target, tag, at), commit=sha)
                          for tag, sha, at in sorted(tags, key=lambda x: (positions[x[1]], x[2], x[0]))
                          for target in targets if version(tag, target['tag_prefix'])]
     return facts

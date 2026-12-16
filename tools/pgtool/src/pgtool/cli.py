@@ -11,7 +11,7 @@ import time
 
 from . import __version__
 from . import agents as A
-from . import clock, delivery, release
+from . import clock, delivery, release, releaserun
 from . import core as C
 from . import effort as F
 from . import githistory as G
@@ -638,12 +638,14 @@ def command_help():
                                       ('release mode', release.parser('mode')), ('release target', release.parser('target'))):
         usages[group] = parser.format_help().rstrip()
         usages.update((group + ' ' + name, child.format_help().rstrip()) for name, child in children.items())
+    usages['release status'] = releaserun.status_parser().format_help().rstrip()
     event_args = t('--agent <name> --session <id> [--text <message>] [--cwd <directory>]')
     usages.update(('event ' + kind, t('Usage: pg event ') + kind + ' ' + event_args) for kind in A.KINDS)
     for group in ('req', 'step', 'inbox', 'idea', 'plan', 'hook', 'release', 'event'):
         children = dict.fromkeys(name.split()[1] for name in usages if name.startswith(group + ' '))
         tail = ' ' + event_args if group == 'event' else t(' …\nRun pg {group} <command> --help for arguments.', group=group)
         usages[group] = t('Usage: pg {group} <{commands}>{tail}', group=group, commands='|'.join(children), tail=tail)
+    usages['release'] += '\n\n' + releaserun.run_parser().format_help().rstrip()
     if language() == 'en':
         usages.update(LEGACY_ENGLISH_HELP)
     return usages

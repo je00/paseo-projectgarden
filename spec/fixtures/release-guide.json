@@ -1,0 +1,8 @@
+[
+  {"text": "## 发布前查什么\n版本\n## 打包与验收\n实装\n## 怎么发\n推标签\n## 发布后核对\n下载", "problems": []},
+  {"text": "## Pre-release checks\nVersion\n## Build and verification\nInstall\n## Release procedure\nPublish\n## Post-release verification\nDownload", "problems": []},
+  {"text": "## Notes\nMore\n## 发布前查什么\n版本\n## Build and verification\nInstall\n## 怎么发\n```sh\nmake publish\n```\n## Post-release verification\nDownload", "problems": []},
+  {"text": "## 发布前查什么\n  \n## Build and verification\n<!-- todo\n -->\n## 怎么发\n~~~\n## 发布后核对\n~~~", "problems": ["\"Pre-release checks\" has no content", "\"Build and verification\" has no content", "Missing \"Post-release verification\""]},
+  {"text": "## Preparation\nReady\n## Publication\nGo\n## Verification\nDone", "problems": ["Missing \"Pre-release checks\"", "Missing \"Build and verification\"", "Missing \"Release procedure\"", "Missing \"Post-release verification\""]},
+  {"text": null, "problems": ["Cannot read RELEASE.md. Use UTF-8"]}
+]

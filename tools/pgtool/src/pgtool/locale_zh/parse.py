@@ -2,7 +2,7 @@
 
 MESSAGES = {
     ', ': '、',
-    'Cannot read DEPLOY.md. Use UTF-8': '读不了 DEPLOY.md（要用 UTF-8）',
+    'Cannot read {file}. Use UTF-8': '读不了 {file}（要用 UTF-8）',
     'Missing "{heading}"': '缺少「{heading}」',
     '"{heading}" has no content': '「{heading}」没有正文',
     'Invalid default project deploy setting: {value}': '项目默认 deploy 写法不认：{value}',
@@ -17,4 +17,8 @@ MESSAGES = {
     'Deployment procedure': '怎么部署',
     'Verification': '怎么验证',
     'Rollback': '怎么回退',
+    'Pre-release checks': '发布前查什么',
+    'Build and verification': '打包与验收',
+    'Release procedure': '怎么发',
+    'Post-release verification': '发布后核对',
 }

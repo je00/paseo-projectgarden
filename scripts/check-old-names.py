@@ -29,7 +29,7 @@ COMPATIBILITY = {
     'spec/fixtures/session-kinds.json': ('"session": "商城 上线"', '"session": "商城 配上线方式"'),
     'spec/fixtures/deploy-roles.json': ('## 上线前查什么',),
     'tools/pgtool/src/pgtool/parse.py': ("'部署', '上线', '项目管理'", "('部署', '上线', 'deploy')",
-                                       "'配上线方式': 'deploy'", "'上线前查什么': DEPLOY_HEADINGS[0]"),
+                                       "'配上线方式': 'deploy'", "'上线前查什么': DEPLOY_SECTIONS['en'][0]"),
     'tools/pgtool/src/pgtool/landfacts.py': ("holder.startswith(('上线', '打上线标记'))",),
     'tools/pgtool/tests/test_i18n.py': ("'上线'", "'打上线标记'", "'配上线方式'", "'上线前查什么'"),
     'tools/pgtool/tests/test_layers.py': ("'holder': '上线有关的步骤'", "'holder': '打上线标记（旧锁）'"),

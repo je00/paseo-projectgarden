@@ -2,6 +2,18 @@
   "config": {"name": "样例项目", "agents": [], "repos": [{"name": "app", "path": ".", "check": "true"}, {"name": "web", "path": "web", "label": "网页"}]},
   "template": "# 部署说明\n\n## 部署前查什么\n\n## 怎么部署\n\n## 怎么验证\n\n## 怎么回退\n",
   "template_en": "# Deployment instructions\n\n## Pre-deployment checks\n\n## Deployment procedure\n\n## Verification\n\n## Rollback\n",
+  "release_template": "# 发布说明\n\n## 发布前查什么\n\n## 打包与验收\n\n## 怎么发\n\n## 发布后核对\n",
+  "release_template_en": "# Release instructions\n\n## Pre-release checks\n\n## Build and verification\n\n## Release procedure\n\n## Post-release verification\n",
+  "release_cases": [
+    {"args": ["--dry-run"], "code": 0, "output": ["git tag", "app"], "logs": 0},
+    {"args": [], "code": 1, "output": ["--mark"], "logs": 1},
+    {"args": ["--mark", "v1.0.0"], "code": 2, "output": ["v1.0.0"], "logs": 1},
+    {"args": ["--mark", "v1.0.0-rc.1"], "code": 2, "output": ["v1.0.0-rc.1"], "logs": 1},
+    {"args": ["--mark", "v1.0.0", "--target", "bad"], "code": 2, "output": ["bad"], "logs": 1},
+    {"args": [], "code": 0, "output": ["v1.0.1"], "logs": 2, "archived": true},
+    {"args": [], "code": 0, "output": ["跳过"], "logs": 2, "archived": true},
+    {"args": ["--mark", "v1.0.1", "--target", "default"], "code": 0, "output": ["没有要归档的步"], "logs": 2, "archived": true}
+  ],
   "cases": [
     {"why": "查看没有配置的老项目", "args": ["show"], "code": 0, "output": ["app：没选", "web：没选"]},
     {"why": "自动需要命令", "args": ["set", "auto", "--repo", "app"], "code": 2, "output": ["--command"]},

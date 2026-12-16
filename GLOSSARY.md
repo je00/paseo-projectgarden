@@ -262,6 +262,13 @@ _Avoid_: Pending deploy, Waiting deploy list, 待上线清单、去等上线、�
 Past deployments of a **Project** to its own environment.
 _Avoid_: 上线记录
 
+**Release Session** (`zh-CN`: 发布会话):
+A session the Owner starts from the board or terminal to review pending changes, confirm versions, publish and close out the **Release**. A separate setup session configures the **Release Method**.
+
+**Releasing** (`zh-CN`: 发布中):
+The status of a **Project** while a **Release Session** is running. Like **Deploying**, it describes activity and leaves **Step** stages unchanged.
+_Avoid_: Deploying, 部署中
+
 **Release List** (`zh-CN`: 待发布清单):
 The merged or deployed **Steps** awaiting publication and the **Release Targets** they affect.
 

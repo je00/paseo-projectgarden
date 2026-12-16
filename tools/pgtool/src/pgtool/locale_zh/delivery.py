@@ -1,6 +1,7 @@
 """Simplified Chinese messages for delivery.py."""
 
 MESSAGES = {
+    'Missing RELEASE.md at the repository root. Run pg release mode template to generate one': '仓库根缺少 RELEASE.md，用 pg release mode template 生成空模板',
     'deploy_scope must be local or shared': 'deploy_scope 只能是 local 或 shared',
     'Specify release.mode as none, auto or manual and only use command and targets with it': 'release.mode 只能是 none、auto 或 manual，其他字段只支持 command 和 targets',
     'Automatic release requires --command <command>': '自动发布需要 --command <命令>',

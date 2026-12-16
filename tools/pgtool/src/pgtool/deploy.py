@@ -214,17 +214,18 @@ def deployment_tags(it, sha):
     return sorted(names, key=lambda n: (C.deploy_key(n, 0), n))
 
 
-def ready(it, top):
+def ready(it, top, command='pg deploy'):
     """部署命令在共用检出里跑：先让它到 top（在主干上、干净的快进过去）；到不了停下。"""
     shared, m = it['shared'], L.main_name()
     if L.git(shared, 'symbolic-ref', '-q', '--short', 'HEAD').stdout.strip() != m:
-        raise L.Stop(t('Deployment needs shared checkout {shared} on {m}. Switch to {m} and rerun pg deploy', shared=shared, m=m), 2)
+        raise L.Stop(t('Shared checkout {shared} must be on {m}. Switch to {m} and rerun {command}',
+                       shared=shared, m=m, command=command), 2)
     dirty = L.git(shared, 'status', '--porcelain', '--untracked-files=no').stdout.rstrip()
     if dirty:
         raise L.Stop(t(
-            'Shared checkout {shared} has uncommitted changes. Commit or discard them and rerun pg deploy\n'
+            'Shared checkout {shared} has uncommitted changes. Commit or discard them and rerun {command}\n'
             '{dirty}',
-            shared=shared, dirty=dirty,
+            shared=shared, dirty=dirty, command=command,
         ), 2)
     if L.rev(shared, 'HEAD') != top:
         p = L.git(shared, 'merge', '--ff-only', '-q', top)
@@ -236,11 +237,15 @@ def ready(it, top):
             ), 2)
 
 
+def command_line(command, head):
+    return command.replace('{commit}', shlex.quote(head)).replace('{root}', shlex.quote(C.ROOT))
+
+
 def run(lead, fresh):
     log_dir = D.checked_path(L.state_dir(), D.DEPLOY_LOGS)
     os.makedirs(log_dir, exist_ok=True)
     log = os.path.join(log_dir, '%s-%s.log' % (lead['repo'], clock.local_time().strftime('%Y%m%d-%H%M%S')))     # 到秒：同一分钟重跑不盖掉上一份
-    cmd = lead['cmd'].replace('{commit}', shlex.quote(lead['head'])).replace('{root}', shlex.quote(C.ROOT))
+    cmd = command_line(lead['cmd'], lead['head'])
     say(t('Run {cmd} in {shared} (log {log})', shared=lead['shared'], cmd=cmd, log=log))
     rc = run_logged(cmd, log, t('Deployment command'), shell=True, cwd=lead['shared'])
     if rc:
@@ -288,14 +293,14 @@ def marker_message(it, name, sha):
     return t('Recorded deployment for {repo} at refs/pg/{name} ({sha})', repo=it['repo'], name=name, sha=sha[:8])
 
 
-def locks(g, what, minutes):
+def locks(g, what, minutes, *, kind='deploy'):
     """组里各仓库的合并锁，照 repos 的先后拿（同一组仓库谁先谁后都一样，不会互相锁死）。"""
     who = t('{what} (PID {pid:d}, started {date})', what=what, pid=os.getpid(), date=clock.local_time().strftime('%m-%d %H:%M'))
     order = [n for n, _ in C.REPOS]
     stack = contextlib.ExitStack()
     try:
         for it in sorted(g, key=lambda x: order.index(x['repo'])):
-            stack.enter_context(L.Lock(it, who, minutes, kind='deploy'))
+            stack.enter_context(L.Lock(it, who, minutes, kind=kind))
     except BaseException:
         stack.close()
         raise

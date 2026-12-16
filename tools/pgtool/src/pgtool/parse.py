@@ -41,16 +41,26 @@ def merged_branch(subj, *, mains=MAINS):
     return None
 
 
-DEPLOY_HEADINGS = ('Pre-deployment checks', 'Deployment procedure', 'Verification', 'Rollback')
-DEPLOY_SECTIONS = {'en': DEPLOY_HEADINGS, 'zh': tuple(legacy(title) for title in DEPLOY_HEADINGS)}
-DEPLOY_ALIASES = dict(zip(DEPLOY_SECTIONS['zh'], DEPLOY_HEADINGS))
-DEPLOY_ALIASES.update({'上线前查什么': DEPLOY_HEADINGS[0], '怎么上': DEPLOY_HEADINGS[1]})
+def _guide_sections(*headings):
+    return {'en': headings, 'zh': tuple(legacy(title) for title in headings)}
 
 
-def _deploy_manual_problems(text):
-    """检查仓库根的部署说明，逐节指出缺标题或没有正文。"""
+DEPLOY_SECTIONS = _guide_sections('Pre-deployment checks', 'Deployment procedure', 'Verification', 'Rollback')
+DEPLOY_ALIASES = {'上线前查什么': DEPLOY_SECTIONS['en'][0], '怎么上': DEPLOY_SECTIONS['en'][1]}
+RELEASE_SECTIONS = _guide_sections('Pre-release checks', 'Build and verification', 'Release procedure',
+                                   'Post-release verification')
+
+
+def release_problems(text):
+    return _guide_problems(text, RELEASE_SECTIONS, 'RELEASE.md')
+
+
+def _guide_problems(text, titles, filename, extra_aliases=None):
+    """Check required guide sections, including translated headings in the same file."""
     if text is None:
-        return [t('Cannot read DEPLOY.md. Use UTF-8')]
+        return [t('Cannot read {file}. Use UTF-8', file=filename)]
+    aliases = dict(zip(titles['zh'], titles['en']))
+    aliases.update(extra_aliases or {})
     sections = {}
     heading = fence = None
     in_comment = False
@@ -69,13 +79,13 @@ def _deploy_manual_problems(text):
             fence = None
         elif fence is None and line.startswith('## '):
             title = line[3:].strip()
-            heading = DEPLOY_ALIASES.get(title, title)
+            heading = aliases.get(title, title)
             sections.setdefault(heading, False)
         elif heading and line.strip():
             sections[heading] = True
     return [t('Missing "{heading}"', heading=t(title)) if title not in sections
             else t('"{heading}" has no content', heading=t(title))
-            for title in DEPLOY_HEADINGS if not sections.get(title)]
+            for title in titles['en'] if not sections.get(title)]
 
 
 def deploy_repo(repos, want, exclude=None):
@@ -116,7 +126,7 @@ def deploy_roles(repos, default=None, manuals=None):
             roles[name] = 'run'
         elif value is None or value is False or _deploy_manual(value):
             if name in manuals:
-                problems = _deploy_manual_problems(manuals[name])
+                problems = _guide_problems(manuals[name], DEPLOY_SECTIONS, 'DEPLOY.md', DEPLOY_ALIASES)
                 if problems:
                     bad.append(t('DEPLOY.md for repository {repo}: {error}', repo=name, error=t(', ').join(problems)))
                 else:
@@ -329,6 +339,7 @@ SESSION_KINDS = {
     '配部署方式': 'deploy', '配上线方式': 'deploy',
     '配发布方式': 'deploy', 'release setup': 'deploy', 'deploy setup': 'deploy',
     **dict.fromkeys(DEPLOY_SESSION_NAMES, 'deploy'),
+    '发布': 'release', 'release': 'release',
 }
 
 

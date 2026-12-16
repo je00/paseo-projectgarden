@@ -15,7 +15,7 @@ class Delivery(unittest.TestCase):
         config = {'deploy_scope': 'shared', 'release': {'mode': 'auto', 'command': 'publish', 'targets': self.targets},
                   'repos': [{'name': 'app', 'path': '.', 'deploy_scope': 'local', 'release': {'mode': 'manual'}}]}
         root = schema('projectgarden')
-        self.assertFalse(problems(dict(config, name='shop'), root, root))
+        self.assertFalse(problems(dict(config, name='shop', read_first={'release': ['RELEASE.md']}), root, root))
         D.validate(config)
         repo = config['repos'][0]
         self.assertEqual(D.scope(config, repo), 'local')
@@ -61,6 +61,47 @@ class Delivery(unittest.TestCase):
         self.assertEqual(D.summary(steps, repo)['version'], 'v2')
         steps.append(dict(state='in-progress'))
         self.assertIsNone(D.summary(steps, repo)['released_on'])
+
+    def test_release_guide(self):
+        from pgtool import parse
+        for case in load('release-guide.json'):
+            with self.subTest(case=case), using('en'):
+                self.assertEqual(parse.release_problems(case['text']), case['problems'])
+
+    def test_inventory(self):
+        from pgtool import releasefacts as F
+        fixture = load('layout', 'release-status.json')
+        links = {s['step']: s for s in fixture['steps']}
+        for case in fixture['cases']:
+            with self.subTest(case['why']):
+                entries = []
+                for i, msg in enumerate(case['messages']):
+                    subject, _, body = msg.partition('\n')
+                    entries.append(F.entry(str(i), subject, body, body.partition('Step: ')[2], links))
+                result = F.summary(case['current'], case.get('changed', bool(entries)), entries)
+                self.assertEqual(result['commits'], len(entries))
+                for key, default in [('untyped', 0), ('breaking', []), ('bump', None), ('next', None)]:
+                    self.assertEqual(result[key], case.get(key, default))
+                if 'draft' in case:
+                    self.assertEqual(result['draft'], case['draft'])
+        remote = fixture['remote']
+        self.assertEqual(F.remote_tags(remote['lines'], D.release({}, {})['targets']), remote['tags'])
+
+    def test_repository_selection(self):
+        from pgtool import releaserun as run
+        repos = [dict(name='app', label='client', release=dict(mode='auto', command='publish')),
+                 dict(name='library', release=dict(mode='manual')), dict(name='disabled')]
+        with patch.object(run.C, 'REPOS', [(r['name'], '.') for r in repos]), patch.object(run.C, 'CFG', dict(repos=repos)):
+            for case in load('layout', 'release-status.json')['selection']:
+                with self.subTest(case=case):
+                    args = run.run_parser().parse_args(case['args'])
+                    if 'repo' in case:
+                        self.assertEqual(run.select(args)['repo'], case['repo'])
+                    else:
+                        with self.assertRaises(run.L.Stop) as caught:
+                            run.select(args)
+                        self.assertEqual(caught.exception.code, case['code'])
+                        self.assertIn(case['hint'], str(caught.exception))
 
     def test_stable_tags(self):
         for tag, expected in self.fixture['tags']:
