@@ -1,18 +1,22 @@
 // 提问卡的附件：整轮公共附件（题目上面一组）和每题的附件（说明下面）。时间线卡片、桌面单题和整轮宽弹窗、窄屏详情抽屉、
 // 已答和已关闭卡「展开详情」里画；手机胶囊抽屉和桌面题号导航弹层不画。每条带「草稿」和类型胶囊；查回来不在的出虚线条
-// （草稿换了机器是「仅原设备可见」）。卡内直览（宽松档，shared/attachments.ts cardPreview、cardInline）：1 MiB 以内的位图出限高的图，
-// 64 KiB 以内的文字出约 15 行节选（Markdown 排版，别的等宽）；HTML、SVG、PDF 和超限的出紧凑条。
+// （草稿换了机器是「仅原设备可见」）。卡内直览（shared/attachments.ts cardPreview、cardInline）：网页端 5 MiB 以内的位图和 SVG、
+// 手机应用 1 MiB 以内的位图出清晰图（client/attachment-cards.tsx ClearImage，一组排成一个折行的行，宽屏相邻竖图自然两列），
+// 64 KiB 以内的文字出约 15 行节选（Markdown 排版，别的等宽）；HTML、PDF 和超限的出紧凑条。
 // 先等状态查回来是 ok 再取内容（本机旧卡引用的草稿大多已不在），原生端每张卡直出的位图有预算。
-// 点开：会话的卡在 Paseo 0.19+ 上开进这个会话工作区的内置文件标签（client/attachment-open.ts）；开不了的、看板上的答复走插件自己的预览。
+// 点开：图片进看图浮窗（client/attachment-lightbox.tsx）；别的在会话的卡上、Paseo 0.19+ 开进这个会话工作区的内置文件标签
+// （client/attachment-open.ts），开不了的、看板上的答复走插件自己的预览。
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useAgent } from "@getpaseo/plugin/client";
 import { createContext, type ReactNode, useContext, useMemo } from "react";
 import { ActivityIndicator, Platform, Pressable, Text, type TextStyle, View } from "react-native";
 import {
-  type AttachmentLike, type AttachmentStatus, CARD_IMAGE_HEIGHT, CARD_TEXT_LINES, cardInline, cardPreview, fileTabWorkspace, formatSize, isDraftPath,
+  type AttachmentLike, type AttachmentStatus, CARD_TEXT_LINES, cardInline, cardPreview, fileTabWorkspace, formatSize, IMAGE_GAP, isDraftPath,
   isMarkdown, type PathSet,
 } from "../shared/attachments";
-import { AttachmentImage, AttachmentRow, DraftChip, NoticeBar, OpenAction, openLabel, TypeChip, useAttachmentScope } from "./attachment-cards";
+import {
+  AttachmentRow, ClearImage, DraftChip, NoticeBar, OpenAction, openLabel, TypeChip, useAttachmentScope, useAvailableWidth,
+} from "./attachment-cards";
 import { canOpenTabs, openAttachment, useOpening } from "./attachment-open";
 import { AttachmentScope } from "./attachment-preview";
 import { useAttachmentStatus, usePreview } from "./attachments-store";
@@ -81,6 +85,7 @@ export function AskScope({
       hosted={inDialog && compact}
       busy={busy}
       tab={!!workspace}
+      lightbox
       opener={opener}
       styles={styles}
       theme={theme}
@@ -100,18 +105,23 @@ export function QuestionAttachments({ items, round }: { items: readonly Attachme
 function AskList({ ask, items, round }: { ask: AskValue; items: readonly AttachmentLike[]; round?: boolean }) {
   const scope = useAttachmentScope()!;
   const i18n = useI18n();
-  const rows = items.map((item) => {
+  const [available, measure] = useAvailableWidth();
+  // 一个折行的行：图卡自己定占半行还是整行，别的占整行
+  const one = (item: AttachmentLike) => {
     const status = ask.status?.get(item.path)?.status;
-    if (status === "missing") return <NoticeBar key={item.path} icon="FileX" text={i18n.t("attachments.notFound", { path: item.path })} />;
-    if (status === "unavailable-local-draft") {
-      return <NoticeBar key={item.path} icon="FileX" text={`${item.name} · ${i18n.t("attachments.unavailable")}`} />;
-    }
-    const shape = status === "ok" && ask.inline.has(item.path) ? cardPreview(item) : "row";
-    if (shape === "image") return <InlineImage key={item.path} item={item} />;
-    if (shape === "text") return <InlineText key={item.path} item={item} />;
-    return <AttachmentRow key={item.path} boxed item={item} sub={formatSize(item.size)} />;
-  });
-  if (!round) return <View style={{ gap: 8 }}>{rows}</View>;
+    const full = (node: ReactNode) => <View key={item.path} style={{ width: "100%" }}>{node}</View>;
+    if (status === "missing") return full(<NoticeBar icon="FileX" text={i18n.t("attachments.notFound", { path: item.path })} />);
+    if (status === "unavailable-local-draft") return full(<NoticeBar icon="FileX" text={`${item.name} · ${i18n.t("attachments.unavailable")}`} />);
+    const shape = status === "ok" && ask.inline.has(item.path) ? cardPreview(item, scope.web) : "row";
+    if (shape === "image") return <InlineImage key={item.path} item={item} available={available} />;
+    return full(shape === "text" ? <InlineText item={item} /> : <AttachmentRow boxed item={item} sub={formatSize(item.size)} />);
+  };
+  const rows = (
+    <View onLayout={measure} style={{ flexDirection: "row", flexWrap: "wrap", gap: IMAGE_GAP }}>
+      {items.map(one)}
+    </View>
+  );
+  if (!round) return rows;
   return (
     <Card styles={scope.styles} padded>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
@@ -125,15 +135,31 @@ function AskList({ ask, items, round }: { ask: AskValue; items: readonly Attachm
   );
 }
 
-/** 直览卡：上面是图或节选，下面一行名字、胶囊、大小和「新标签看大图 ›」这类；整张能点。 */
-function InlineCard({ item, shape, children }: { item: AttachmentLike; shape: "image" | "text"; children: ReactNode }) {
+/** 直览卡的底栏：名字、胶囊、大小和「查看大图 ›」这类。 */
+function Foot({ item, shape }: { item: AttachmentLike; shape: "image" | "text" }) {
+  const scope = useAttachmentScope()!;
+  return (
+    <>
+      <View style={[scope.s.titleLine, { flex: 1, minWidth: 0 }]}>
+        <Text numberOfLines={1} style={scope.s.name}>{item.name}</Text>
+        <DraftChip path={item.path} />
+        <TypeChip path={item.path} />
+        <Text style={scope.s.meta}>{formatSize(item.size)}</Text>
+      </View>
+      <OpenAction item={item} shape={shape} />
+    </>
+  );
+}
+
+/** 文字直览卡：上面是节选，下面是底栏；整张能点。 */
+function InlineCard({ item, children }: { item: AttachmentLike; children: ReactNode }) {
   const scope = useAttachmentScope()!;
   const i18n = useI18n();
   const busy = !!scope.busy?.has(item.path);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${item.name} ${openLabel(i18n, scope, item, shape)}`}
+      accessibilityLabel={`${item.name} ${openLabel(i18n, scope, item, "text")}`}
       accessibilityState={{ busy, disabled: busy }}
       disabled={busy}
       onPress={() => scope.open(item)}
@@ -141,23 +167,17 @@ function InlineCard({ item, shape, children }: { item: AttachmentLike; shape: "i
     >
       {children}
       <View style={scope.s.foot}>
-        <View style={[scope.s.titleLine, { flex: 1, minWidth: 0 }]}>
-          <Text numberOfLines={1} style={scope.s.name}>{item.name}</Text>
-          <DraftChip path={item.path} />
-          <TypeChip path={item.path} />
-          <Text style={scope.s.meta}>{formatSize(item.size)}</Text>
-        </View>
-        <OpenAction item={item} shape={shape} />
+        <Foot item={item} shape="text" />
       </View>
     </Pressable>
   );
 }
 
-function InlineImage({ item }: { item: AttachmentLike }) {
+function InlineImage({ item, available }: { item: AttachmentLike; available: number }) {
   return (
-    <InlineCard item={item} shape="image">
-      <AttachmentImage item={item} maxHeight={CARD_IMAGE_HEIGHT} />
-    </InlineCard>
+    <ClearImage item={item} available={available} label="">
+      <Foot item={item} shape="image" />
+    </ClearImage>
   );
 }
 
@@ -189,7 +209,7 @@ function InlineText({ item }: { item: AttachmentLike }) {
     body = <Text numberOfLines={CARD_TEXT_LINES} style={scope.s.mono}>{head}</Text>;
   }
   return (
-    <InlineCard item={item} shape="text">
+    <InlineCard item={item}>
       <View style={{ paddingHorizontal: 12, paddingVertical: 10 }}>{body}</View>
     </InlineCard>
   );

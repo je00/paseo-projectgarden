@@ -1,6 +1,7 @@
 // 只有网页端才有的东西放这里（scripts/check 的跨平台检查只放过这个文件）：用之前先看有没有，手机原生端一律当没有。
 // 现在有：地址路径，这一下按完了没有，最近一下是鼠标还是手指，按在了某几块外面，整页按「/」，多行输入框里的字要多高、光标挪到末尾、聚焦不滚，
-// 附件预览的 blob: 地址、下载、沙盒帧、图的原始宽高，挂在页面最上层的浮层（侧栏进行中悬浮菜单），跟 Paseo 原生运行环同相的转圈。
+// 附件预览的 blob: 地址、下载、沙盒帧、图的原始宽高，提问卡看图的原生浮窗桥接（点图、认浮窗、拦焦点和 Esc）和自绘浮窗的层，
+// 挂在页面最上层的浮层（侧栏进行中悬浮菜单），跟 Paseo 原生运行环同相的转圈。
 import { createElement, type ReactElement, type ReactNode } from "react";
 
 /** 网页端此刻的地址路径（「记想法」从里面认所在的工作区）；手机原生端没有地址，给 null。 */
@@ -329,19 +330,149 @@ export function sandboxFrame(html: string, title: string, paper: string): ReactE
   });
 }
 
-/** 图加载完的宽高：先看 onLoad 带的 nativeEvent.source（原生端），网页端没带就从图片节点读 naturalWidth、naturalHeight。 */
-export function loadedSize(event: unknown): { width: number; height: number } | null {
-  const e = event as { nativeEvent?: { source?: { width?: unknown; height?: unknown }; target?: unknown }; target?: unknown } | null;
-  const source = e?.nativeEvent?.source;
-  if (typeof source?.width === "number" && typeof source.height === "number" && source.width > 0 && source.height > 0) {
-    return { width: source.width, height: source.height };
-  }
-  for (const node of [e?.nativeEvent?.target, e?.target] as Array<{ naturalWidth?: unknown; naturalHeight?: unknown } | undefined>) {
-    if (typeof node?.naturalWidth === "number" && typeof node.naturalHeight === "number" && node.naturalWidth > 0 && node.naturalHeight > 0) {
-      return { width: node.naturalWidth, height: node.naturalHeight };
-    }
-  }
-  return null;
+interface ImageNode {
+  naturalWidth: number;
+  naturalHeight: number;
+  onload: (() => void) | null;
+  onerror: (() => void) | null;
+  src: string;
+}
+
+/** 量不出宽高的图（没写宽高的 SVG）照浏览器的默认 300×150。 */
+const DEFAULT_SIZE = { width: 300, height: 150 };
+
+/**
+ * 网页端按地址量图的原始宽高（new Image() 读 naturalWidth、naturalHeight，为 0 照 300×150）：onLoad 回调时事件的 target 已清空，
+ * 读不到（探路 12-16）。原生端没有 Image 构造（用 react-native 的 Image.getSize），给 null。
+ */
+export function measureImage(url: string): Promise<{ width: number; height: number }> | null {
+  const Ctor = (globalThis as { Image?: new () => ImageNode }).Image;
+  if (typeof Ctor !== "function" || !(globalThis as { document?: unknown }).document) return null;
+  return new Promise((resolve, reject) => {
+    const node = new Ctor();
+    node.onload = () =>
+      resolve(node.naturalWidth > 0 && node.naturalHeight > 0 ? { width: node.naturalWidth, height: node.naturalHeight } : DEFAULT_SIZE);
+    node.onerror = () => reject(new Error("image failed to load"));
+    node.src = url;
+  });
+}
+
+// ---------- 提问卡看图（client/attachment-lightbox.tsx）：点隐藏 Markdown 里的图开 Paseo 原生浮窗，降级的自绘浮窗 ----------
+
+interface QueryNode {
+  getAttribute?(name: string): string | null;
+  closest?(selector: string): QueryNode | null;
+  click?(): void;
+}
+
+interface QueryDocument {
+  querySelectorAll(selector: string): ArrayLike<QueryNode>;
+  contains(node: unknown): boolean;
+}
+
+const queryDoc = () => {
+  const doc = (globalThis as { document?: Partial<QueryDocument> }).document;
+  return typeof doc?.querySelectorAll === "function" && typeof doc.contains === "function" ? (doc as QueryDocument) : null;
+};
+
+/** 点页面上地址是 url 的那张图（Markdown 画的 img，或包着它的按钮）：点到了回 true，还没画出来回 false。 */
+export function clickImage(url: string): boolean {
+  const doc = queryDoc();
+  const node = doc ? Array.from(doc.querySelectorAll("img")).find((img) => img.getAttribute?.("src") === url) : undefined;
+  const button = node?.closest?.('[role="button"]') ?? node;
+  if (typeof button?.click !== "function") return false;
+  button.click();
+  return true;
+}
+
+/** 此刻页面上的模态层（aria-modal="true"）：桥接前记一份，之后多出来的就是宿主的浮窗。 */
+export function modalNodes(): Set<unknown> {
+  return new Set(Array.from(queryDoc()?.querySelectorAll('[aria-modal="true"]') ?? []));
+}
+
+/** 比 before 多出来的模态层（没有回 null）。 */
+export function newModal(before: ReadonlySet<unknown>): unknown {
+  return Array.from(queryDoc()?.querySelectorAll('[aria-modal="true"]') ?? []).find((node) => !before.has(node)) ?? null;
+}
+
+/** 节点还在页面上。 */
+export function inPage(node: unknown): boolean {
+  return !!queryDoc()?.contains(node);
+}
+
+interface WindowEvent {
+  key?: string;
+  repeat?: boolean;
+  target?: unknown;
+  stopImmediatePropagation?(): void;
+  preventDefault?(): void;
+}
+
+interface EventWindow {
+  addEventListener(type: string, listener: (event: WindowEvent) => void, capture: boolean): void;
+  removeEventListener(type: string, listener: (event: WindowEvent) => void, capture: boolean): void;
+}
+
+const eventWindow = () => {
+  const host = globalThis as unknown as Partial<EventWindow> & { document?: unknown };
+  return host.document && typeof host.addEventListener === "function" ? (host as EventWindow) : null;
+};
+
+function listen(type: string, listener: (event: WindowEvent) => void): () => void {
+  const host = eventWindow();
+  host?.addEventListener(type, listener, true);
+  return () => host?.removeEventListener(type, listener, true);
+}
+
+/**
+ * 宿主浮窗开着时在 window 捕获阶段拦下 focus（目标是 window 的放行）：宽弹窗（RN Modal）的焦点陷阱和宿主浮窗互抢焦点，
+ * 3.6 秒抢了 2.4 万次、整页冻住（探路 12-16）。返回撤掉的函数。
+ */
+export function guardFocus(): () => void {
+  const host = eventWindow();
+  return listen("focus", (event) => {
+    if (event.target !== host) event.stopImmediatePropagation?.();
+  });
+}
+
+/**
+ * 吞掉这一下 Esc 的松开和长按重复（window 捕获阶段）：宽弹窗（RN Modal）在 Esc 松开时关，按下时关掉的浮窗不能把它也带走。
+ * 吞完松开、或遇到别的按键、按下即撤；自己挂自己撤，关浮窗的组件卸掉了也照样吞得到。
+ */
+function swallowEscapeUp(): void {
+  const offs: Array<() => void> = [];
+  const off = () => offs.splice(0).forEach((fn) => fn());
+  offs.push(
+    listen("keydown", (event) => {
+      if (event.key === "Escape" && event.repeat) event.stopImmediatePropagation?.();
+      else off();
+    }),
+    listen("keyup", (event) => {
+      if (event.key !== "Escape") return;
+      event.stopImmediatePropagation?.();
+      off();
+    }),
+    listen("pointerdown", off),
+  );
+}
+
+/** 宿主浮窗开着时看 Esc：按下由宿主关浮窗，这一下的松开交给 swallowEscapeUp 吞掉。返回撤掉的函数。 */
+export function watchEscape(): () => void {
+  return listen("keydown", (event) => {
+    if (event.key === "Escape" && !event.repeat) swallowEscapeUp();
+  });
+}
+
+/** 自绘看图浮窗开着时按 Esc 跑 fn（关自己），这一下不再往下传、松开也吞掉。返回撤掉的函数；手机原生端什么都不挂。 */
+export function onEscape(fn: () => void): () => void {
+  return listen("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    event.stopImmediatePropagation?.();
+    event.preventDefault?.();
+    if (event.repeat) return;
+    swallowEscapeUp();
+    fn();
+  });
 }
 
 // ---------- 页面最上层的浮层 ----------
@@ -381,6 +512,22 @@ export function portal(children: ReactNode, node: unknown): ReactElement {
   return { $$typeof: Symbol.for("react.portal"), key: null, children, containerInfo: node, implementation: null } as unknown as ReactElement;
 }
 
+let viewerLayer: LayerNode | null = null;
+
+/**
+ * 自绘看图浮窗画进的层（整页一个，头一次要时建）：floatLayer() 的层级是 2，被宽弹窗（9999）压住，这里另开 10000 的（探路 12-16）。
+ * 手机原生端给 null。
+ */
+export function topLayer(): unknown {
+  if (viewerLayer) return viewerLayer;
+  const doc = (globalThis as { document?: LayerDocument }).document;
+  if (!doc?.body || typeof doc.createElement !== "function") return null;
+  const node = doc.createElement("div");
+  Object.assign(node.style, { position: "fixed", left: "0", top: "0", width: "0", height: "0", zIndex: "10000" });
+  doc.body.appendChild(node);
+  viewerLayer = node;
+  return viewerLayer;
+}
 
 // ---------- 跟 Paseo 原生运行环同相的转圈 ----------
 

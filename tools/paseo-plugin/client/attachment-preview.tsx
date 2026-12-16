@@ -3,13 +3,17 @@
 // 窄屏和手机是 RN 自带的 Modal 铺满全屏，原生端自己让出状态栏。一定有看得见的关闭按钮（网页端点过帧里之后 Esc 关不掉）。
 // 画在宿主弹窗里的（hosted，窄屏的提问卡详情）用宿主的 Modal：RN 的 Modal 叠在宿主弹层里，网页端会一直重画、整页卡死。
 // 手机应用里打不开的（PDF；Paseo 0.20 之前还有 SVG、小样）改出宿主的底部抽屉：一句说明、「查看预览图」（同一需求或步名下有位图时）、「复制路径」。
-// 提问卡的作用域给了 opener：点开先试内置文件标签（client/attachment-open.ts），开不了才出这里的预览。
+// 提问卡的作用域给了 lightbox：位图（网页端还有 SVG）点开进看图浮窗（client/attachment-lightbox.tsx），同一时间只开一张；
+// 别的给了 opener 先试内置文件标签（client/attachment-open.ts），开不了才出这里的预览。
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Modal } from "@getpaseo/plugin/client/ui";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { Modal as NativeModal, Platform, Pressable, SafeAreaView, StatusBar, Text, View } from "react-native";
-import { type AttachmentLike, formatSize, galleryOf, parseAttachmentPath, type PathSet, previewKind, previewMode } from "../shared/attachments";
+import {
+  type AttachmentLike, formatSize, galleryOf, opensLightbox, parseAttachmentPath, type PathSet, previewKind, previewMode,
+} from "../shared/attachments";
 import { AttachmentContext, AttachmentIcon, attachmentStyles, type AttachmentScopeValue, useAttachmentScope } from "./attachment-cards";
+import { Lightbox } from "./attachment-lightbox";
 import { HAS_HTML_FRAME, PreviewPane, useCopy } from "./attachment-pane";
 import { WideDialog } from "./dialog";
 import { useI18n } from "./i18n";
@@ -21,6 +25,7 @@ type Opened = boolean;
 /**
  * 需求说明、步骤说明、提问卡里包一层：里面的卡片、正文混排从这里知道项目、本页附件，点开的预览也挂在这里。
  * known 不给就只认 list。gone：已知取不到的，图集跳过。opener：先试别的打开方式，回 false 再出预览。
+ * lightbox（提问卡）：图片点开进看图浮窗，开着时再点别的图不理。
  */
 export function AttachmentScope({
   project,
@@ -30,6 +35,7 @@ export function AttachmentScope({
   hosted,
   busy,
   tab,
+  lightbox,
   opener,
   styles,
   theme,
@@ -43,6 +49,7 @@ export function AttachmentScope({
   hosted?: boolean;
   busy?: PathSet;
   tab?: boolean;
+  lightbox?: boolean;
   opener?: (item: AttachmentLike) => Promise<Opened>;
   styles: Styles;
   theme: PluginTheme;
@@ -50,6 +57,8 @@ export function AttachmentScope({
   children: ReactNode;
 }) {
   const [shown, setShown] = useState(null as AttachmentLike | null);
+  const [viewing, setViewing] = useState(null as AttachmentLike | null);
+  const stopViewing = useCallback(() => setViewing(null), []);
   const web = Platform.OS === "web";
   const frame = !web && HAS_HTML_FRAME;
   const s = useMemo(() => attachmentStyles(styles, theme, compact), [styles, theme, compact]);
@@ -64,18 +73,24 @@ export function AttachmentScope({
       web,
       frame,
       s,
-      open: opener ? (item) => void opener(item).then((done) => done || setShown(item)) : setShown,
+      open: (item) => {
+        if (lightbox && opensLightbox(item.path, web)) setViewing((open) => open ?? item);
+        else if (opener) void opener(item).then((done) => done || setShown(item));
+        else setShown(item);
+      },
       gone,
       hosted,
       busy,
       tab,
+      lightbox,
     }),
-    [project, list, known, gone, hosted, busy, tab, opener, styles, theme, compact, web, frame, s],
+    [project, list, known, gone, hosted, busy, tab, lightbox, opener, styles, theme, compact, web, frame, s],
   );
   return (
     <AttachmentContext.Provider value={value}>
       {children}
       {shown ? <PreviewHost item={shown} onShow={setShown} onClose={() => setShown(null)} /> : null}
+      {viewing ? <Lightbox key={viewing.path} item={viewing} onClose={stopViewing} /> : null}
     </AttachmentContext.Provider>
   );
 }

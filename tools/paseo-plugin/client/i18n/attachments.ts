@@ -33,13 +33,17 @@ const en = {
     text: "Preview",
     fallback: "Details",
   },
-  /** 提问卡里点开进 Paseo 内置文件标签：宽屏「新标签打开」，卡内直览的图、文字另有说法；窄屏是对话上方的文件页。 */
+  /** 提问卡里点开进 Paseo 内置文件标签：宽屏「新标签打开」，卡内直览的文字另有说法；窄屏是对话上方的文件页。 */
   tab: {
     row: "Open in a tab",
-    image: "Full size in a tab",
     text: "Read all in a tab",
     full: "View full screen",
   },
+  /** 提问卡里的图点开进看图浮窗。 */
+  viewFull: "View full size",
+  /** 卡内超长图：原地展开整张、收回限高。 */
+  expand: "Show full image",
+  collapse: "Collapse",
   /** Markdown 预览顶栏的切换：现在是排版就给「源码」，反之亦然。 */
   rendered: "Formatted",
   source: "Source",
@@ -103,10 +107,12 @@ const zh: Mirror<En> = {
   },
   tab: {
     row: "新标签打开",
-    image: "新标签看大图",
     text: "新标签看全文",
     full: "全屏看",
   },
+  viewFull: "查看大图",
+  expand: "展开全图",
+  collapse: "收起",
   rendered: "排版",
   source: "源码",
   loading: "正在读取…",

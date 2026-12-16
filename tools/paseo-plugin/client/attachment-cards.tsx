@@ -3,16 +3,18 @@
 // 卡片用 client/card.tsx 的那一套；颜色只取主题和色板。
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Icon } from "@getpaseo/plugin/client/ui";
-import { createContext, type ReactNode, useContext, useState } from "react";
-import { ActivityIndicator, Image, type LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
+import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
+import { ActivityIndicator, Image, type LayoutChangeEvent, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import {
-  type AttachmentLike, drawsInline, formatSize, isDraftPath, type PathSet, type PreviewKind, previewKind, previewMode, type PreviewMode, typeLabel,
+  type AttachmentLike, drawsInline, formatSize, imageFrame, isDraftPath, opensLightbox, type PathSet, type PreviewKind, previewKind, previewMode,
+  type PreviewMode, typeLabel,
 } from "../shared/attachments";
 import { usePreview } from "./attachments-store";
 import { cardStyle } from "./card";
 import { type I18n, useI18n } from "./i18n";
 import type { Styles } from "./style";
-import { loadedSize } from "./web";
+import { fadeStyle } from "./theme";
+import { measureImage } from "./web";
 
 export interface AttachmentScopeValue {
   project: string;
@@ -38,6 +40,8 @@ export interface AttachmentScopeValue {
   busy?: PathSet;
   /** 点开进内置文件标签（提问卡，Paseo 0.19+ 且有会话的工作区）：右边的字跟着换。 */
   tab?: boolean;
+  /** 提问卡：图片点开进看图浮窗（client/attachment-lightbox.tsx），右边写「查看大图」；别的照 tab。 */
+  lightbox?: boolean;
 }
 
 export const AttachmentContext = createContext(null as AttachmentScopeValue | null);
@@ -79,6 +83,14 @@ export function attachmentStyles(styles: Styles, theme: PluginTheme, compact: bo
     noticeText: { flex: 1, color: c.foregroundMuted, fontSize: 13, lineHeight: 19 },
     imageBox: { backgroundColor: c.surface2, alignItems: "center", justifyContent: "center", overflow: "hidden" },
     foot: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 8, minHeight: 44, borderTopWidth: 1, borderTopColor: c.border },
+    fullRow: { width: "100%", alignItems: "flex-start" },
+    fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: FADE_HEIGHT, alignItems: "center", justifyContent: "flex-end", paddingBottom: 10 },
+    expandBar: { alignItems: "center", padding: 8, borderTopWidth: 1, borderStyle: "dashed", borderTopColor: c.border },
+    expand: {
+      flexDirection: "row", alignItems: "center", gap: 5, minHeight: 30, paddingHorizontal: 12, borderRadius: 999,
+      backgroundColor: c.surface0, borderWidth: 1, borderColor: c.border,
+    },
+    expandText: { color: c.foreground, fontSize: 12, fontWeight: "600" },
     footLabel: { color: c.foreground, fontSize: 13, fontWeight: "600" },
     grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
     tile: { width: compact ? "48%" : "31.5%", flexGrow: 0 },
@@ -135,9 +147,13 @@ export function actionLabel(i18n: I18n, mode: PreviewMode): string {
   return `${i18n.t(`attachments.action.${mode}`)} ›`;
 }
 
-/** 右边的「预览 ›」这类：进文件标签的写「新标签打开 ›」，窄屏「全屏看 ›」。shape：提问卡里直览的图、文字另有说法。 */
+/**
+ * 右边的「预览 ›」这类：提问卡里进看图浮窗的写「查看大图 ›」，进文件标签的写「新标签打开 ›」，窄屏「全屏看 ›」。
+ * shape：提问卡里直览的文字另有说法。
+ */
 export function openLabel(i18n: I18n, scope: AttachmentScopeValue, item: AttachmentLike, shape: "row" | "image" | "text" = "row"): string {
-  if (scope.tab) return `${i18n.t(scope.compact ? "attachments.tab.full" : `attachments.tab.${shape}`)} ›`;
+  if (scope.lightbox && opensLightbox(item.path, scope.web)) return `${i18n.t("attachments.viewFull")} ›`;
+  if (scope.tab) return `${i18n.t(scope.compact ? "attachments.tab.full" : `attachments.tab.${shape === "text" ? "text" : "row"}`)} ›`;
   return actionLabel(i18n, shape === "image" ? "image" : previewMode(item.path, scope.web, scope.frame));
 }
 
@@ -199,72 +215,142 @@ export function NoticeBar({ icon = "Info", text, detail }: { icon?: string; text
   );
 }
 
-/** 一张图：显示出来之前占固定高；加载完照宽高比按容器宽等比缩，高度封顶。cover 给网格瓦片用（填满、裁边）。 */
-export function AttachmentImage({ item, maxHeight, cover }: { item: AttachmentLike; maxHeight: number; cover?: boolean }) {
+/** 网格瓦片里的图：填满、裁边（cover）。 */
+export function AttachmentImage({ item }: { item: AttachmentLike }) {
   const scope = useScope();
-  const i18n = useI18n();
   const { data, error, retry } = usePreview(scope.project, item, "url", scope.web);
-  const [width, setWidth] = useState(0);
-  const [ratio, setRatio] = useState(null as number | null);
-  const height = cover ? undefined : ratio && width ? Math.min(width / ratio, maxHeight) : Math.min(160, maxHeight);
-  let inner: ReactNode;
-  if (error) {
-    inner = (
-      <Pressable accessibilityRole="button" onPress={retry} style={{ padding: 12 }}>
-        <Text style={scope.s.muted}>{`${i18n.t("attachments.failed", { error })} · ${i18n.t("attachments.retry")}`}</Text>
-      </Pressable>
-    );
-  } else if (!data) {
-    inner = <ActivityIndicator color={scope.styles.p.mutedStrong} />;
-  } else {
-    inner = (
-      <Image
-        accessibilityIgnoresInvertColors
-        accessibilityLabel={item.name}
-        source={{ uri: data.value }}
-        resizeMode={cover ? "cover" : "contain"}
-        style={{ width: "100%", height: "100%" }}
-        onLoad={(event) => {
-          const size = loadedSize(event);
-          if (size) setRatio(size.width / size.height);
-        }}
-      />
-    );
-  }
   return (
-    <View
-      style={[scope.s.imageBox, cover ? { flex: 1, alignSelf: "stretch" } : { height }]}
-      onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}
-    >
-      {inner}
+    <View style={[scope.s.imageBox, { flex: 1, alignSelf: "stretch" }]}>
+      {error ? <Retry error={error} retry={retry} /> : !data ? <ActivityIndicator color={scope.styles.p.mutedStrong} /> : (
+        <Image accessibilityIgnoresInvertColors accessibilityLabel={item.name} source={{ uri: data.value }} resizeMode="cover" style={{ width: "100%", height: "100%" }} />
+      )}
     </View>
   );
 }
 
-/** 正文里的图卡：图加底栏「替代文字 · 文件名　查看大图 ›」；原生端的大图、SVG 出紧凑预览卡，点了再取。 */
+function Retry({ error, retry }: { error: string; retry(): void }) {
+  const scope = useScope();
+  const i18n = useI18n();
+  return (
+    <Pressable accessibilityRole="button" onPress={retry} style={{ padding: 12 }}>
+      <Text style={scope.s.muted}>{`${i18n.t("attachments.failed", { error })} · ${i18n.t("attachments.retry")}`}</Text>
+    </Pressable>
+  );
+}
+
+type Size = { width: number; height: number };
+/** 量不出的照浏览器的默认 300×150。 */
+const FALLBACK_SIZE: Size = { width: 300, height: 150 };
+
+/** 按地址量图的原始宽高：网页端 client/web.ts measureImage，原生端 Image.getSize；量到前是 null。 */
+function useNaturalSize(url: string | undefined): Size | null {
+  const [size, setSize] = useState(null as (Size & { url: string }) | null);
+  useEffect(() => {
+    if (!url) return;
+    let live = true;
+    const done = (width: number, height: number) => live && setSize({ url, width, height });
+    const fail = () => done(FALLBACK_SIZE.width, FALLBACK_SIZE.height);
+    const measuring = measureImage(url);
+    if (measuring) measuring.then((got) => done(got.width, got.height), fail);
+    else Image.getSize(url, (width, height) => (width > 0 && height > 0 ? done(width, height) : fail()), fail);
+    return () => {
+      live = false;
+    };
+  }, [url]);
+  return size?.url === url ? size : null;
+}
+
+/** 量到图之前占的高。 */
+const PENDING_HEIGHT = 160;
+const FADE_HEIGHT = 76;
+
+/**
+ * 卡内清晰图（提问卡的直览图、正文里的图卡共用）：尺寸照 shared/attachments.ts imageFrame，卡框贴着图；超长的从顶上截到限高，
+ * 底缘渐隐加「展开全图」，展开后按钮挪到图下的静态条里写「收起」。图、展开收起、底栏是并列的三个按钮，不互相嵌套；
+ * 点图和底栏都是 scope.open，展开收起只原地换高。available：容器量好的可用宽（还没量到给 0，先占整行）。
+ */
+export function ClearImage({ item, available, label, children }: { item: AttachmentLike; available: number; label: string; children: ReactNode }) {
+  const scope = useScope();
+  const i18n = useI18n();
+  const { data, error, retry } = usePreview(scope.project, item, "url", scope.web);
+  const natural = useNaturalSize(data?.value);
+  const [expanded, setExpanded] = useState(false);
+  const frame = natural && available > 0 ? imageFrame(natural, available, scope.compact, previewKind(item.path) === "svg") : null;
+  const clipped = !!frame?.clip && !expanded;
+  const s = scope.s;
+  let body: ReactNode;
+  if (error) body = <View style={[s.imageBox, { height: PENDING_HEIGHT }]}><Retry error={error} retry={retry} /></View>;
+  else if (!data || !frame) body = <View style={[s.imageBox, { height: PENDING_HEIGHT }]}><ActivityIndicator color={scope.styles.p.mutedStrong} /></View>;
+  else {
+    const toggle = (
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)} style={s.expand}>
+        <Icon name={expanded ? "ChevronUp" : "ChevronDown"} size={14} color={scope.theme.colors.foreground} />
+        <Text style={s.expandText}>{i18n.t(expanded ? "attachments.collapse" : "attachments.expand")}</Text>
+      </Pressable>
+    );
+    body = (
+      <>
+        <View style={{ height: clipped ? frame.clip! : frame.height, overflow: "hidden", alignItems: "center" }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${label || item.name} ${openLabel(i18n, scope, item, "image")}`}
+            onPress={() => scope.open(item)}
+            style={{ width: frame.width, height: frame.height }}
+          >
+            <Image accessibilityIgnoresInvertColors source={{ uri: data.value }} resizeMode="contain" style={{ width: frame.width, height: frame.height }} />
+          </Pressable>
+          {clipped ? (
+            <View pointerEvents="box-none" style={[s.fade, fadeStyle(scope.theme.colors.surface1) as ViewStyle]}>
+              {toggle}
+            </View>
+          ) : null}
+        </View>
+        {frame.clip && expanded ? <View style={s.expandBar}>{toggle}</View> : null}
+      </>
+    );
+  }
+  return (
+    <View style={frame?.half ? null : s.fullRow}>
+      <View style={[cardStyle(scope.styles), { width: frame ? frame.card : "100%" }]}>
+        {body}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${label || item.name} ${openLabel(i18n, scope, item, "image")}`}
+          onPress={() => scope.open(item)}
+          style={s.foot}
+        >
+          {children}
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+/** 量容器的可用宽（一次，变了再报）：卡内清晰图照它排。 */
+export function useAvailableWidth(): [number, (event: LayoutChangeEvent) => void] {
+  const [width, setWidth] = useState(0);
+  return [width, (event) => setWidth(Math.floor(event.nativeEvent.layout.width))];
+}
+
+/** 正文里的图卡：清晰图加底栏「替代文字 · 文件名　查看大图 ›」；原生端的大图、SVG 出紧凑预览卡，点了再取。 */
 export function ImageCard({ item, label }: { item: AttachmentLike; label: string }) {
   const scope = useScope();
   const i18n = useI18n();
+  const [available, measure] = useAvailableWidth();
   if (!drawsInline(item, scope.web)) {
     const large = previewMode(item.path, scope.web, scope.frame) === "image";
     return <AttachmentRow boxed item={item} title={label} sub={large ? i18n.t("attachments.large", { size: formatSize(item.size) }) : undefined} />;
   }
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${label || item.name} ${actionLabel(i18n, "image")}`}
-      onPress={() => scope.open(item)}
-      style={cardStyle(scope.styles)}
-    >
-      <AttachmentImage item={item} maxHeight={scope.compact ? 260 : 360} />
-      <View style={scope.s.foot}>
+    <View onLayout={measure}>
+      <ClearImage item={item} available={available} label={label}>
         <Text numberOfLines={1} style={{ flex: 1 }}>
           {label ? <Text style={scope.s.footLabel}>{`${label} · `}</Text> : null}
           <Text style={scope.s.meta}>{item.name}</Text>
         </Text>
         <Text style={scope.s.action}>{actionLabel(i18n, "image")}</Text>
-      </View>
-    </Pressable>
+      </ClearImage>
+    </View>
   );
 }
 
@@ -282,7 +368,7 @@ export function AttachmentTile({ item }: { item: AttachmentLike }) {
     >
       <View style={scope.s.tilePreview}>
         {drawsInline(item, scope.web) ? (
-          <AttachmentImage item={item} maxHeight={96} cover />
+          <AttachmentImage item={item} />
         ) : (
           <Icon name={ICONS[previewKind(item.path)]} size={28} color={scope.styles.p.mutedStrong} />
         )}

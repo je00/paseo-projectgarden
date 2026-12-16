@@ -146,21 +146,64 @@ export function sizeTotal(list: readonly Pick<AttachmentLike, "size">[]): number
 
 // ---------- 提问卡（client/question-attachments.tsx） ----------
 
-/** 卡内直览的门槛（宽松档）：位图不超过 1 MiB 出限高的图，文本类不超过 64 KiB 出最多约 15 行；别的、超了的出紧凑条。 */
-export const CARD_IMAGE_MAX = 1024 * 1024;
+/**
+ * 卡内直览的门槛：网页端（含桌面应用）5 MiB 以内的位图和 SVG 出图，手机应用只出 1 MiB 以内的位图；
+ * 文本类不超过 64 KiB 出最多约 15 行；别的、超了的出紧凑条。
+ */
+export const CARD_WEB_IMAGE_MAX = 5 * 1024 * 1024;
+export const CARD_NATIVE_IMAGE_MAX = 1024 * 1024;
 export const CARD_TEXT_MAX = 64 * 1024;
-export const CARD_IMAGE_HEIGHT = 320;
 export const CARD_TEXT_LINES = 15;
 /** 手机应用一张提问卡最多直出这么多张位图、合计这么多字节（base64 解码慢，画着的丢不掉），其余退成紧凑条。 */
 export const CARD_NATIVE_IMAGES = 4;
 export const CARD_NATIVE_BYTES = 4 * 1024 * 1024;
 
-/** 卡内怎么画一条附件：图、文字节选，或紧凑条（HTML、SVG、PDF 一律紧凑条）。 */
-export function cardPreview(item: Pick<AttachmentLike, "path" | "size">): "image" | "text" | "row" {
+/** 卡内怎么画一条附件：图、文字节选，或紧凑条（HTML、PDF 一律紧凑条，手机应用上 SVG 也是）。 */
+export function cardPreview(item: Pick<AttachmentLike, "path" | "size">, web: boolean): "image" | "text" | "row" {
   const kind = previewKind(item.path);
-  if (kind === "bitmap") return item.size <= CARD_IMAGE_MAX ? "image" : "row";
+  if (kind === "bitmap" || (kind === "svg" && web)) return item.size <= (web ? CARD_WEB_IMAGE_MAX : CARD_NATIVE_IMAGE_MAX) ? "image" : "row";
   if (kind === "text") return item.size <= CARD_TEXT_MAX ? "text" : "row";
   return "row";
+}
+
+/** 提问卡里点开进看图浮窗的（位图，网页端还有 SVG）；别的照旧开文件标签或插件预览。 */
+export function opensLightbox(path: string, web: boolean): boolean {
+  const kind = previewKind(path);
+  return kind === "bitmap" || (kind === "svg" && web);
+}
+
+/** 卡内图的排版参数（client/attachment-cards.tsx ClearImage）：竖图占半行，SVG 先放大到这个框以内再算。 */
+export const IMAGE_GAP = 10;
+export const IMAGE_CARD_MIN = 220;
+const HALF_MAX = 390;
+const SVG_BOX = { width: 640, height: 360 };
+const CLIP = { compact: 360, portrait: 420, wide: 460, slack: 40 };
+
+/** 一张图在卡里画多大：图的宽高、卡框宽、截不截断（clip 是截到的高，不截是 null）、占半行还是整行。 */
+export interface ImageFrame {
+  width: number;
+  height: number;
+  card: number;
+  clip: number | null;
+  half: boolean;
+}
+
+/**
+ * 卡内图的尺寸：宽高比不超过 2/3 算竖图（看比例、不看像素），宽屏竖图占半行（可用宽减间距的一半，图宽不超过 390；放不下两张的不并排），
+ * 窄屏和别的图占整行；图宽不超过自然宽（不拉糊）和可用宽。卡框贴着图、最窄 IMAGE_CARD_MIN。
+ * 高出截断高（窄屏 360、宽屏竖图 420、别的 460）不到 40 的不截。
+ */
+export function imageFrame(natural: { width: number; height: number }, available: number, compact: boolean, svg = false): ImageFrame {
+  const grow = svg ? Math.max(1, Math.min(SVG_BOX.width / natural.width, SVG_BOX.height / natural.height)) : 1;
+  const own = natural.width * grow;
+  const portrait = natural.width / natural.height <= 2 / 3;
+  // 放不下两张最窄的卡框就不并排
+  const half = portrait && !compact && available >= 2 * IMAGE_CARD_MIN + IMAGE_GAP;
+  const room = half ? Math.min((available - IMAGE_GAP) / 2, HALF_MAX) : available;
+  const width = Math.max(1, Math.floor(Math.min(own, room)));
+  const height = Math.round((width * natural.height) / natural.width);
+  const limit = compact ? CLIP.compact : half ? CLIP.portrait : CLIP.wide;
+  return { width, height, card: Math.min(available, Math.max(width, IMAGE_CARD_MIN)), clip: height - limit < CLIP.slack ? null : limit, half };
 }
 
 /** 一张提问卡里能直览的：按先后过门槛；手机应用上位图再按张数、合计字节封顶。 */
@@ -169,7 +212,7 @@ export function cardInline(list: readonly Pick<AttachmentLike, "path" | "size">[
   let images = 0;
   let bytes = 0;
   for (const item of list) {
-    const mode = cardPreview(item);
+    const mode = cardPreview(item, web);
     if (mode === "row" || shown.has(item.path)) continue;
     if (mode === "image" && !web) {
       if (images >= CARD_NATIVE_IMAGES || bytes + item.size > CARD_NATIVE_BYTES) continue;
