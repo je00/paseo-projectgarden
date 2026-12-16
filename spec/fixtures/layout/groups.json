@@ -1,6 +1,6 @@
 [
   {
-    "why": "各项目按段排序，立项段先排待澄清再排已敲定零步的需求，各按计划顺序。开发段先排待你处理，配置在顶端，项目上线在上线段最前",
+    "why": "各项目按段排序，立项段先排待澄清再排已敲定零步的需求，各按计划顺序。开发段先排待你处理，配置在顶端，项目部署在部署段最前",
     "day": "2026-05-15",
     "projects": [
       {
@@ -165,7 +165,7 @@
           "blocks": [],
           "groups": [],
           "sessions": [
-            {"source":"paseo","id":"empty-deploy","name":"空项目 上线","busy":true}
+            {"source":"paseo","id":"empty-deploy","name":"空项目 部署","busy":true}
           ]
         }
       }
@@ -209,7 +209,7 @@
     }
   },
   {
-    "why": "只列七天内完成项。可接手的零碎修补保留进行中底行，上线会话单列",
+    "why": "只列七天内完成项。可接手的零碎修补保留进行中底行，部署会话单列",
     "day": "2026-05-15",
     "projects": [
       {
@@ -235,7 +235,7 @@
               "block": "merged",
               "rows": [
                 {"step":"merged-step","name":"已合的步","state":"merged"},
-                {"step":"deployed-step","name":"已上线的步","state":"live"}
+                {"step":"deployed-step","name":"已部署的步","state":"live"}
               ]
             },
             {
@@ -316,7 +316,7 @@
             }
           },
           "sessions": [
-            {"source":"paseo","id":"ship-session","name":"样例项目 上线","busy":true}
+            {"source":"paseo","id":"ship-session","name":"样例项目 部署","busy":true}
           ]
         }
       }
@@ -336,7 +336,7 @@
     }
   },
   {
-    "why": "独立上线会话等批准时只给项目级回话，即使仍持有上线锁",
+    "why": "独立部署会话等批准时只给项目级回话，即使仍持有部署锁",
     "day": "2026-05-15",
     "projects": [
       {
@@ -347,7 +347,7 @@
           "groups": [],
           "deploy_locked": true,
           "sessions": [
-            {"source":"paseo","id":"ship-session","name":"样例项目 上线","busy":false,"waiting":"批准上线命令"}
+            {"source":"paseo","id":"ship-session","name":"样例项目 部署","busy":false,"waiting":"批准部署命令"}
           ]
         }
       }
@@ -356,9 +356,9 @@
       "projects": [{"id":"sample","name":"样例项目","nonurgent":0}],
       "rows": [
         {"project":"sample","kind":"deploy","stage":"deploy","title":"样例项目","status_code":"waiting",
-         "action":{"id":"reply","session":"样例项目 上线","session_id":"ship-session"},
+         "action":{"id":"reply","session":"样例项目 部署","session_id":"ship-session"},
          "waiting":[
-           {"action":{"id":"reply","session":"样例项目 上线","session_id":"ship-session"},"code":"reply","detail":"批准上线命令"}
+           {"action":{"id":"reply","session":"样例项目 部署","session_id":"ship-session"},"code":"reply","detail":"批准部署命令"}
          ]}
       ]
     }

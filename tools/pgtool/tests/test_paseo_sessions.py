@@ -122,7 +122,7 @@ class SessionActivitySpec(unittest.TestCase):
                 self.assertEqual(status, case['expect'])
                 if reply := case.get('reply'):
                     # A standalone deploy session uses the same snapshot but has no branch binding.
-                    rows[0]['name'] = '示例项目 上线'
+                    rows[0]['name'] = '示例项目 部署'
                     snapshot = self.snapshot(rows, case['permissions'])
                     deploy, _, _ = agents.project_sessions([], 0, '/work', [], snapshot)
                     row = query._deploy_action(dict(sessions=deploy, now=0), {'name': '示例项目'}, deployment, {})

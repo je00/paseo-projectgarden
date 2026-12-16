@@ -82,7 +82,7 @@ class OverviewSpec(unittest.TestCase):
             with self.subTest(confirmed_with=case['confirmed_with']):
                 self.assertIs(got[case['req']], case['auto'])
 
-    def test_项目详情带上线方式(self):
+    def test_项目详情带部署方式(self):
         fixture = load('layers.json')
         today = datetime.date.fromisoformat(fixture['today'])
         for case in fixture['deploy_modes']:
@@ -91,7 +91,7 @@ class OverviewSpec(unittest.TestCase):
                 self.assertEqual({key: detail[key] for key in case['expect']}, case['expect'])
 
     @patch.dict(os.environ, PG_TZ='UTC')
-    def test_待上线清单按整步和分段汇总(self):
+    def test_待部署清单按整步和分段汇总(self):
         fixture = load('layers.json')
         today = datetime.date.fromisoformat(fixture['today'])
         default = {'roles': {'app': 'run'}, 'bad': [], 'no_deploy': False, 'auto': True}
@@ -258,7 +258,7 @@ class DeployLayers(LayerProject):
         self.assertEqual([w['code'] for w in step['waiting']], ['deploy'] if code == 'deploy' else [])
         return board['project_details'][0]
 
-    def test_上线会话运行_待批准_空闲和退出(self):
+    def test_部署会话运行_待批准_空闲和退出(self):
         p, agent = self.p, self.deploy_agent
         self.assertEqual(self.assert_view('deploy')['deploy_sessions'], [])
         for case in self.deploy_fixture['cases']:
@@ -272,7 +272,7 @@ class DeployLayers(LayerProject):
                               status=case['status'], match='name')] if case.get('linked', True) else []
                 self.assertEqual(details['deploy_sessions'], links)
 
-    def test_提问事件用原生编号_回到上线会话或恢复运行(self):
+    def test_提问事件用原生编号_回到部署会话或恢复运行(self):
         p, agent = self.p, self.deploy_agent
 
         def event(kind):
@@ -294,12 +294,12 @@ class DeployLayers(LayerProject):
         p.fake_paseo([agent])
         self.assert_view('deploying', session_id=agent['id'])
 
-    def test_上线锁来自非上线会话_待上线数清零也保持(self):
+    def test_部署锁来自非部署会话_待部署数清零也保持(self):
         p = self.p
         p.fake_paseo([dict(self.deploy_agent, name='测试项目 规划')])
         deploy = p.spawn([sys.executable, '-m', 'pgtool', 'deploy'])
         started = Path(f'{self.gate}.started')
-        wait_for(started.exists, what='上线命令拿锁后开始')
+        wait_for(started.exists, what='部署命令拿锁后开始')
         lock = p.state_path('land-proj.lock')
         self.assertEqual(json.loads(lock.read_text())['kind'], 'deploy')
         self.assert_view('deploying')
@@ -761,7 +761,7 @@ class LayerHistory(LayerProject):
         self.assertEqual(self.show(p, 'step-data', 'a-view')['waiting_after'], [])
         self.assertIn('领到「展示清单」', p.pg('take', 'a-view', check=True).stdout)
 
-    def test_一步按上线或合并日计一次(self):
+    def test_一步按部署或合并日计一次(self):
         p = self.project()
         p.init_layout({'steps/copy.md': step_file('copy', '整理文案', scope=['content/'])}, deploy=True)
         today = datetime.datetime.now(ZoneInfo('Asia/Shanghai')).date()

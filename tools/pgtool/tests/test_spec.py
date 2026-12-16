@@ -39,6 +39,8 @@ def problems(value, sch, root, at='$'):
     if '$ref' in sch:
         sch = root['$defs'][sch['$ref'].split('/')[-1]]
     out = [issue for part in sch.get('allOf', []) for issue in problems(value, part, root, at)]
+    if 'not' in sch and not problems(value, sch['not'], root, at):
+        out.append('%s matches a forbidden schema' % at)
     if 'anyOf' in sch and all(problems(value, x, root, at) for x in sch['anyOf']):
         out.append('%s 哪种写法都不合' % at)
     t = sch.get('type')
@@ -453,7 +455,7 @@ class Configs(unittest.TestCase):
 
 
 class Deploys(unittest.TestCase):
-    def test_上线标记(self):
+    def test_部署标记(self):
         from pgtool import deploy as D
         f = load('deploy-tags.json')
         for c in f['name']:
@@ -464,7 +466,7 @@ class Deploys(unittest.TestCase):
         for c in f['latest']:
             self.assertEqual(max(c['tags'], key=lambda n: C.deploy_key(n, 0)), c['latest'], c['why'])
 
-    def test_哪些仓库怎么上线(self):
+    def test_哪些仓库怎么部署(self):
         for c in load('deploy-roles.json')['cases']:
             with self.subTest(why=c['why']):
                 got = P.deploy_roles(c['repos'], c.get('deploy'), c.get('manuals', {}))

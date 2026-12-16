@@ -65,7 +65,7 @@
     "cwd": "/srv/shop/.claude/worktrees/brave-otter", "commands": [], "expect": "step"},
    {"why": "开在项目根、跑过 pg take 的：做一步的（会话开在项目根、到工作副本里干活）",
     "cwd": "/srv/shop", "commands": ["cd /srv/shop && pg next", "pg take 12"], "expect": "step"},
-   {"why": "开在项目根、没领过步的：协调（规划、上线、项目管理、老做法的主线）",
+   {"why": "开在项目根、没领过步的：协调（规划、部署、项目管理、老做法的主线）",
     "cwd": "/srv/shop", "commands": ["pg next", "git -C /srv/shop/app log --oneline -5"], "expect": "coord"},
    {"why": "开在某个仓库的共用检出里：协调",
     "cwd": "/srv/shop/app/web", "commands": [], "expect": "coord"},

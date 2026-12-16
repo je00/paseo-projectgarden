@@ -394,7 +394,7 @@ class TwoRepos(Base):
 
 
 class LandTidy(unittest.TestCase):
-    def test_按项目上线方式在合并成功后收口(self):
+    def test_按项目部署方式在合并成功后收口(self):
         for case in load('land-tidy.json')['cases']:
             with self.subTest(case['why']):
                 p = Project()

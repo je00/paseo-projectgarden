@@ -292,12 +292,12 @@
         "steps/ext-live.md": [
           "---",
           "name: ext-live",
-          "title: Live follow-up",
+          "title: Active follow-up",
           "kind: fix",
           "after: [part-two, A1]",
           "---",
           "",
-          "Live follow-up."
+          "Active follow-up."
         ],
         "steps/done/ext-done.md": [
           "---",
@@ -341,7 +341,7 @@
               },
               {
                 "step": "ext-live",
-                "name": "Live follow-up",
+                "name": "Active follow-up",
                 "after": [
                   "part-one",
                   "part-two"
@@ -353,7 +353,7 @@
         "steps": [],
         "inbox_delete": [],
         "inbox_unlink": [],
-        "rev": "91f07dfec115"
+        "rev": "b95890b88010"
       }
     },
     {

@@ -75,7 +75,7 @@
     "expect": {"status_code": "needs-details", "action_step": null, "running_step": null}
   },
   {
-    "why": "仅余已合并未上线的步",
+    "why": "仅余已合并未部署的步",
     "req": "sample",
     "steps": [
       {"step": "merged", "name": "已合并", "state": "merged", "mark": null, "running": false, "action": null}

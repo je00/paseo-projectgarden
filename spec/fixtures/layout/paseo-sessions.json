@@ -140,14 +140,14 @@
     ]
   },
   "deploy": {
-    "agent": {"id": "ship-session", "name": "测试项目 上线", "provider": "claude/sample-model"},
+    "agent": {"id": "ship-session", "name": "测试项目 部署", "provider": "claude/sample-model"},
     "cases": [
       {"paseo_status": "running", "status": "busy", "board_code": "deploying"},
-      {"paseo_status": "running", "status": "wait", "board_code": "reply", "permission": "批准上线命令"},
+      {"paseo_status": "running", "status": "wait", "board_code": "reply", "permission": "批准部署命令"},
       {"paseo_status": "idle", "status": "idle", "board_code": "deploy"},
       {"paseo_status": "error", "status": "error", "board_code": "deploy"},
       {"paseo_status": "closed", "status": "closed", "board_code": "deploy"},
-      {"name": "测试项目 配上线方式", "paseo_status": "running", "board_code": "deploy", "linked": false}
+      {"name": "测试项目 配部署方式", "paseo_status": "running", "board_code": "deploy", "linked": false}
     ]
   }
 }

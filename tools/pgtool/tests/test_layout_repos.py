@@ -42,7 +42,7 @@ class LayoutRepos(unittest.TestCase):
         p.pg('step', 'add', 'sync-code', '同步代码', '--fix', '--difficulty', 'medium', '--type', 'backend',
              '--hit', '0', '--scope', 'code.txt', '--scope', 'workers:code.txt',
              '--repo', 'app', '--repo', 'workers', check=True)
-        self.assertIn('没有新提交可上线', p.pg('deploy', '--dry-run', check=True).stdout)
+        self.assertIn('没有新提交可部署', p.pg('deploy', '--dry-run', check=True).stdout)
         took = p.pg('take', 'sync-code', check=True)
         self.assertIn('方案页：' + p.plan_path('steps/sync-code.md'), took.stdout)
         trees = Path(p.home) / '.cache/projectgarden/测试项目'
@@ -52,7 +52,7 @@ class LayoutRepos(unittest.TestCase):
             result = p.commit(wt, 'code.txt', '代码改动\n', 'fix: 同步代码')
             self.assertEqual(result.returncode, 0, result.stderr)
         p.pg('land', cwd=trees / 'workers-sync-code', check=True)
-        self.assertIn('要上线的步：「同步代码」', p.pg('deploy', '--dry-run', check=True).stdout)
+        self.assertIn('要部署的步：「同步代码」', p.pg('deploy', '--dry-run', check=True).stdout)
         p.pg('deploy', check=True)
         self.assertIn('name: sync-code', p.read_plan('steps/done/sync-code.md'))
         for top in paths.values():

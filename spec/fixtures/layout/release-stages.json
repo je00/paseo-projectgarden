@@ -1,0 +1,28 @@
+{
+  "targets": [
+    {"name":"cli","tag_prefix":"cli-v","paths":["tools/","!tools/web/"]},
+    {"name":"web","tag_prefix":"web-v","paths":["tools/web/"],"primary":true}
+  ],
+  "tags": [
+    ["cli-v1.0.0-rc.1",null], ["web-vnext",null], ["other-v1",null],
+    ["web-v1.2.3+build.2","v1.2.3+build.2"], ["cli-v7","v7"]
+  ],
+  "invalid": [
+    {"mode":"auto"}, {"mode":"manual","command":"publish"}, {"mode":"other"},
+    {"mode":"none","targets":[]}, {"mode":"manual","targets":[{"name":"a","tag_prefix":"deploy/v"}]},
+    {"mode":"manual","targets":[{"name":"a","tag_prefix":"v","paths":["!../"]}]},
+    {"mode":"manual","targets":[{"name":"a","tag_prefix":"v"},{"name":"b","tag_prefix":"v1-"}]},
+    {"mode":"manual","targets":[{"name":"a","tag_prefix":"v"},{"name":"b","tag_prefix":"v"}]},
+    {"mode":"manual","targets":[{"name":"a","tag_prefix":"a","primary":true},{"name":"b","tag_prefix":"b","primary":true}]}
+  ],
+  "cases": [
+    {"deploy":false,"hit":[],"tags":[],"state":"live","awaiting":null,"end":"Completed","cells":4},
+    {"deploy":true,"hit":[],"tags":[],"state":"merged","awaiting":"deploy","end":"Deployed","cells":5},
+    {"deploy":true,"installed":true,"hit":[],"tags":[],"state":"live","awaiting":null,"end":"Deployed","cells":5},
+    {"deploy":false,"hit":["cli"],"tags":[],"state":"merged","awaiting":"release","end":"Released","cells":5},
+    {"deploy":true,"hit":["cli"],"tags":[],"state":"merged","awaiting":"deploy","end":"Released","cells":6},
+    {"deploy":true,"installed":true,"hit":["cli","web"],"tags":["cli-v1"],"state":"deployed","awaiting":"release","end":"Released","cells":6},
+    {"deploy":true,"installed":true,"hit":["cli","web"],"tags":["cli-v1","web-v2"],"state":"live","awaiting":null,"end":"Released","cells":6,"version":"v2"},
+    {"deploy":true,"hit":["cli"],"tags":["cli-v1"],"state":"live","awaiting":null,"end":"Released","cells":6,"version":"v1"}
+  ]
+}

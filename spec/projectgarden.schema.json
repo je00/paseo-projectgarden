@@ -19,11 +19,13 @@
       "description": "Git repositories in the project. The first entry is the onboarded primary repository with path '.'.",
       "items": {"$ref": "#/$defs/repo"}
     },
+    "deploy_scope": {"$ref": "#/$defs/deploy_scope"},
+    "release": {"$ref": "#/$defs/release"},
     "deploy": {"anyOf": [{"type": "boolean", "enum": [true]}, {"$ref": "#/$defs/deploy_manual"}, {"$ref": "#/$defs/deploy_with"}], "description": "Project-wide default deploy mode for repositories without an explicit deploy setting. pg init sets true (no deploy); change with pg deploy mode set. manual requires a complete DEPLOY.md at the repository root; with follows the named repository's deploy command. See spec/README.md \"Deploying\"."},
     "agents": {"type": "array", "items": {"type": "string"}, "description": "Agent runtimes whose sessions are read, such as claude or codex; defaults to those installed locally."},
     "workdocs": {"type": "array", "items": {"type": "string"}, "description": "Directories containing working files checked by the board for files not attached to a step."},
     "doc_refs": {"type": "array", "items": {"type": "string"}, "description": "Formal documentation files or directories; a working file referenced here counts as attached. Defaults to the plan only."},
-    "roles": {"type": "array", "items": {"type": "string"}, "default": ["planning", "deploy", "project management", "规划", "上线", "项目管理"], "description": "Standing session roles not listed in the plan (shown as lines on the board and excluded from archive candidates in reviews)."},
+    "roles": {"type": "array", "items": {"type": "string"}, "default": ["planning", "deploy", "project management", "规划", "部署", "上线", "项目管理"], "description": "Standing session roles not listed in the plan (shown as lines on the board and excluded from archive candidates in reviews)."},
     "land_wait_minutes": {"type": "number", "exclusiveMinimum": 0, "description": "Maximum minutes pg land waits for a repository's merge lock (prints the current holder every minute while queued, then stops on timeout). Fractions allowed; defaults to 30."},
     "read_first": {"type": "object", "additionalProperties": false, "properties": {"plan": {"$ref": "#/$defs/read_list"}, "step": {"$ref": "#/$defs/read_list"}, "deploy": {"$ref": "#/$defs/read_list"}}, "description": "Files to read before starting, grouped by session kind (plan, step, deploy) as paths relative to the project root. Shown in Paseo dispatch prompts and pg brief for matching sessions. See spec/README.md \"Read First\"."},
     "gated": {"type": "array", "items": {"type": "string"}, "description": "Branches that require check stamps on push. The first is the project's main branch. Defaults to [\"main\"]. Onboarding sets this when the detected main branch differs."},
@@ -31,6 +33,28 @@
     "prices": {"type": "object", "additionalProperties": {"type": "object", "required": ["input", "output", "cache_read", "cache_write_5m", "cache_write_1h"], "properties": {"input": {"type": "number", "minimum": 0}, "output": {"type": "number", "minimum": 0}, "cache_read": {"type": "number", "minimum": 0}, "cache_write_5m": {"type": "number", "minimum": 0}, "cache_write_1h": {"type": "number", "minimum": 0}, "long": {"type": "object", "required": ["above"], "properties": {"above": {"type": "integer", "minimum": 0}}, "description": "Long-prompt pricing tier applied to the whole call when prompt tokens (input + cache_read + cache_write) exceed above; unit price fields match the parent object."}}}, "description": "Model pricing table for review cost estimates (USD per million tokens). Entries override matching built-in models or add new ones. See spec/README.md \"Costs\"."}
   },
   "$defs": {
+    "deploy_scope": {"type": "string", "enum": ["local", "shared"], "description": "Local state or shared refs/pg/deploy/. Omission retains legacy tag writes."},
+    "release": {
+      "type": "object", "additionalProperties": false, "required": ["mode"],
+      "properties": {
+        "mode": {"type": "string", "enum": ["none", "manual", "auto"]},
+        "command": {"type": "string", "pattern": "\\S"},
+        "targets": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/release_target"}}
+      },
+      "anyOf": [
+        {"properties": {"mode": {"enum": ["auto"]}}, "required": ["command"]},
+        {"properties": {"mode": {"enum": ["none", "manual"]}}, "not": {"required": ["command"]}}
+      ]
+    },
+    "release_target": {
+      "type": "object", "additionalProperties": false, "required": ["name", "tag_prefix"],
+      "properties": {
+        "name": {"type": "string", "pattern": "\\S"},
+        "tag_prefix": {"type": "string", "pattern": "^(?!deploy/)[^\\s]+$"},
+        "paths": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "\\S"}},
+        "primary": {"type": "boolean"}
+      }
+    },
     "plan_projects": {
       "type": "object",
       "required": ["version", "projects"],
@@ -143,6 +167,8 @@
         "check": {"anyOf": [{"type": "string"}, {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/check_stage"}}], "description": "Checks required before pushing to main (run by pg check, leaving check stamps on success). Either a single shell command (run at the repository root with {root} expanded, treated as one unconditional section) or a list of check_stage objects run serially in order (all selected sections run even if an earlier one fails; sections with paths run only when matching files changed). Omit for no check gate. See spec/README.md \"Check Sections\"."},
         "merge_runs_check": {"type": "boolean", "description": "For repositories with a custom merge command: set true when the merge command runs checks at least as strict as check, so pg land skips running pg check first (review records and merge verification still run). Defaults to false."},
         "merge": {"type": "string", "pattern": "\\S", "description": "Custom merge command in remote mode. pg land pushes the branch, then runs this shell command in the shared checkout ({branch} and {root} expand to quoted values). Succeeds only when exit code is 0 and the branch head is an ancestor of remote main after fetch. Local mode uses the built-in merge."},
+        "deploy_scope": {"$ref": "#/$defs/deploy_scope"},
+        "release": {"$ref": "#/$defs/release"},
         "deploy": {"anyOf": [{"type": "string", "pattern": "\\S"}, {"type": "boolean"}, {"$ref": "#/$defs/deploy_manual"}, {"$ref": "#/$defs/deploy_with"}], "description": "Per-repository deploy mode override, managed by pg deploy mode set. A non-empty command string or with object configures auto deploy, manual requires a complete DEPLOY.md at the repository root, and true disables deploys. Omit to inherit the project default. Legacy false opts out of inheritance (counts as manual if a complete DEPLOY.md exists, otherwise unset). See spec/README.md \"Deploying\"."},
         "depends_on": {"type": "string", "pattern": "\\S", "description": "Name or label of another repository whose latest main is needed by check and merge commands. pg take creates a detached checkout of its main beside the worktree and exposes its path via {dep} and PG_MAIN_<UPPERCASE_REPO_NAME>. pg land updates it before checking. Landing or pausing cleans it up. See spec/README.md \"Check Sections\", \"Scopes and Claiming\", and \"Merging\"."},
         "check_stamps": {"type": "array", "items": {"type": "string"}, "description": "Directories where a repository's own merge script writes tree-hash stamp files after passing checks."},

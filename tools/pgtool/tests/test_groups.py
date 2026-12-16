@@ -94,9 +94,9 @@ class GroupsCommand(unittest.TestCase):
         self.assertIsNone(fix['action']['model'])
         self.assertFalse(any(row['project'] == out['projects'][1]['id'] for row in out['rows']))
 
-    def test_从会话待办合并和上线记录给按钮和分组(self):
+    def test_从会话待办合并和部署记录给按钮和分组(self):
         p = self.project()
-        reqs = [('reply', '处理提问'), ('ship', '上线样例'), ('verify', '核对样例')]
+        reqs = [('reply', '处理提问'), ('ship', '部署样例'), ('verify', '核对样例')]
         files = {f'requirements/{n}.md': req_file(n, t) for n, t in reqs}
         for n, t in reqs:
             files[f'steps/{n}-step.md'] = step_file(f'{n}-step', t + '的步', req=n, scope=[f'{n}/'])

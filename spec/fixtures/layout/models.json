@@ -26,8 +26,8 @@
     {"why": "审查缺格直接走兜底，跳过工作类型通配", "type": "review", "difficulty": "medium", "expect": {"provider": "claude", "model": "sample-fallback", "effort": "medium"}},
     {"why": "规划走单独的格，无难度", "type": "dispatch", "expect": {"provider": "claude", "model": "sample-dispatch", "effort": "high"}},
     {"why": "旧表没设立项时沿用规划", "type": "promote", "expect": {"provider": "claude", "model": "sample-dispatch", "effort": "high"}},
-    {"why": "上线没设时直接走兜底", "type": "deploy", "expect": {"provider": "claude", "model": "sample-fallback", "effort": "medium"}},
-    {"why": "上线已设时用自己的格", "type": "deploy", "project": {"rows": {"deploy": {"provider": "codex", "model": "sample-release"}}}, "expect": {"provider": "codex", "model": "sample-release"}},
+    {"why": "部署没设时直接走兜底", "type": "deploy", "expect": {"provider": "claude", "model": "sample-fallback", "effort": "medium"}},
+    {"why": "部署已设时用自己的格", "type": "deploy", "project": {"rows": {"deploy": {"provider": "codex", "model": "sample-release"}}}, "expect": {"provider": "codex", "model": "sample-release"}},
     {
       "why": "默认的立项格先于项目的规划格",
       "default": {"rows": {"promote": {"provider": "claude", "model": "sample-default-promote"}}},
