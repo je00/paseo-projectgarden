@@ -1,4 +1,4 @@
-import { copyFileSync, cpSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, rmSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import bundleInfo from "../shared/toolchain-bundle.json" with { type: "json" };
@@ -23,7 +23,10 @@ if (action === "sync") {
       filter: (path) => basename(path) !== "__pycache__" && !/\.py[co]$/.test(path),
     });
     for (const skill of bundleInfo.skills) {
-      cpSync(join(root, "plugins", "projectgarden", "skills", skill), join(bundled, "skills", skill), { recursive: true });
+      const source = join(root, "plugins", "projectgarden", "skills", skill);
+      const entry = statSync(join(source, "SKILL.md"), { throwIfNoEntry: false });
+      if (!entry?.isFile() || !entry.size) throw new Error(`Missing or empty skill: ${skill}/SKILL.md`);
+      cpSync(source, join(bundled, "skills", skill), { recursive: true });
     }
     copyFileSync(join(root, "LICENSE"), license);
   } catch (error) {

@@ -1,6 +1,6 @@
 #!/bin/sh
 # For local development: install this repository's skills for the agents on this machine, then the pgtool package (command pg).
-# - Link each plugin's skill directories into ~/.claude/skills (Claude Code) and ~/.agents/skills (Codex and other Agent Skills agents), and subagents into ~/.claude/agents.
+# - Link the built-in skills into ~/.claude/skills (Claude Code) and ~/.agents/skills (Codex and other Agent Skills agents).
 # - Install the package from this checkout as a standalone tool with uv (pipx if uv is missing); the command lands in ~/.local/bin/pg.
 # - If Paseo is present, install the Paseo plugin tools/paseo-plugin/ by directory (it runs from this directory): install it if missing, reload it otherwise, without restarting the daemon.
 # Safe to rerun: existing links are repointed; a same-named real file or directory is left alone and reported. Everyone else installs through the Claude Code or Codex plugin marketplace (see README); if you install this way, don't also install the plugins, or each skill is loaded twice.
@@ -15,7 +15,7 @@ if [ -f "$pg" ] && [ ! -L "$pg" ] && [ "$(sed -n '2p' "$pg")" = '# projectgarden
   managed "$pg"
 fi
 for skills in "$HOME/.agents/skills" "$HOME/.claude/skills"; do
-  for name in projectgarden-rules dev-workflow commit-style; do
+  for name in projectgarden-rules dev-workflow commit-style write-docs pg-grill pg-domain-modeling; do
     path="$skills/$name"
     [ -L "$path" ] || continue
     case "$(readlink "$path")" in
@@ -27,13 +27,19 @@ link() {   # link <target> <link>
   if [ -e "$2" ] && [ ! -L "$2" ]; then echo "Skipped $2: a real file or directory with that name exists"; return; fi
   ln -sfn "$1" "$2"; echo "$2 -> $1"
 }
-mkdir -p "$HOME/.claude/skills" "$HOME/.claude/agents" "$HOME/.agents/skills"
+# The old installer wrote an absolute link. Only retire this checkout's broken link.
+reviewer="$HOME/.claude/agents/docs-reviewer.md"
+if [ -L "$reviewer" ] && [ ! -e "$reviewer" ] &&
+   [ "$(readlink "$reviewer")" = "$here/plugins/write-docs/agents/docs-reviewer.md" ]; then
+  unlink "$reviewer"
+  echo "Removed stale checkout link $reviewer"
+fi
+mkdir -p "$HOME/.claude/skills" "$HOME/.agents/skills"
 for d in "$here"/plugins/*/skills/*/; do
   d=${d%/}; [ -f "$d/SKILL.md" ] || continue
   link "$d" "$HOME/.claude/skills/$(basename "$d")"
   link "$d" "$HOME/.agents/skills/$(basename "$d")"
 done
-for a in "$here"/plugins/*/agents/*.md; do [ -f "$a" ] && link "$a" "$HOME/.claude/agents/$(basename "$a")"; done
 
 # Clear a checkout link before installing the standalone package.
 if [ -L "$pg" ]; then

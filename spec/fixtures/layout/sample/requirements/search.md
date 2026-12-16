@@ -4,7 +4,7 @@ title: 商品搜索
 from: owner
 who: 搜索线
 confirmed: 2026-11-23
-confirmed_with: grill-with-docs
+confirmed_with: pg-grill
 ---
 
 ## 原始需求

@@ -143,7 +143,7 @@ function Group({ title, styles, children }: { title: string; styles: Styles; chi
   );
 }
 
-/** 展开的明细：每个代理技能目录一行带勾选（三个都外部已有的不能勾），pg 入口，运行期目录。 */
+/** 展开的明细：每个代理技能目录一行带勾选（技能全由外部安装的不能勾），pg 入口，运行期目录。 */
 function Targets({
   plan,
   unchecked,

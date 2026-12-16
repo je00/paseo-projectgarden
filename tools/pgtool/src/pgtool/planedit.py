@@ -15,7 +15,7 @@ t = translator(__name__)
 legacy = translator(__name__, fixed='zh')
 
 
-DEFAULT_SKILL = 'grill-with-docs'
+DEFAULT_SKILL = 'pg-grill'
 
 USAGES = {
     'req add': '<slug> "<title>" (--original "<original text>" | --from-idea <id> [--from-idea <id> ...]) [--from owner|session] [--who "<session>"]',

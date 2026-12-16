@@ -7,7 +7,7 @@ const en = {
   /** 项目页首次安装卡片。 */
   card: {
     title: "Set up the toolchain",
-    body: "Adds three Project Garden skills and the pg command. No global hooks.",
+    body: "Installs the pg command and all built-in Project Garden skills. No global hooks.",
     details: "What gets written",
     skills: "Skills",
     pg: "pg command",
@@ -51,7 +51,7 @@ const en = {
     core: "Core toolchain",
     ready: "Ready",
     readyExternal: "Ready (installed outside this plugin)",
-    absent: "Not installed. Adds three Project Garden skills and the pg command.",
+    absent: "Not installed. Installs the pg command and all built-in Project Garden skills.",
     repairHint: "Something is missing or out of date.",
     fillGaps: "Fill missing folders",
     fillGapsHint: "Adds the Project Garden skills where they're missing. Your own pg and skills stay.",
@@ -175,7 +175,7 @@ type En = typeof en;
 const zh: Mirror<En> = {
   card: {
     title: "安装工具链",
-    body: "安装三个 Project Garden 技能和 pg 命令，不写全局钩子。",
+    body: "安装 pg 命令和 Project Garden 的全部内置技能，不写全局钩子。",
     details: "会写到哪里",
     skills: "技能",
     pg: "pg 命令",
@@ -216,7 +216,7 @@ const zh: Mirror<En> = {
     core: "核心工具链",
     ready: "已就绪",
     readyExternal: "已就绪（外部安装）",
-    absent: "还没安装。会装三个 Project Garden 技能和 pg 命令。",
+    absent: "还没安装。会安装 pg 命令和 Project Garden 的全部内置技能。",
     repairHint: "有缺的或过期的。",
     fillGaps: "补齐未装目录",
     fillGapsHint: "只补缺的技能，你自己装的 pg 和技能不动。",

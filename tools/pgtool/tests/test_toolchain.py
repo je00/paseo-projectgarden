@@ -22,9 +22,9 @@ FIXTURE = load('toolchain.json')
 SKILLS = FIXTURE['skills']
 
 
-def skill_source(root, name):
+def skill_source(root, name, skills=SKILLS):
     source = root / name
-    for skill in [*SKILLS, 'write-docs', 'docs-reviewer']:
+    for skill in [*skills, 'extra-skill']:
         folder = source / skill
         folder.mkdir(parents=True)
         (folder / 'SKILL.md').write_text(name, encoding='utf-8')
@@ -87,8 +87,18 @@ class Footprint(unittest.TestCase):
         self.assertEqual([entry['path'] for entry in json_pg('uninstall', '--dry-run')['keep']],
                          [str(worktrees)])
 
-    def test_install_refresh_and_opt_out_preserve_external_entries(self):
-        old = skill_source(self.root, 'original')
+    def test_external_requires_every_skill_in_one_directory_and_external_pg(self):
+        self.launcher.parent.mkdir(parents=True)
+        self.launcher.symlink_to(self.root / 'external pg')
+        for name in SKILLS:
+            (self.shared / name).mkdir(parents=True)
+            self.assertEqual(self.status()['state'], 'external' if name == SKILLS[-1] else 'absent')
+        self.launcher.unlink()
+        self.assertEqual(self.status()['state'], 'absent')
+
+    def test_refresh_upgrades_old_install_and_preserves_opt_out_and_external_entries(self):
+        original = SKILLS[:3]
+        old = skill_source(self.root, 'original', original)
         fresh = skill_source(self.root, 'replacement')
         claude = self.home / '.claude/skills'
         codex = self.home / '.codex/skills'
@@ -98,32 +108,41 @@ class Footprint(unittest.TestCase):
         claude.parent.mkdir()
         self.launcher.parent.mkdir(parents=True)
         self.launcher.symlink_to(self.root / 'missing external executable')
-        status = json_pg('toolchain', 'install', '--skills', old, '--dir', self.shared)
+        with patch('pgtool.toolchain.SKILLS', original):
+            status = json_pg('toolchain', 'install', '--skills', old, '--dir', self.shared)
+            json_pg('toolchain', 'dir', claude, 'off')
         self.assertFalse(claude.exists())
         self.assertEqual(status['pg']['state'], 'external')
         self.assertEqual(status['skills'][0]['skills'][0]['state'], 'external')
         link = self.shared / SKILLS[1]
         self.assertEqual(link.readlink(), self.runtime / 'skills' / SKILLS[1])
-        self.assertEqual({item.name for item in self.shared.iterdir()}, set(SKILLS))
+        self.assertEqual({item.name for item in self.shared.iterdir()}, set(original))
+        self.assertEqual(self.status()['state'], 'needs-repair')
         link_inode = link.lstat().st_ino
         shutil.rmtree(old)
         self.assertEqual(self.status()['state'], 'needs-repair')
-        json_pg('toolchain', 'dir', claude, 'off')
         codex.parent.mkdir()
         gemini.mkdir(parents=True)
+        external = gemini / 'write-docs' / 'SKILL.md'
+        external.parent.mkdir()
+        external.write_text('user docs')
         status = json_pg('toolchain', 'refresh', '--skills', fresh)
         self.assertEqual(status['state'], 'installed')
         self.assertEqual(link.lstat().st_ino, link_inode)
         self.assertEqual((link / 'SKILL.md').read_text(), 'replacement')
         self.assertFalse(claude.exists())
-        for directory in (codex, gemini, gemini.parent.parent / 'skills'):
-            self.assertTrue((directory / SKILLS[2]).is_symlink(), directory)
+        for directory in (self.shared, codex, gemini, gemini.parent.parent / 'skills'):
+            self.assertEqual({item.name for item in directory.iterdir()}, set(SKILLS))
+            for skill in SKILLS:
+                if directory / skill not in (self.shared / SKILLS[0], external.parent):
+                    self.assertEqual((directory / skill / 'SKILL.md').read_text(), 'replacement')
         json_pg('uninstall', '--yes')
         self.assertTrue(self.launcher.is_symlink())
         self.assertEqual((self.shared / SKILLS[0] / 'SKILL.md').read_text(), 'external')
-        self.assertFalse(link.is_symlink())
+        self.assertEqual(list(self.shared.iterdir()), [self.shared / SKILLS[0]])
         self.assertFalse(codex.exists())
-        self.assertTrue(gemini.is_dir())
+        self.assertEqual(list(gemini.iterdir()), [external.parent])
+        self.assertEqual(external.read_text(), 'user docs')
 
     def test_windows_copies_without_attempting_links_and_removes_both_launchers(self):
         old = skill_source(self.root, 'original')
@@ -133,7 +152,8 @@ class Footprint(unittest.TestCase):
             with patch('os.symlink', side_effect=AssertionError('Windows should never attempt a symlink')):
                 status = json_pg('toolchain', 'install', '--skills', old)
                 self.assertEqual(status['state'], 'installed')
-                self.assertTrue(all(item['state'] == 'managed-copy' for item in status['skills'][0]['skills']))
+                self.assertEqual([(s['name'], s['state']) for s in status['skills'][0]['skills']],
+                                 [(name, 'managed-copy') for name in SKILLS])
                 self.assertTrue((self.shared / SKILLS[0] / '.installed-by-projectgarden').is_file())
                 batch = command.read_text(encoding='utf-8')
                 self.assertIn('managed pg launcher', batch.splitlines()[1])
@@ -312,7 +332,8 @@ class ToolchainRepositories(unittest.TestCase):
         self.assertTrue((hooks / 'post-checkout').exists())
         self.assertTrue((other / '.git/hooks/commit-msg').exists())
         self.assertTrue(launcher.exists())
-        self.assertTrue(Path(p.home, '.agents/skills', SKILLS[1]).is_symlink())
+        skills = Path(p.home, '.agents/skills')
+        self.assertEqual({path.name for path in skills.iterdir() if path.is_symlink()}, set(SKILLS))
         # Save a generated hook to check shell startup after the launcher is removed.
         saved_hook = Path(p.tmp, 'saved-hook')
         shutil.copy2(other / '.git/hooks/commit-msg', saved_hook)
@@ -322,7 +343,7 @@ class ToolchainRepositories(unittest.TestCase):
         self.assertFalse(launcher.exists())
         self.assertFalse(runtime.exists())
         self.assertFalse((other / '.git/hooks/commit-msg').exists())
-        self.assertFalse(Path(p.home, '.agents/skills', SKILLS[1]).is_symlink())
+        self.assertFalse(any((skills / skill).is_symlink() for skill in SKILLS))
         self.assertTrue(index.is_file())
         self.assertTrue(Path(p.path('.worktreeinclude')).exists())
         settings = json.loads(Path(p.path('.claude/settings.json')).read_text())

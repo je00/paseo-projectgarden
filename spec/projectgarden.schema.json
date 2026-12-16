@@ -11,7 +11,7 @@
     "name": {"type": "string", "description": "Project name used on the board and in session names; defaults to the project root directory name."},
     "language": {"enum": ["en", "zh"], "description": "Language of project plan templates."},
     "project_dir": {"type": "string", "pattern": "^(?![/~]|[A-Za-z]:).+$", "description": "Project root relative to the primary repository checkout; defaults to '.'. repos[].path remains relative to the primary checkout."},
-    "grill_skill": {"type": "string", "minLength": 1, "description": "Questioning skill recorded when a requirement is confirmed; defaults to grill-with-docs and can be overridden with pg req confirm --skill."},
+    "grill_skill": {"type": "string", "minLength": 1, "default": "pg-grill", "description": "Questioning skill recorded by pg req confirm. Defaults to pg-grill. An explicit --skill takes precedence."},
     "shiplog": {"type": "string", "description": "Deploy log file path relative to the project root (optional)."},
     "repos": {
       "type": "array",

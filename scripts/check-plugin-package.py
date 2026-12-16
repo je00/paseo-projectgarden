@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / 'tools' / 'paseo-plugin'
 HOOKS = ('commit-msg', 'pre-commit', 'pre-merge-commit', 'pre-push')
-SKILLS = ('projectgarden-rules', 'dev-workflow', 'commit-style')
+SKILLS = json.loads((ROOT / 'spec/fixtures/toolchain.json').read_text(encoding='utf-8'))['skills']
 WINDOWS = os.name == 'nt'
 
 

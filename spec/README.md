@@ -6,7 +6,7 @@
 - Timing observations for built-in test health: `times.schema.json`. A suite using `runner: times` writes JSON or JUnit XML to `{out}`.
 - Fixtures: files under `fixtures/` pair given inputs with expected outputs. Tests under `tools/pgtool/tests/` run every case. Downstream implementations can pin this directory by commit and run the same fixtures against their own code.
 
-Convention version 144. Bump the version and add an entry under [Changes](#changes) when introducing or changing a documented command or protocol, or when a fixture's expected output changes. Adding fixtures for existing behavior leaves the version unchanged.
+Convention version 145. Bump the version and add an entry under [Changes](#changes) when introducing or changing a documented command or protocol, or when a fixture's expected output changes. Adding fixtures for existing behavior leaves the version unchanged.
 
 ## Fixtures
 
@@ -834,7 +834,7 @@ When `test_health` is `on`, `test_duration` has language-independent fields:
 
 Locate the plan repo with `pg plan path`. After editing bodies or `config.json`, run `pg plan push <edited paths>...` so `pg` validates, commits, and syncs. Inside a sandbox, read and write bodies with [Sync and Body Commands](#sync-and-body-commands). Glossary and ADR updates live in the code repository and merge with the requirement's first implementation step.
 
-- `pg req add <slug> <title> --original <text>` creates a requirement page and appends its name to `Open` in the same commit. `--from session` confirms immediately. `pg req confirm <req> [--on <date>] [--skill <skill>]` records confirmation. The default date is today and the default skill is `grill_skill` or `grill-with-docs`.
+- `pg req add <slug> <title> --original <text>` creates a requirement page and appends its name to `Open` in the same commit. `--from session` confirms immediately. `pg req confirm <req> [--on <date>] [--skill <skill>]` records confirmation. The date defaults to today. For `confirmed_with`, an explicit `--skill` takes precedence over the project’s `grill_skill`. When both are absent, the command records `pg-grill`. Existing records such as `grill-with-docs` remain valid.
 - `pg req add <slug> <title> --from-idea <id> [--from-idea <id> ...]` promotes ideas in one validated plan commit. It deduplicates IDs, creates one unconfirmed `from: owner` requirement, appends it to `Open`, and deletes the source files. It writes `from_idea` as a scalar for one source and a list in registration order for several. Original quotes each idea in registration order with a blank line between quotes. For a single idea, it copies the text verbatim with the same block quoting as `--original` for lines beginning with a level-two heading or code fence. Use `--from-idea` by itself or with `--from owner`. Validation failure leaves the plan unchanged. `pg req list --json` and `pg req show --json` return `from_idea` as a list, `[]` if absent.
 - `pg idea add ["<text>"]` records an idea and prints its ID. The ID starts with the UTC registration date and time as `i<YYYYMMDD>-<HHMMSS>`. When that second already has IDs in the plan, including requirement source IDs, append the next sequence suffix (`-2`, `-3`, and so on).
 - `pg idea list [--json]` follows the idea order in [Plan Layout](#plan-layout). Text output aligns continuation lines with the first line of the idea body. JSON returns `[{id, text, created_at}]` with the original internal line breaks and the stored timestamp string.
@@ -942,9 +942,9 @@ When `ok` is false, return empty `inbox_delete` and `inbox_unlink` arrays and om
 
 ## Managed Toolchain
 
-The [plugin data directory](#managed-plan-store) contains `runtime/toolchain.json`. A valid manifest records consent and has `version: 1`, an ISO 8601 UTC `accepted_at`, the absolute skill `source`, `relay_mode` (`link` or `copy`), `directories` (absolute paths mapped to `{enabled, mode}`), and `created_dirs` (absolute paths created during setup). Installation touches the three core skill names in the fixture. The default is `~/.agents/skills`, plus `~/.claude/skills`, `~/.codex/skills`, `~/.gemini/skills` and `~/.gemini/config/skills` when each parent exists.
+The [plugin data directory](#managed-plan-store) contains `runtime/toolchain.json`. A valid manifest records consent and has `version: 1`, an ISO 8601 UTC `accepted_at`, the absolute skill `source`, `relay_mode` (`link` or `copy`), `directories` (absolute paths mapped to `{enabled, mode}`), and `created_dirs` (absolute paths created during setup). Installation covers all six built-in skills listed in [the toolchain fixture](fixtures/toolchain.json). The default is `~/.agents/skills`, plus `~/.claude/skills`, `~/.codex/skills`, `~/.gemini/skills` and `~/.gemini/config/skills` when each parent exists.
 
-- `pg toolchain install --skills <directory> [--dir <directory>]…` records consent. Explicit directories select the initial destinations. `pg toolchain refresh --skills <directory>` requires prior consent and keeps recorded opt-outs. It replaces the `runtime/skills` symlink with one rename, refreshes copies, and installs into newly discovered directories. `pg toolchain dir <directory> on|off` changes a directory's selection.
+- `pg toolchain install --skills <directory> [--dir <directory>]…` records consent. Explicit directories select the initial destinations. `pg toolchain refresh --skills <directory>` requires prior consent. It adds new built-in skills to enabled directories and keeps recorded opt-outs. It replaces the `runtime/skills` symlink with one rename, refreshes copies, and installs into newly discovered directories. `pg toolchain dir <directory> on|off` changes a directory's selection.
 - A skill link is owned when its absolute link target starts with `<runtime>/skills/`. A skill copy is owned when its directory has a regular `.installed-by-projectgarden` marker. Windows uses copies by default. Link creation errors on other platforms fall back to copies. The runtime checks the source directory for copy mode. External files, directories and links with the same names stay in place.
 - `runtime/pgtool/pg.py` loads the complete payload selected by an atomically replaced `current.json`. Earlier payloads stay available to in-flight processes until uninstall. The shell entry `~/.local/bin/pg` is owned when it is a regular file whose second line is `# projectgarden：managed pg launcher`. Windows also installs `pg.cmd` with the same marker prefixed by `@rem ` for cmd and PowerShell. Both Windows entries probe Python 3.9+ from `python.exe` or `py -3`, skipping the Microsoft Store's `python.exe` alias. An external executable or symlink at the entry path stays in place.
 - Git owns the hook directory location. pg cleanup recognizes regular files named `commit-msg`, `pre-commit`, `pre-merge-commit`, or `pre-push` with the existing pg or legacy commit-style marker at the top. With a missing launcher the new hook scripts let Git continue. When the managed skill source disappears, pg runs `paseo plugin ls --json` with a two-second timeout. A successful empty list confirms removal. For a nonempty list, every row must have an absolute `path` whose `paseo-plugin.json` declares a nonempty manifest ID other than `projectgarden` to confirm removal. The hook then removes marked hooks from its current repository and suggests `pg uninstall --yes`. Inconclusive checks let Git continue and preserve the hooks.
@@ -955,7 +955,7 @@ The [plugin data directory](#managed-plan-store) contains `runtime/toolchain.jso
 
 | Field | Contents |
 |---|---|
-| `state` | `absent`, `installed`, `needs-repair`, or `external` (external pg and all three external skills in a skill directory, without a manifest) |
+| `state` | `absent`, `installed`, `needs-repair`, or `external` (external pg and all six external skills in a skill directory, without a manifest) |
 | `runtime` | `path`, `exists`, and the `pgtool` and `manifest` paths |
 | `relay` | `path`, `target`, `mode`, and `state` (`ok`, `dangling`, `missing`). Copy mode reports whether the saved source is reachable |
 | `pg` | `path`, `state` (`managed`, `external`, `missing`, `stale`), managed payload `version` or `null`, and `entrypoints` with the same path, state and version fields |
@@ -975,6 +975,7 @@ Status includes prospective installation paths before consent. `pg quota --json`
 
 ## Changes
 
+- 145: Add `write-docs`, `pg-grill`, and `pg-domain-modeling` to the managed toolchain. Default `pg req confirm` to `pg-grill`.
 - 144: Separate deployment scope from release mode. Derive release progress and package versions from Git and add release configuration commands.
 
 - 143: Read the Paseo session list and approval prompts in parallel under a shared 3s deadline instead of one after the other within 0.8s.

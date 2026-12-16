@@ -5,12 +5,13 @@ import { tmpdir } from "node:os";
 import { basename, join, relative, resolve } from "node:path";
 import { test } from "node:test";
 import { execCommand } from "@getpaseo/plugin/server";
+import toolchain from "../../../spec/fixtures/toolchain.json" with { type: "json" };
 
 const plugin = resolve(import.meta.dirname, "..");
 const root = resolve(plugin, "../..");
 const pgtool = "tools/pgtool/src/pgtool";
 const skills = "plugins/projectgarden/skills";
-const skillNames = ["commit-style", "dev-workflow", "projectgarden-rules"];
+const skillNames = [...toolchain.skills].sort();
 
 function filesIn(directory: string) {
   return readdirSync(directory, { recursive: true, withFileTypes: true })
@@ -75,4 +76,10 @@ test("npm pack 从源码组装完整独立包，并清理打包副本", async (t
   for (const dir of ["client", "server", "shared"]) assertCopies(join(plugin, dir), join(installed, dir));
   for (const path of ["tests", "node_modules", "scripts"]) assert.ok(!existsSync(join(installed, path)), path);
   for (const path of ["bundled", "LICENSE"]) assert.ok(!existsSync(join(fixture, path)), path);
+
+  // A skill directory with references but no entry point must fail prepack and leave no partial bundle.
+  rmSync(join(checkout, skills, "pg-domain-modeling", "SKILL.md"));
+  assert.throws(() => execFileSync(process.execPath, ["scripts/bundle.mjs", "sync"], { cwd: fixture, stdio: "pipe" }),
+    /pg-domain-modeling.*SKILL\.md/);
+  assert.ok(!existsSync(join(fixture, "bundled")));
 });

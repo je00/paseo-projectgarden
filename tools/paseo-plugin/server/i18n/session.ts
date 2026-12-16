@@ -168,9 +168,9 @@ const EN_KEPT = "; the worktree stays after the merge, so there's no need to cha
 const ZH_UNATTENDED = "全程不等人，要项目负责人拍板的事记进「待你处理」。用中文汇报。";
 const EN_UNATTENDED = "Work without waiting for the Owner. Record decisions for the Owner in Needs you. Report in English.";
 const zhConfirm = (confirm: string, renamed = false) =>
-  `确认无误后执行 ${confirm}（${renamed ? "短名另起了就换成另起的；" : ""}替代追问时按「Questioning」补上 \`--skill\`）`;
+  `确认无误后执行 ${confirm}（${renamed ? "若改了短名，请用新短名。" : ""}仅在配置的 \`grill_skill\` 不可用而改用内置追问时加 \`--skill pg-grill\`）`;
 const enConfirm = (confirm: string, renamed = false) =>
-  `once confirmed, run ${confirm} (${renamed ? "with the other short name if you picked one; " : ""}if questioning fell back, add \`--skill\` per “Questioning”)`;
+  `once confirmed, run ${confirm} (${renamed ? "use the new short name if you renamed it, and " : ""}add \`--skill pg-grill\` only if the configured \`grill_skill\` was unavailable and you used the built-in skill)`;
 
 const zh: SessionWords = {
   plan: {

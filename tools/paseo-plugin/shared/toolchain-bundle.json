@@ -3,6 +3,9 @@
   "skills": [
     "projectgarden-rules",
     "dev-workflow",
-    "commit-style"
+    "commit-style",
+    "write-docs",
+    "pg-grill",
+    "pg-domain-modeling"
   ]
 }
