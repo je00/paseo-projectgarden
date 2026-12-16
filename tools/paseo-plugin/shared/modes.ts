@@ -51,6 +51,7 @@ const SESSION_CELL: Record<Exclude<DispatchKind, "start" | "resume" | "reassign"
   review: "retro",
   deploy: "deploy",
   configure: "deploy",
+  "configure-release": "deploy",
   health: "deploy",
   "initial-commit": "deploy",
 };

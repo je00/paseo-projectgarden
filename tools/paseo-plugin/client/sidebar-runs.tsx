@@ -1,5 +1,5 @@
 // 侧栏「项目」行尾的进行中指示和它弹出的会话菜单（需求「侧栏进行中图标悬浮查看与跳转会话」）。
-// 行尾：按阶段一个转圈外环包着的精简园艺图标加数（铲子、露滴、嫩芽；照 client/live.ts runningStageItems，读叠过实时会话的那份看板），
+// 行尾：按阶段一个转圈外环包着的精简园艺图标加数（铲子、露滴、嫩芽、五瓣花；照 client/live.ts runningStageItems，读叠过实时会话的那份看板），
 // 数的是进行中加等你回话的；有等回话的图标、数变警告橙，只有等回话时外环不转、画静态细环。某类是 0 不画，全空闲时什么都不画。
 // 侧栏拉窄、这一行放不下带数的行尾时（client/runs-store.ts showRunCounts，照「项目」行量的宽）只留各类图标、不写数，
 // 个数在悬停弹出的菜单头和读屏说明里，「项目」两个字不被挤成竖排。
@@ -24,7 +24,7 @@ import { useBoardView } from "./data";
 import { isTouch } from "./hover";
 import { useI18n } from "./i18n";
 import { GardenGlyph, ProjectIconOf } from "./icon";
-import { RUN_STAGES, type RunStage, runningStageItems, type StageItems, type StageTally, stageTallies, type Target } from "./live";
+import { RUN_STAGES, type RunStage, runningStageItems, type StageCounts, type StageItems, type StageTally, stageTallies, type Target } from "./live";
 import { useLive } from "./livefeed";
 import { useLayout } from "./memory";
 import { SpinRing } from "./parts";
@@ -35,7 +35,12 @@ import { SCREENS, targetScreen } from "./screens";
 import { makeStyles, type Styles } from "./style";
 import { floatLayer, pointerKind, portal } from "./web";
 
-const ICONS: Readonly<Record<RunStage, GardenIcon>> = { promote: "tilling", develop: "watering", deploy: "sprout" };
+const ICONS: Readonly<Record<RunStage, GardenIcon>> = { promote: "tilling", develop: "watering", deploy: "sprout", release: "blossom" };
+
+/** 各类合计几条（行尾、抽屉、菜单头都照它）。 */
+function totalsOf(tallies: Record<RunStage, StageTally>): StageCounts {
+  return { promote: tallies.promote.total, develop: tallies.develop.total, deploy: tallies.deploy.total, release: tallies.release.total };
+}
 
 /** 桌面悬浮菜单开着哪个阶段、贴着哪（整页一份）。 */
 const hover = createRunsHover();
@@ -43,9 +48,10 @@ const hover = createRunsHover();
 /** 手机抽屉开没开、停在哪个阶段（整页一份）；宽屏触屏弹层也从这里读阶段。 */
 const runsDrawer = createRunsDrawer();
 
-/** 规划和开发是运行蓝，部署是清晰成功绿（跟时间轴一样）。 */
+/** 规划和开发是运行蓝，部署是清晰成功绿，发布是待发布的中绿（跟时间轴一样）。 */
 function stageColors(styles: Styles, stage: RunStage) {
   const p = styles.p;
+  if (stage === "release") return { ring: p.releaseText, text: p.releaseText };
   return stage === "deploy" ? { ring: p.mergedText, text: p.mergedText } : { ring: p.info, text: p.infoText };
 }
 
@@ -104,7 +110,7 @@ export function SidebarRuns({ theme, hostId, compact, anchor, rowWidth, openScre
   const styles = useMemo(() => makeStyles(theme, compact), [theme, compact]);
   const { items, data } = useItems();
   const tallies = stageTallies(items);
-  const counts = { promote: tallies.promote.total, develop: tallies.develop.total, deploy: tallies.deploy.total };
+  const counts = totalsOf(tallies);
   // 悬浮菜单开着哪个阶段，那个图标就亮着（移进菜单也亮、横滑跟着换、收起熄灭）
   const hovered = useSyncExternalStore(hover.subscribe, hover.get, hover.get).stage;
   const lit = activeHoverStage(hovered, compact, counts);
@@ -239,7 +245,7 @@ function RunsPopover({ theme, host, layout, close, openScreen }: PluginPopoverPr
   const { items, data } = useItems();
   const wanted = useSyncExternalStore(runsDrawer.subscribe, runsDrawer.get, runsDrawer.get).stage;
   const tallies = stageTallies(items);
-  const counts = { promote: tallies.promote.total, develop: tallies.develop.total, deploy: tallies.deploy.total };
+  const counts = totalsOf(tallies);
   const stage = shownStage(wanted, counts);
   useEffect(() => {
     if (data && !stage) close();
@@ -287,7 +293,7 @@ export function RunsDrawerHost({ theme, hostId, compact, openScreen }: RunsDrawe
   const { items, data } = useItems();
   const state = useSyncExternalStore(runsDrawer.subscribe, runsDrawer.get, runsDrawer.get);
   const tallies = stageTallies(items);
-  const counts = { promote: tallies.promote.total, develop: tallies.develop.total, deploy: tallies.deploy.total };
+  const counts = totalsOf(tallies);
   const stage = shownStage(state.stage, counts);
   const gone = !compact || (!!data && !stage);
   useEffect(() => {
@@ -341,7 +347,7 @@ function StageTabs({
   style: StyleProp<ViewStyle>;
 }) {
   const i18n = useI18n();
-  const counts = { promote: tallies.promote.total, develop: tallies.develop.total, deploy: tallies.deploy.total };
+  const counts = totalsOf(tallies);
   return (
     <View style={[styles.row, { gap: 6, borderBottomWidth: 1, borderBottomColor: styles.hairline }, style]}>
       {activeStages(counts).map((s) => {

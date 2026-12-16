@@ -354,15 +354,16 @@ export function lookOf(linked: Linked, pgSpin: boolean): Look {
 
 // ---------- 侧栏「项目」行尾：按阶段数进行中、等回话的会话 ----------
 
-/** 侧栏「项目」行尾三类的数：立项与规划（含复盘与维护）、步骤开发、部署中（client/sidebar-runs.tsx 画成园艺图标加转圈）。 */
+/** 侧栏「项目」行尾四类的数：立项与规划（含复盘与维护）、步骤开发、部署中、发布（配发布方式；client/sidebar-runs.tsx 画成园艺图标加转圈）。 */
 export interface StageCounts {
   promote: number;
   develop: number;
   deploy: number;
+  release: number;
 }
 
 export type RunStage = keyof StageCounts;
-export const RUN_STAGES: readonly RunStage[] = ["promote", "develop", "deploy"];
+export const RUN_STAGES: readonly RunStage[] = ["promote", "develop", "deploy", "release"];
 
 /**
  * 一条进行中或等回话（悬浮菜单、底部抽屉里的一行）：agentId 是这条的会话；终端里直接跑的步、命令行部署没有，terminal 为真，
@@ -405,18 +406,27 @@ export interface DeployRun extends RunBase {
   pending: number;
 }
 
-export type RunItem = PromoteRun | DevelopRun | DeployRun;
+/** 发布：配发布方式的插件会话，task 是 pg.kind，title 是会话标题（跟规划那一类同样写法）。 */
+export interface ReleaseRun extends Omit<PromoteRun, "stage"> {
+  stage: "release";
+}
+
+export type RunItem = PromoteRun | DevelopRun | DeployRun | ReleaseRun;
 
 export interface StageItems {
   promote: PromoteRun[];
   develop: DevelopRun[];
   deploy: DeployRun[];
+  release: ReleaseRun[];
 }
 
 /** 算进「立项与规划」的插件会话（pg.kind）：项目级规划、立项、归类、澄清、细化、分流、消化、讨论，复盘与维护几类。 */
 const PROMOTE_KINDS: ReadonlySet<LabelValue> = new Set([
   "plan", "promote", "group", "clarify", "detail", "triage", "digest", "discuss", "review", "sync", "configure", "health", "initial-commit",
 ]);
+
+/** 算进「发布」的插件会话（pg.kind）：配发布方式。 */
+const RELEASE_KINDS: ReadonlySet<LabelValue> = new Set(["configure-release"]);
 
 /** 「项目 id/步短名」，同一步只算一次。 */
 type StepKey = string;
@@ -435,18 +445,19 @@ function sessionPart(live: LiveView, agent: LiveAgent | null) {
 }
 
 /**
- * 全部已接入项目此刻进行中、等你回话的看板会话，按时间轴三类活跃阶段列出来（data 是叠过实时会话的那份，client/overlay.ts）：
+ * 全部已接入项目此刻进行中、等你回话的看板会话，按时间轴四类活跃阶段列出来（data 是叠过实时会话的那份，client/overlay.ts）：
  * - develop：叠过以后还在跑的步（主会话在跑的，加没对上 Paseo 会话、pg 报在跑的终端步）、主会话等回话的已开工步，
  *   加插件派的开工、接手、重派会话在跑或等回话、pg 还没认成开工的步，一步一条；有会话等回话的那步算等回话；
  * - deploy：部署的主会话（独立部署、顺手部署、pg 对上的）在跑或等回话的项目，没对上 Paseo 部署会话时照 pg 的 deploying（命令行部署），
  *   一个项目一条；
  * - promote：别的在跑或等回话的插件规划会话（PROMOTE_KINDS）、pg 记在需求上的手动规划会话，加手动开、停在提问卡上、
- *   问的项目在看板上的会话，一个会话一条。
+ *   问的项目在看板上的会话，一个会话一条；
+ * - release：在跑或等回话的配发布方式会话（RELEASE_KINDS），一个会话一条。
  * 只认在跑（run）和等回话（waitingOn）的：本轮结束、空闲、出错的不算，自动推进空闲着等回调的也不算；子会话已折进父会话（live.agents 只有顶层）。
  * 已经算进开发、部署的会话不再算进规划。顺序：项目照看板数据的先后，同一项目里照步、会话出现的先后（菜单再按用户的项目顺序分组、等回话置顶）。
  */
 export function runningStageItems(live: LiveView, data: Layers | null | undefined): StageItems {
-  const out: StageItems = { promote: [], develop: [], deploy: [] };
+  const out: StageItems = { promote: [], develop: [], deploy: [], release: [] };
   if (!data) return out;
   const counted = new Set<AgentId>();
   const planLinks = new Map<AgentId, { project: string; req: string }>();
@@ -507,7 +518,9 @@ export function runningStageItems(live: LiveView, data: Layers | null | undefine
       const plan = planLinks.get(agent.id);
       const ask = askOf(agent);
       const base = { stage: "promote", ...sessionPart(live, agent), title: agent.title } as const;
-      if (ours && PROMOTE_KINDS.has(kind)) {
+      if (ours && RELEASE_KINDS.has(kind)) {
+        out.release.push({ ...base, stage: "release", project, task: kind, target: labeledTarget(agent, project, data) ?? { kind: "project", project } });
+      } else if (ours && PROMOTE_KINDS.has(kind)) {
         const target = labeledTarget(agent, project, data) ?? { kind: "project", project };
         out.promote.push({ ...base, project, task: kind === "plan" ? (plannerMode(l) ?? "interactive") : kind, target });
       } else if (!ours && plan) {
@@ -529,13 +542,13 @@ export interface StageTally {
   total: number;
 }
 
-/** 三类各几个：就是 runningStageItems 的条数，行尾的数和菜单的行永远对得上。 */
+/** 各类各几个：就是 runningStageItems 的条数，行尾的数和菜单的行永远对得上。 */
 export function stageTallies(items: StageItems): Record<RunStage, StageTally> {
   const tally = (list: readonly RunItem[]): StageTally => {
     const waiting = list.filter((item) => item.waiting).length;
     return { running: list.length - waiting, waiting, total: list.length };
   };
-  return { promote: tally(items.promote), develop: tally(items.develop), deploy: tally(items.deploy) };
+  return { promote: tally(items.promote), develop: tally(items.develop), deploy: tally(items.deploy), release: tally(items.release) };
 }
 
 // ---------- pg 认得的会话换没换状态 ----------
@@ -783,7 +796,7 @@ function pgTargets(data: Layers): Map<string, Target> {
 }
 
 /** 落到项目页的插件会话：项目级规划、归类立项、复盘与维护几类（立项还没立成需求时也是）。 */
-const PROJECT_KINDS: ReadonlySet<LabelValue> = new Set(["plan", "group", "review", "sync", "configure", "health", "initial-commit"]);
+const PROJECT_KINDS: ReadonlySet<LabelValue> = new Set(["plan", "group", "review", "sync", "configure", "configure-release", "health", "initial-commit"]);
 
 /** 看板上还有这个项目（已取消接入的项目留下的会话不给去处）。 */
 function onBoard(data: Layers, project: string): boolean {

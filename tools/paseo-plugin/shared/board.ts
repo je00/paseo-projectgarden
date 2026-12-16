@@ -695,7 +695,7 @@ export const projectDataRpc = defineRpc({
 
 /**
  * 起会话的按钮：规划、开工、接手、重派、澄清、细化、部署、配置，计划同步冲突的「处理」，配测试健康的「配置」，
- * 待消化页的「消化」，项目数据页顶上的「复盘」，想法和待决策的候选上的「立项」，候选页的「分流」，想法段头的「归类立项」（group），
+ * 待消化页的「消化」，项目数据页顶上的「复盘」、发布记录处的「配发布方式」（configure-release），想法和待决策的候选上的「立项」，候选页的「分流」，想法段头的「归类立项」（group），
  * 等你答复、等你去办和待消化单条上的「讨论」（discuss）。
  */
 export const DISPATCH_KINDS = [
@@ -707,6 +707,7 @@ export const DISPATCH_KINDS = [
   "detail",
   "deploy",
   "configure",
+  "configure-release",
   "sync",
   "health",
   "initial-commit",

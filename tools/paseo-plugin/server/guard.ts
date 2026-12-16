@@ -323,8 +323,8 @@ export function findTarget(data: Layers, input: DispatchInput, held: readonly Se
   }
 
   // 配测试健康按项目：按钮只在没开的项目上出（pg project-data 的 test_health），四层数据里没有这一项，这里不再认一遍；
-  // 复盘随时能派（你点了就办），没有前提可认
-  if (kind === "health" || kind === "review") return target;
+  // 复盘随时能派（你点了就办），没有前提可认；配发布方式是项目数据页发布记录处的常驻入口，开没开发布都能派
+  if (kind === "health" || kind === "review" || kind === "configure-release") return target;
 
   // 部署、配置按项目：总览的等你的事里有，或者项目那层最上面那行有
   const has =
@@ -664,7 +664,7 @@ export function promptFor(kind: DispatchKind, t: Target, pick: ModelPick, place:
 function basePrompt(kind: DispatchKind, t: Target, pick: ModelPick, place: Place): string {
   const w = SESSION_WORDS[t.lang];
   const P = t.projectName;
-  const readingKind = isStepKind(kind) ? "step" : kind === "deploy" || kind === "configure" ? "deploy" : "plan";
+  const readingKind = isStepKind(kind) ? "step" : kind === "deploy" || kind === "configure" || kind === "configure-release" ? "deploy" : "plan";
   const paths = place.readFirst?.[readingKind];
   const reading = Array.isArray(paths) && paths.length && paths.every((path) => typeof path === "string")
     ? w.readFirst(w.list(paths.map((path) => path.replaceAll("{plan_dir}", () => place.plan))))
@@ -803,6 +803,10 @@ function basePrompt(kind: DispatchKind, t: Target, pick: ModelPick, place: Place
     ].join("\n");
   if (kind === "deploy") return [w.deploy.intro(P), rules, w.deploy.next, done(w.deploy.end)].join("\n");
   if (kind === "health") return [w.health.intro(P), rules, w.health.next, done(w.health.end)].join("\n");
+  if (kind === "configure-release") {
+    const r = w.configureRelease;
+    return [r.intro(P), rules, r.next, done(r.end)].join("\n");
+  }
   if (kind === "initial-commit") return [w.initialCommit.intro(P), rules, done(w.initialCommit.next)].join("\n");
   if (kind === "review") return [w.review.intro(P), rules, w.review.next, done(w.review.end)].join("\n");
   if (kind === "triage" && t.triage) {
@@ -816,5 +820,5 @@ function basePrompt(kind: DispatchKind, t: Target, pick: ModelPick, place: Place
       done(w.triage.end),
     ].join("\n");
   }
-  return [w.configure.intro(P), rules, w.configure.next, done(w.configure.end)].join("\n");
+  return [w.configure.intro(P), rules, w.configure.next, w.configure.scope, done(w.configure.end)].join("\n");
 }
