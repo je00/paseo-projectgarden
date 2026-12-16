@@ -263,6 +263,32 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
+/** 桌面各栏宽：左栏固定（列表、小图标条各一个宽，顶栏小图标条时没有左栏），项目、需求按剩下的分，步的详情至少 STEP_MIN，放不下就横着滚 */
+function deskWidths(width: number, railMode: RailMode, req: boolean, step: boolean, graphOn: boolean) {
+  const railW = railMode === "open" ? RAIL_OPEN_W : railMode === "rail" ? RAIL_SHUT_W : 0;
+  const avail = Math.max(0, width - railW);
+  let projectW = clamp(avail * 0.56, 360, 600);
+  let reqW = 0;
+  let stepW = 0;
+  if (req) {
+    projectW = clamp(
+      avail * (step ? 0.24 : 0.4),
+      step ? PROJECT_ROW.minW : 320,
+      step ? 340 : 440,
+    );
+    reqW = step
+      ? clamp(avail * 0.28, 300, 420)
+      : Math.max(380, avail - projectW);
+  }
+  if (step) stepW = Math.max(STEP_MIN, avail - projectW - reqW);
+  if (graphOn) {
+    // 依赖图：不画需求栏，开着步骤详情时并排在右边，剩下的都给依赖图
+    reqW = 0;
+    ({ projectW, stepW } = graphWidths(avail, step, STEP_MIN));
+  }
+  return { railW, projectW, reqW, stepW, total: railW + projectW + reqW + stepW };
+}
+
 function Column({
   width,
   flex,
@@ -417,6 +443,15 @@ function Desktop({
     across.current?.scrollToEnd({ animated: true });
   }, [nav.scroll, paneKey, measured]);
 
+  // 没点步骤也开着步骤栏（切需求、重开恢复、顺延）时，步骤栏放不下、横着滚只挤掉最左那栏（项目列表或小图标条）的，也滚到最右：
+  // 不然步骤栏右边的关闭键、色签被切掉一截。挤得更多（窄窗口）照旧不滚，免得刚点的需求、项目栏被滚走
+  const { railW, projectW, reqW, stepW, total } = deskWidths(size.width, layout.values.railMode, !!req, !!pane, graphOn);
+  const over = total - size.width;
+  useEffect(() => {
+    if (!ready || !paneKey || !measured || over <= 0 || over > railW) return;
+    across.current?.scrollToEnd({ animated: true });
+  }, [ready, paneKey, measured, over, railW]);
+
   // 整页按「/」：顶栏搜索框聚焦（顶栏图标态先展开）；一个项目都没有时没有框
   useSearchHotkey(ready && ordered.length > 0, layout.values.railMode === "top");
 
@@ -444,30 +479,7 @@ function Desktop({
     );
   const railMode = layout.values.railMode;
   const width = size.width;
-  // 栏宽：左栏固定（列表、小图标条各一个宽，顶栏小图标条时没有左栏），项目、需求按剩下的分，步的详情至少 STEP_MIN，放不下就横着滚
-  const railW = railMode === "open" ? RAIL_OPEN_W : railMode === "rail" ? RAIL_SHUT_W : 0;
-  const avail = Math.max(0, width - railW);
-  let projectW = clamp(avail * 0.56, 360, 600);
-  let reqW = 0;
-  let stepW = 0;
   const step = !!pane;
-  if (req) {
-    projectW = clamp(
-      avail * (step ? 0.24 : 0.4),
-      step ? PROJECT_ROW.minW : 320,
-      step ? 340 : 440,
-    );
-    reqW = step
-      ? clamp(avail * 0.28, 300, 420)
-      : Math.max(380, avail - projectW);
-  }
-  if (step) stepW = Math.max(STEP_MIN, avail - projectW - reqW);
-  if (graphOn) {
-    // 依赖图：不画需求栏，开着步骤详情时并排在右边，剩下的都给依赖图
-    reqW = 0;
-    ({ projectW, stepW } = graphWidths(avail, step, STEP_MIN));
-  }
-  const total = railW + projectW + reqW + stepW;
   const value: Board = {
     data,
     theme: props.theme,

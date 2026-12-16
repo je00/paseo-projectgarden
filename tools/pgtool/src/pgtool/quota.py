@@ -23,6 +23,8 @@ t = translator(__name__)
 
 USAGE = 'Usage: pg quota [--json] | pg quota set <positive-integer|default> | pg quota run [--max N] -- <command…>'
 SLOT = re.compile(r'(slot|over)-([1-9]\d*)')
+HOLDER_FORMAT = b'%20d %20d\n'
+HOLDER_SIZE = len(HOLDER_FORMAT % (0, 0))
 WAIT = 15 * 60
 TERM_WAIT = 10
 
@@ -80,14 +82,17 @@ def _lock(path, *, shared=False, blocking=False):
 
 
 def _write(file, pid, session=0):
-    # 固定宽度一次写入。另一个进程读时不需要等会话号发布，也不会读到截空的文件。
-    OS.write_at_start(file, ('%20d %20d\n' % (pid, session)).encode())
+    OS.write_at_start(file, HOLDER_FORMAT % (pid, session))
 
 
 def _holder(path):
     try:
         with OS.open_lock(path, write=False, binary=True) as source:
-            pid, session = map(int, source.readline(64).split())
+            # 无缓冲文件的 readline 会逐字节读，换人时可能拼出祖先 PID。与写入一样整条读一次。
+            record = source.read(HOLDER_SIZE)
+        if len(record) != HOLDER_SIZE or not record.endswith(b'\n'):
+            return 0, 0
+        pid, session = map(int, record.split())
     except (FileNotFoundError, ValueError):
         pid, session = 0, 0
     return pid, session

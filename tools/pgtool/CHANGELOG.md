@@ -1,5 +1,11 @@
 # pgtool changes
 
+## 28.2.3
+
+- Quota allocation reads each holder record in one operation and ignores incomplete records. Previously, a reader could combine bytes from two records during a slot handoff and mistake another process for an ancestor.
+- Convention version 141: `pg step rm --preview` shows blockers and affected items. Removal checks the preview revision when supplied, requires confirmation for inbox changes and respects archived dependents.
+- The board distinguishes a missing Codex sessions directory from one it cannot read.
+
 ## 28.2.2
 
 - Convention version 139: on Windows, `pg land` completes the merge even when the invoking shell holds the detached worktree's empty directory open, and later worktree maintenance and uninstall cleanup retry removing that empty directory.
