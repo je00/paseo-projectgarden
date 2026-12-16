@@ -169,6 +169,7 @@ test("勾了自动的派出打 pg.auto；只有带 pg.auto 的归类会话能用
   f.planner.labels = { ...groupLabels("per-requirement"), "pg.auto": "1" };
   assert.equal((await f.run("pg_dispatch", { ...clarify(["alpha"]), auto: true })).ok, true);
   const { input } = f.creates[0]!;
+  assert.ok(!("parent" in input));
   assert.deepEqual(input.config, { provider: "test-provider/atlas", modeId: "prompt", thinkingOptionId: "high" });
   assert.deepEqual([input.title, input.labels], ["P planning | auto-clarify 需求alpha", labels("clarify", { "pg.req": "alpha", "pg.key": "plan:p", "pg.auto": "1" })]);
   assert.match(input.prompt ?? "", /The Owner checked Auto-promote in the Group & Promote dispatch dialog, and the Group & Promote session opened this session/);
@@ -493,7 +494,7 @@ test("收尾只拦未接管的答复，全部接管、计划冲突或未勾自�
   }
 });
 
-test("收尾只归档本轮成功上线与已合并的工作区，先标完结且不唤醒规划", async () => {
+test("收尾先标完结，再归档成功上线和已合并工作区，最后分离本轮遗留步骤，不唤醒规划", async () => {
   for (const [auto, board, state, archivesDeploy] of [
     [true, "", "merged", true], [false, "", "live", true],
     [true, "deploy", "merged", false], [false, "overview", "merged", false], [false, "deploying", "merged", false],
@@ -507,16 +508,23 @@ test("收尾只归档本轮成功上线与已合并的工作区，先标完结�
     }
     f.state.row = step("work", state);
     f.state.otherSteps = [step("ready", "ready"), step("paused", "in-progress", { mark: "paused", paused_at: 1 })];
+    const attached = { ...f.worker, parentAgentId: f.planner.id };
     const deploy = { ...f.worker, id: "deploy", title: "Deploy", workspaceId: "deploy", labels: deployLabels };
-    f.agents.push(deploy, { ...f.worker, id: "resumed", title: "Resumed" },
+    f.agents.push(deploy, { ...attached, id: "resumed", title: "Resumed" },
+      { ...attached, id: "lost", workspaceId: "" }, { ...attached, id: "already", archivedAt: "archived" },
+      { ...attached, id: "foreign", workspaceId: "", labels: { ...f.worker.labels, "pg.advance": "other" } },
+      { ...attached, id: "moved", workspaceId: "", parentAgentId: "other" },
       { ...deploy, id: "past", workspaceId: "past", labels: labels("deploy", { "pg.advance": "other" }) },
-      { ...deploy, id: "already", workspaceId: "already", archivedAt: "archived" },
-      ...f.state.otherSteps.map(({ step: id }) => ({ ...f.worker, id, workspaceId: id, labels: { ...f.worker.labels, "pg.step": id } })));
+      { ...deploy, id: "old-deploy", workspaceId: "already", archivedAt: "archived" },
+      ...f.state.otherSteps.map(({ step: id }) => ({ ...attached, id, workspaceId: id, labels: { ...f.worker.labels, "pg.step": id } })),
+      { ...f.worker, id: "manual", workspaceId: "paused", labels: { ...f.worker.labels, "pg.step": "paused" } });
     f.state.beforeArchive = () => assert.equal(f.planner.metadata[ADVANCE_DONE], true);
     const archived = [{ workspaceId: "tree", kind: "step", step: "work", titles: ["Step", "Resumed"] },
       ...(archivesDeploy ? [{ workspaceId: "deploy", kind: "deploy", step: null, titles: ["Deploy"] }] : [])];
+    f.state.beforeDetach = () => assert.deepEqual(f.archived, archived.map(({ workspaceId }) => workspaceId));
     const reads = f.state.reads;
     const out = await f.run("pg_finish");
+    assert.deepEqual(f.detached, ["lost", "ready", "paused"]);
     assert.equal(f.planner.metadata[ADVANCE_DONE], true);
     assert.equal(f.state.reads, reads + 1);
     assert.deepEqual(f.archived, archived.map(({ workspaceId }) => workspaceId));
@@ -536,6 +544,7 @@ test("收尾保留归档失败的工作区并报出标题和原因，继续归�
     const f = setup();
     const isDeploy = ["shared-deploy", "rejected", "board-thrown", "project"].includes(fault);
     if (isDeploy) f.worker.labels = deployLabels;
+    else f.worker.labels["paseo.parent-agent-id"] = f.planner.id;
     if (fault === "self") f.worker.workspaceId = f.planner.workspaceId;
     if (fault.startsWith("shared")) f.agents.push({ ...f.worker, id: "foreign", labels: labels("start") });
     f.state.dirty = fault === "dirty";
@@ -550,6 +559,8 @@ test("收尾保留归档失败的工作区并报出标题和原因，继续归�
     assert.equal(out.ok, true);
     assert.equal(f.planner.metadata[ADVANCE_DONE], true);
     assert.equal(f.worker.archivedAt, null);
+    assert.deepEqual(f.detached, isDeploy ? [] : [f.worker.id]);
+    assert.ok(!("detachFailed" in out));
     assert.deepEqual(out.archived, fault === "dirty" ? [{ workspaceId: "deploy", kind: "deploy", step: null, titles: ["Deploy"] }] : []);
     assert.deepEqual(out.unarchived, [{ workspaceId: f.worker.workspaceId, kind: isDeploy ? "deploy" : "step",
       step: isDeploy ? null : "work", titles: [f.worker.title], error: problem(code, {}, detail) }]);

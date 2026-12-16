@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { AgentToolContext, AgentToolDefinition, PluginHandlerContext, PluginServerContext } from "@getpaseo/plugin/server";
 import { CLARIFY_MODE_LABEL, type DeployList, type Idea, type InboxItem, layersSchema, type Requirement, type StepRow, type Waiting } from "../shared/board.ts";
-import { dispatch, findReply, reopenAdvance } from "../server/dispatch.ts";
+import { dispatch, dispatchFromPlanner, findReply, reopenAdvance } from "../server/dispatch.ts";
 import { registerPlannerTools } from "../server/planner-tools.ts";
 import { problem } from "../shared/problem.ts";
 import { layersInput, plugin, step, stepData } from "./fixtures.mts";
@@ -15,25 +15,28 @@ export const modes = [{ id: "auto", label: "Auto" }, { id: "prompt", label: "App
 export const attemptKey = "pg.advance.deploy";
 export const deployLabels = labels("deploy", { "pg.advance": "run" });
 
-export function setup() {
+export function setup({ launchSteps = false } = {}) {
   // SDK refresh returns {agent}, the hook's agent payload only has identity; list returns pages of entries.
   const planner = { id: "run", title: "Plan", workspaceId: "root", labels: plannerLabels("advance"), status: "running",
     metadata: {} as Record<string, unknown>, archivedAt: null as string | null,
     provider: "test-provider", model: "older", currentModeId: "auto", thinkingOptionId: "low",
     runtimeInfo: { model: model.id, modeId: "prompt", thinkingOptionId: "high" } };
   const worker = { id: "worker", title: "Step", workspaceId: "tree", labels: labels("start", { "pg.step": "work", "pg.advance": "run" }),
+    parentAgentId: null as string | null,
     status: "idle", background: false, pendingPermissions: [] as unknown[], backgroundWork: { runningCount: 0 }, archivedAt: null as string | null };
-  const agents = [planner, worker];
+  const agents = [planner, ...(launchSteps ? [] : [worker])];
   const archived: string[] = [];
+  const detached: string[] = [];
   const messages: { id: string; text: string; options: unknown }[] = [];
   const dispatched: { input: unknown; advance: string }[] = [];
   const creates: { workspaceId: string; input: Create }[] = [];
+  const workspaces: Parameters<AgentToolContext["paseo"]["workspaces"]["create"]>[0][] = [];
   const workspaceTitles = new Map<string, string>();
   const state = { row: step("work", "merged"), lang: "en" as "zh" | "en", projectError: undefined as string | undefined,
     resolved: [] as InboxItem[], planSyncConflict: false, dirty: false, reads: 0, beforeRead: (_read: number): void | Promise<void> => {},
     otherSteps: [] as StepRow[], requirements: [] as Requirement[], ideas: [] as Idea[], waiting: [] as Partial<Waiting>[],
     beforeCreate: async () => {}, beforeList: () => {}, beforeSend: async () => {},
-    beforeMetadata: () => {}, beforeArchive: (_id: string) => {}, modes, hostConfig: undefined as unknown };
+    beforeMetadata: () => {}, beforeArchive: (_id: string) => {}, beforeDetach: (_id: string) => {}, modes, hostConfig: undefined as unknown };
   const deploy = { board: "", auto: true, archiveError: "", main: "main", groups: [] as DeployList["groups"],
     refs: new Map<string, string>(), repos: [] as { name: string; path: string }[] };
   const timers = new Set<() => Promise<void>>();
@@ -46,6 +49,14 @@ export function setup() {
   let providerUpdate: (message: unknown) => void | Promise<void> = () => {};
   let providerSnapshot = () => {};
   const board = {
+    routeIn: async () => ({ model: { provider: planner.provider, model: model.id, effort: "high" }, chain: [] }),
+    branchesOf: async () => [{ repo: "repo", branch: state.row.step }],
+    async git(_dir: string, args: string[]) {
+      if (args[0] === "worktree") return { ok: true, stdout: "" };
+      if (args[0] === "symbolic-ref") return { ok: true, stdout: state.row.step };
+      assert.equal(args[0], "rev-parse");
+      return { ok: args.at(-1) === `refs/heads/${state.row.mark === "paused" ? state.row.step : "main"}` || args.at(-1) === "HEAD", stdout: "abc" };
+    },
     async freshData() {
       await state.beforeRead(++state.reads);
       if (deploy.board === "unreadable") return { error: problem("board-unavailable", {}, "pg offline") };
@@ -94,6 +105,13 @@ export function setup() {
       ref: (id: string) => ({
         id,
         refresh: async () => ({ agent: structuredClone(agents.find((a) => a.id === id)) }),
+        detach: async () => {
+          detached.push(id);
+          state.beforeDetach(id);
+          const agent = agents.find((a) => a.id === id)!;
+          if ("parentAgentId" in agent) agent.parentAgentId = null;
+          delete agent.labels["paseo.parent-agent-id"];
+        },
         setMetadata: async (patch: Record<string, unknown>) => {
           state.beforeMetadata();
           for (const [key, value] of Object.entries(patch)) {
@@ -113,11 +131,13 @@ export function setup() {
       listModels: async () => ({ models: [model] }),
       listModes: async () => ({ modes: state.modes }),
     },
+    projects: { list: async () => ({ projects: [{ projectId: "project", projectRootPath: "/tmp/project" }] }) },
     workspaces: {
-      create: async ({ title }: { title: string }) => {
+      create: async (input: typeof workspaces[number]) => {
+        workspaces.push(input);
         const id = `workspace-${workspaceTitles.size + 1}`;
-        workspaceTitles.set(id, title);
-        return { id };
+        workspaceTitles.set(id, input.title ?? "");
+        return { id, directory: "/tmp/tree" };
       },
       ref: (id: string) => ({
         refresh: async () => ({ workspaceDirectory: "/tmp/tree" }),
@@ -150,8 +170,9 @@ export function setup() {
   } } as unknown as PluginServerContext, {
     ...board, ...clock,
     readStep: async () => stepData("work", state.row.state),
-    dispatchFromPlanner: async (input, _api, advance) => {
+    dispatchFromPlanner: async (input, paseo, advance) => {
       dispatched.push({ input, advance });
+      if (launchSteps) return dispatchFromPlanner(input, paseo, advance, board);
       return { ok: true, title: worker.title, agentId: worker.id, error: null, mismatch: null };
     },
     git: async (dir, args) => {
@@ -179,12 +200,12 @@ export function setup() {
   const emit = (name: string, id: string, parentAgentId?: string) => hooks.get(name)?.({ agent: { id, parentAgentId } }, { paseo: api });
   const turned = (id = worker.id, parentAgentId?: string) => emit("agent.turn.after", id, parentAgentId);
   const archivedHook = (id = worker.id) => hooks.get("agent.archive.after")?.({ agent: { id } }, { paseo: api });
-  const click = (subject: Pick<Parameters<typeof dispatch>[0], "kind" | "req" | "ideas" | "mode" | "auto" | "autoDeploy"> & { autoDeployTiming?: "end" | "asap" }) => dispatch({ ...subject, project: "p",
+  const click = (subject: Pick<Parameters<typeof dispatch>[0], "kind" | "req" | "step" | "ideas" | "mode" | "auto" | "autoDeploy"> & { autoDeployTiming?: "end" | "asap" }) => dispatch({ ...subject, project: "p",
     model: { provider: planner.provider, model: model.id, effort: "high" }, modeId: "prompt" }, { paseo: api } as PluginHandlerContext, board);
   const clickClarify = (req: string) => click({ kind: "clarify", req });
   const reopen = (project = "p") => reopenAdvance({ project, agentId: planner.id }, { paseo: api } as PluginHandlerContext, board);
   const addChild = (id: string, parent: string, over: Partial<typeof worker> = {}) => {
-    const child = { ...worker, id, workspaceId: `tree-${id}`, labels: { "paseo.parent-agent-id": parent }, background: true, ...over };
+    const child = { ...worker, id, parentAgentId: parent, workspaceId: `tree-${id}`, labels: { "paseo.parent-agent-id": parent }, background: true, ...over };
     agents.push(child);
     return child;
   };
@@ -195,6 +216,6 @@ export function setup() {
     for (const timer of [...timers]) { timers.delete(timer); await timer(); }
   };
   const replyTo = (sessionId: string) => findReply({ sessionId }, { paseo: api });
-  return { planner, worker, state, deploy, archived, board, messages, dispatched, creates, workspaceTitles, agents, open, run, turned, archivedHook,
+  return { planner, worker, state, deploy, archived, detached, api, board, messages, dispatched, creates, workspaces, workspaceTitles, agents, open, run, turned, archivedHook,
     click, clickClarify, reopen, addChild, provider, reconnect: () => providerSnapshot(), replyTo, emit, timers, expire, stop, reload };
 }
