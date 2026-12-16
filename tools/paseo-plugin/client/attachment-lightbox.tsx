@@ -1,12 +1,12 @@
 // 提问卡看图（client/attachment-preview.tsx AttachmentScope 给了 lightbox 时，点位图、网页端的 SVG 进这里），不开文件标签：
 // 网页端（含桌面应用）是桥接：隐藏的 Markdown 画 `![](地址)`（借 client/parts.tsx PlainMarkdown，替代文字留空，免得文件名里的方括号弄坏语法），
-// 点它的图开 Paseo 原生的缩放浮窗；body 下多出来的 aria-modal 节点算开了，它离开页面算关了。开着时拦焦点、看 Esc（client/web.ts）：
-// 宽弹窗的焦点陷阱和宿主浮窗互抢会冻住整页，宽弹窗在 Esc 松开时关、不能跟着浮窗一起关（探路 12-16）。
+// 点它的图开 Paseo 原生的缩放浮窗（只在这一框里找：卡上的图是同一个地址）；body 下多出来的 aria-modal 节点算开了，它离开页面算关了。
+// 开着时拦焦点、吞 Esc 的松开（client/web.ts）：宽弹窗的焦点陷阱和宿主浮窗互抢会冻住整页，宽弹窗在 Esc 松开时关、不能跟着浮窗一起关（探路 12-16）。
 // 取图报错、等不到图，或图取到手起 1000 毫秒还没弹出，同一次提交里卸掉桥接、换上自绘的暗底浮窗（不会两层）。
 // 自绘浮窗：网页端画进 client/web.ts topLayer（层级 10000，压过宽弹窗）；手机原生端一律用它（Markdown 的图没法由程序点），
 // 宿主抽屉里（hosted）用宿主的 Modal，别处是全屏的 RN Modal；iOS 外面包 react-native 自带的 ScrollView 给双指缩放。
 import { Icon, Modal } from "@getpaseo/plugin/client/ui";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import {
   Image, Modal as NativeModal, Platform, Pressable, SafeAreaView, ScrollView as ZoomView, StatusBar, StyleSheet, Text, useWindowDimensions, View,
 } from "react-native";
@@ -17,13 +17,13 @@ import { DIALOG_TOP } from "./dialog";
 import { useI18n } from "./i18n";
 import { PlainMarkdown } from "./parts";
 import { VIEWER } from "./theme";
-import { clickImage, guardFocus, inPage, modalNodes, newModal, onEscape, portal, topLayer, watchEscape } from "./web";
+import { clickImage, guardEscapeUp, guardFocus, inPage, modalNodes, newModal, onEscape, portal, topLayer } from "./web";
 
 /** 图取到手起这么久还没弹出原生浮窗，换自绘的。 */
 export const OPEN_WITHIN_MS = 1000;
 /** 等图、等浮窗弹出时多久看一次；开着时多久看一次关了没有。 */
 const POLL_MS = 30;
-const WATCH_MS = 120;
+const WATCH_MS = 50;
 
 // 类型参数用别名：插件检查把小写开头的尖括号当网页写法
 type SetTimeout = typeof setTimeout;
@@ -41,6 +41,7 @@ function Bridge({ item, onFail, onClose }: { item: AttachmentLike; onFail(): voi
   const scope = useAttachmentScope()!;
   const { data, error } = usePreview(scope.project, item, "url", true);
   const url = data?.value;
+  const box = useId();
   const calls = useRef({ onFail, onClose });
   calls.current = { onFail, onClose };
   useEffect(() => {
@@ -50,10 +51,11 @@ function Bridge({ item, onFail, onClose }: { item: AttachmentLike; onFail(): voi
     if (!url) return;
     const before = modalNodes();
     const deadline = Date.now() + OPEN_WITHIN_MS;
-    const offFocus = guardFocus();
-    let offEscape = () => undefined as void;
     let clicked = false;
     let opened: unknown = null;
+    let seen = 0;
+    const offFocus = guardFocus();
+    const offEscape = guardEscapeUp(() => seen);
     let timer: Timer | undefined;
     const cleanup = () => {
       if (timer !== undefined) clearTimeout(timer);
@@ -61,21 +63,22 @@ function Bridge({ item, onFail, onClose }: { item: AttachmentLike; onFail(): voi
       offEscape();
     };
     const tick = () => {
+      if (!opened) {
+        clicked ||= clickImage(url, box);
+        opened = clicked ? newModal(before) : null;
+        if (!opened && Date.now() > deadline) return void (cleanup(), calls.current.onFail());
+      }
       if (opened) {
         if (!inPage(opened)) return void (cleanup(), calls.current.onClose());
-      } else {
-        clicked ||= clickImage(url);
-        opened = clicked ? newModal(before) : null;
-        if (opened) offEscape = watchEscape();
-        else if (Date.now() > deadline) return void (cleanup(), calls.current.onFail());
+        seen = Date.now();
       }
       timer = setTimeout(tick, opened ? WATCH_MS : POLL_MS);
     };
     timer = setTimeout(tick, 0);
     return cleanup;
-  }, [url]);
+  }, [url, box]);
   return (
-    <View aria-hidden pointerEvents="none" style={hidden}>
+    <View nativeID={box} aria-hidden pointerEvents="none" style={hidden}>
       {url ? <PlainMarkdown>{`![](${url})`}</PlainMarkdown> : null}
     </View>
   );
@@ -155,7 +158,7 @@ function ViewerBody({ item, onClose, top, bare }: { item: AttachmentLike; onClos
   return (
     <View style={{ flex: 1, backgroundColor: VIEWER.scrim }}>
       <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("attachments.close")} onPress={onClose} style={StyleSheet.absoluteFill} />
-      <View pointerEvents="box-none" style={{ flex: 1, marginTop: head, margin: 12, alignItems: "center", justifyContent: "center" }}>
+      <View pointerEvents="box-none" style={{ flex: 1, marginTop: head || 12, marginHorizontal: 12, marginBottom: 12, alignItems: "center", justifyContent: "center" }}>
         {picture}
       </View>
       {bare ? null : (

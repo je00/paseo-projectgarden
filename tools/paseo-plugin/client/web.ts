@@ -1,6 +1,6 @@
 // 只有网页端才有的东西放这里（scripts/check 的跨平台检查只放过这个文件）：用之前先看有没有，手机原生端一律当没有。
 // 现在有：地址路径，这一下按完了没有，最近一下是鼠标还是手指，按在了某几块外面，整页按「/」，多行输入框里的字要多高、光标挪到末尾、聚焦不滚，
-// 附件预览的 blob: 地址、下载、沙盒帧、图的原始宽高，提问卡看图的原生浮窗桥接（点图、认浮窗、拦焦点和 Esc）和自绘浮窗的层，
+// 附件预览的 blob: 地址、下载、沙盒帧、图的原始宽高，提问卡看图的原生浮窗桥接（点图、认浮窗、拦焦点和 Esc 松开）和自绘浮窗的层，
 // 挂在页面最上层的浮层（侧栏进行中悬浮菜单），跟 Paseo 原生运行环同相的转圈。
 import { createElement, type ReactElement, type ReactNode } from "react";
 
@@ -363,22 +363,29 @@ interface QueryNode {
   getAttribute?(name: string): string | null;
   closest?(selector: string): QueryNode | null;
   click?(): void;
+  querySelectorAll?(selector: string): ArrayLike<QueryNode>;
 }
 
 interface QueryDocument {
   querySelectorAll(selector: string): ArrayLike<QueryNode>;
+  getElementById(id: string): QueryNode | null;
   contains(node: unknown): boolean;
 }
 
 const queryDoc = () => {
   const doc = (globalThis as { document?: Partial<QueryDocument> }).document;
-  return typeof doc?.querySelectorAll === "function" && typeof doc.contains === "function" ? (doc as QueryDocument) : null;
+  return typeof doc?.querySelectorAll === "function" && typeof doc.getElementById === "function" && typeof doc.contains === "function"
+    ? (doc as QueryDocument)
+    : null;
 };
 
-/** 点页面上地址是 url 的那张图（Markdown 画的 img，或包着它的按钮）：点到了回 true，还没画出来回 false。 */
-export function clickImage(url: string): boolean {
-  const doc = queryDoc();
-  const node = doc ? Array.from(doc.querySelectorAll("img")).find((img) => img.getAttribute?.("src") === url) : undefined;
+/**
+ * 点 id 是 box 的节点（隐藏 Markdown 的外框，RN 的 nativeID）里地址是 url 的那张图（或包着它的按钮）：点到了回 true，还没画出来回 false。
+ * 只在这一框里找：卡上的图用的是同一个缓存地址，整页找会点到卡自己（实测 12-16）。
+ */
+export function clickImage(url: string, box: string): boolean {
+  const scope = queryDoc()?.getElementById(box);
+  const node = Array.from(scope?.querySelectorAll?.("img") ?? []).find((img) => img.getAttribute?.("src") === url);
   const button = node?.closest?.('[role="button"]') ?? node;
   if (typeof button?.click !== "function") return false;
   button.click();
@@ -456,11 +463,25 @@ function swallowEscapeUp(): void {
   );
 }
 
-/** 宿主浮窗开着时看 Esc：按下由宿主关浮窗，这一下的松开交给 swallowEscapeUp 吞掉。返回撤掉的函数。 */
-export function watchEscape(): () => void {
-  return listen("keydown", (event) => {
-    if (event.key === "Escape" && !event.repeat) swallowEscapeUp();
-  });
+/** 宿主浮窗关掉以后这么久里来的 Esc 松开还算关浮窗的那一下。 */
+export const ESCAPE_GRACE_MS = 400;
+
+/**
+ * 宿主浮窗开着、或关掉不到 ESCAPE_GRACE_MS 时，Esc 的松开和长按重复在 window 捕获阶段吞掉，宽弹窗就不跟着关。
+ * 宿主在 window 捕获阶段就吃掉 Esc 的按下（实测 12-16），看不到按下，只能照浮窗最后一次还在的时刻（lastOpen，没开过是 0）算。
+ * 返回撤掉的函数：再留 ESCAPE_GRACE_MS 才真撤（浮窗刚关、桥接就卸了，松开还没到）。
+ */
+export function guardEscapeUp(lastOpen: () => number, now: () => number = Date.now, later: Later = realLater): () => void {
+  const recent = () => lastOpen() > 0 && now() - lastOpen() < ESCAPE_GRACE_MS;
+  const offs = [
+    listen("keydown", (event) => {
+      if (event.key === "Escape" && event.repeat && recent()) event.stopImmediatePropagation?.();
+    }),
+    listen("keyup", (event) => {
+      if (event.key === "Escape" && recent()) event.stopImmediatePropagation?.();
+    }),
+  ];
+  return () => void later(() => offs.forEach((off) => off()), ESCAPE_GRACE_MS);
 }
 
 /** 自绘看图浮窗开着时按 Esc 跑 fn（关自己），这一下不再往下传、松开也吞掉。返回撤掉的函数；手机原生端什么都不挂。 */
