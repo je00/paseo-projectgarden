@@ -394,7 +394,7 @@ class TwoRepos(Base):
 
 
 class LandTidy(unittest.TestCase):
-    def test_按项目上线方式在合并成功后收口(self):
+    def test_按项目部署方式在合并成功后收口(self):
         for case in load('land-tidy.json')['cases']:
             with self.subTest(case['why']):
                 p = Project()
@@ -429,6 +429,13 @@ class LandTidy(unittest.TestCase):
             log = p.git(p.path(repo_map[name]), 'log', '--first-parent', '--format=%s', 'origin/main').stdout
             self.assertIn("Merge branch 'cart'", log.splitlines())
         self.assertIn('name: cart', p.read_plan('steps/done/cart.md' if case['done'] else step))
+        if tag := case.get('release_after'):
+            p.git(p.remote, 'tag', tag, 'main')
+            p.pg('deploy', '--dry-run', check=True)
+            self.assertIn('name: cart', p.read_plan(step))
+            p.pg('deploy', check=True)
+            self.assertIn('name: cart', p.read_plan('steps/done/cart.md'))
+            self.assertFalse(p.remote_has('refs/tags/deploy/*'))
 
 
 class WorktreeLand(unittest.TestCase):

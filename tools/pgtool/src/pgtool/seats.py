@@ -147,7 +147,7 @@ def shown_lines(d):
 
 def brief(d, key=None, session=None, *, cwd=None):
     """开工提示（pg brief）：你是做哪一步的会话、它占着的分支和工作副本；不是做一步的会话列占着的步和接下来的几步。
-    配置 read_first 写了这种会话（规划、做一步、上线）要先读的，第二行列出来。"""
+    配置 read_first 写了这种会话（规划、做一步、部署）要先读的，第二行列出来。"""
     now = d['now']
     if session and not key:
         key = next((C.line_key(s['name']) for s in d['sessions'] if session in A.session_ids(s)), None)

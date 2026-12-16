@@ -1,5 +1,5 @@
 """Assemble the project data protocol from Git and local health history."""
-from . import clock
+from . import clock, delivery
 from . import testduration
 from . import words
 from .health_reporting import health_summary
@@ -26,7 +26,8 @@ def project_data_payload(project, data, groups):
     last_review_at = data.get('last_review_at')
     return {
         'project': project,
-        'no_deploy': data['no_deploy'],
+        'no_deploy': data['no_deploy'], 'no_release': data.get('no_release', True),
+        'releases': delivery.release_history(data),
         'fetched_at': data['fetched_at'],
         'last_review_date': clock.local_date(last_review_at).isoformat() if last_review_at is not None else None,
         'health_at': health_at,

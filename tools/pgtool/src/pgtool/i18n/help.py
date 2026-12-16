@@ -19,8 +19,9 @@ GENERAL = """pg for Project Garden. Status comes from Git, sessions, and events.
   pg check [--all] [--force]
   pg reviewed [--by <reviewer>] [--note <summary>]
   pg land [<slug|alias>] [--dry-run]
-  pg deploy [--dry-run] | --mark <commit> [--repo <repository>]
+  pg deploy [--mark <commit> [--repo <repository>]] [--local | --shared] [--dry-run]
   pg deploy mode <show|set|template>
+  pg release mode <show|set|template> | target <set|rm>
   pg review [--config <path>] [--steps] [--json] [--out <file>] [--no-fetch]
   pg review --mark [--config <path>]
   pg words
@@ -63,13 +64,6 @@ HELP.update({
 Merge the latest main into the step branch, run checks, merge to main, then
 clean up. Pushes when origin tracks main. Run from the step worktree or specify
 a step. Use --dry-run to preview the operations.""",
-    'deploy': """pg deploy [--dry-run]
-pg deploy --mark <commit> [--repo <repository>] [--dry-run]
-
-Deploy main, record UTC deployment tags, and archive completed plan entries.
-Tags are pushed for repositories whose main is tracked on origin.
-Use --mark after a manual deployment. It defaults to the primary repository.
-Use --dry-run to fetch and preview. Run pg deploy mode --help for settings.""",
     'deploy mode': """pg deploy mode <show|set|template>
 
   show       Show the effective mode for each repository.
@@ -77,7 +71,7 @@ Use --dry-run to fetch and preview. Run pg deploy mode --help for settings.""",
   template   Print a manual deployment template for DEPLOY.md.""",
     'deploy mode show': 'Usage: pg deploy mode show',
     'deploy mode set': """pg deploy mode set <auto|manual|none> [--repo <repository>]
-                   [--command <command>] [--with <repository>]
+                   [--command <command>] [--with <repository>] [--local | --shared]
 
 Set the project default or use --repo for a repository override.
 With auto, provide a deployment command or identify the repository running it.""",

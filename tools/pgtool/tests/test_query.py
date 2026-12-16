@@ -33,7 +33,7 @@ class StepFilters(unittest.TestCase):
         ]
 
     def test_按状态归档和类别筛选(self):
-        for options, expected in [({'state': '已开工'}, 'login-page'), ({'state': '已上线'}, 'onboarding-copy'),
+        for options, expected in [({'state': '已开工'}, 'login-page'), ({'state': '已部署'}, 'onboarding-copy'),
                                   ({'done': True}, 'onboarding-copy'), ({'fix': True}, 'typo-fix'),
                                   ({'candidate': True}, 'dark-mode'), ({'state': 'candidate'}, 'dark-mode')]:
             with self.subTest(options=options):
@@ -150,7 +150,7 @@ class Commands(unittest.TestCase):
     def test_收口步的同名分支在本地仍可查到(self):
         p = Project()
         self.addCleanup(p.close)
-        p.init_layout({'steps/done/finished.md': step_file('finished', '已上线的步', done='2026-11-10')})
+        p.init_layout({'steps/done/finished.md': step_file('finished', '已部署的步', done='2026-11-10')})
         p.git(p.root, 'branch', 'finished')
         shown = js(p, 'step', 'show', 'finished')
         self.assertEqual(shown['branches'], [{'repo': 'proj', 'branch': 'finished', 'state': 'doing'}])
@@ -180,7 +180,7 @@ class Commands(unittest.TestCase):
                          r'改代码\s+Merged')
         self.assertIn('方案页：' + p.plan_path('steps/update.md'), taken.stdout)
 
-    def test_多个仓库分别有部署标记才算已上线(self):
+    def test_多个仓库分别有部署标记才算已部署(self):
         p, other = Project(), Project()
         self.addCleanup(p.close)
         self.addCleanup(other.close)

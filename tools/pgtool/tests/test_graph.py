@@ -50,7 +50,7 @@ class GraphSpec(unittest.TestCase):
         data = collect_fixture(load('step-graph.json'))
         with using('en'):
             output = graph.render(graph.build(data), stepstate.evaluate(data)[1])
-        for text_fragment in ('Same-wave overlap', 'Live overlap', 'Potential cross-wave overlap',
+        for text_fragment in ('Same-wave overlap', 'Active overlap', 'Potential cross-wave overlap',
                               '4 scope items in total', 'needs confirmation', 'Candidate', 'Action needed'):
             with self.subTest(text_fragment=text_fragment):
                 self.assertIn(text_fragment, output)

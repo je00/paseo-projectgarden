@@ -10,7 +10,7 @@ import time
 from . import oscompat as OS
 from . import clock
 from . import attachments as A
-from . import core as C
+from . import core as C, delivery as DV
 from . import gitrefs as GR
 from . import hooks as H
 from . import layout as L
@@ -98,11 +98,19 @@ def fetch(repo, *, locked=False):
         print(t('Cannot read the committed local plan: {error}', error=e), file=sys.stderr)
 
 
-def fetch_other_repos():
-    for _, shared in C.REPOS:
+def fetch_other_repos(*, tidy=False):
+    for name, shared in C.REPOS:
         if os.path.isdir(shared) and GR.has_origin(shared):
             try:
-                git(shared, 'fetch', '-q', '--prune', 'origin', env=dict(os.environ, GIT_TERMINAL_PROMPT='0'), timeout=20)
+                repo = C.repo_cfg(name)
+                scope = DV.scope(C.CFG, repo)
+                env = dict(os.environ, GIT_TERMINAL_PROMPT='0')
+                tags = ['--no-tags'] if scope or DV.release(C.CFG, repo)['mode'] != 'none' else []
+                git(shared, 'fetch', '-q', '--prune', *tags, 'origin', env=env, timeout=20)
+                if tidy and tags:
+                    for specs in (DV.marker_specs(scope), DV.version_specs(C.CFG, repo)):
+                        if specs:
+                            git(shared, 'fetch', '-q', '--no-tags', 'origin', *specs, env=env, timeout=20)
             except subprocess.TimeoutExpired:
                 continue    # 外置计划还能用上次取回的代码引用离线登记。
 
@@ -169,7 +177,7 @@ def managed_transaction(repo, compute, opts, op):
         PF.recover(project)
         PF.require_idle(project)
         if op in BRANCH_OPS:
-            fetch_other_repos()
+            fetch_other_repos(tidy=is_tidy)
         base = PF.verify_head(project)
         files, lay, res = compute(base)
         if op not in REMOVERS:
@@ -241,6 +249,21 @@ def work_files(branches):
     return sorted(set(docs))
 
 
+def landed_state(step):
+    """Derive the post-merge state with the same branch facts and path rules as close-out."""
+    repos = C.git_repos(use_mirror=False, wts=(), plan_only=True)
+    branches = C.layout_branches(step)
+    states = [C.branch_state(repos[name], branch) for name, branch in branches]
+    delivery = DV.step_fields(branches, repos, 'merged', plan_only=False)
+    if all(s == 'done' for s in states):
+        cell = 'live'
+    elif delivery['awaiting'] == 'release' and 'deployed' in states:
+        cell = 'deployed'
+    else:
+        cell = 'merged'
+    return cell, C.step_no_deploy(step, branches, repos), delivery['no_release']
+
+
 def for_tidy(lay, files):
     wts = C.worktrees()
     repos = C.git_repos(use_mirror=False, wts=wts, plan_only=True)
@@ -270,7 +293,7 @@ def drop_branches(branches):
         if not top or not os.path.isdir(top) or not GR.uses_origin(top, main) or not GR.has_origin(top):
             continue
         # 清理只用远端引用，保留共用检出里其他 Git 命令的 FETCH_HEAD。
-        f = git(top, 'fetch', '-q', '--prune', '--no-write-fetch-head', 'origin')
+        f = git(top, 'fetch', '-q', '--prune', '--no-tags', '--no-write-fetch-head', 'origin')
         if f.returncode:
             print(t('Remote branch {branch} kept: fetch failed', branch=b))
             continue

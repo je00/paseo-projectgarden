@@ -15,7 +15,7 @@ class StageTimeSpec(unittest.TestCase):
                 versions = [(v['at'], v['root'], v['detailed']) for v in case['versions']]
                 self.assertEqual(list(LG.step_times(versions)), case['expect'])
 
-    def test_上线标签选择和阶段时刻(self):
+    def test_部署标签选择和阶段时刻(self):
         for case in load('deploy-tags.json')['first']:
             with self.subTest(rule=case['why']):
                 refs = [('refs/tags/' + name, name, '1795674700', 'commit', '') for name in case['tags']]
@@ -26,7 +26,7 @@ class StageTimeSpec(unittest.TestCase):
 
 
 class StepTrackHistory(unittest.TestCase):
-    def test_步骤详情串起计划改名开工多分支合并和上线(self):
+    def test_步骤详情串起计划改名开工多分支合并和部署(self):
         p = Project()
         self.addCleanup(p.close)
         p.init_layout({
@@ -73,6 +73,6 @@ class StepTrackHistory(unittest.TestCase):
                 p.git(p.root, 'tag', 'deploy/20261126-0628Z')
         p.git(p.root, 'push', '-q', 'origin', 'HEAD:main')
         p.git(p.root, 'tag', 'deploy/20261126-0630Z-10')
-        p.git(p.root, 'tag', '-am', '上线', 'deploy/20261126-0630Z-9')
+        p.git(p.root, 'tag', '-am', '部署', 'deploy/20261126-0630Z-9')
         live = check_detail('live')
         self.assertEqual((live['merged_on'], live['deployed_on']), ('2026-11-26', '2026-11-26'))

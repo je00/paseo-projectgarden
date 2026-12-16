@@ -195,6 +195,9 @@
         "id": "Sample-project",
         "no_deploy": true,
         "deploy_auto": false,
+        "no_release": true,
+        "release_auto": false,
+        "release_list": {"total": 0, "outside": 0, "outside_stages": [], "groups": []},
         "deploy_list": {"total": 0, "outside": 0, "outside_stages": [], "groups": []},
         "unavailable_agents": [],
         "seats": {"used": 0, "limit": 4},
@@ -216,6 +219,9 @@
             "req": "first",
             "title": "第一项需求",
             "state": "clarified",
+            "version": null,
+            "releases": [],
+            "released_on": null,
             "from_idea": [],
             "auto": false,
             "sessions": [],
@@ -258,6 +264,9 @@
                 "state": "ready",
                 "mark": null,
                 "no_deploy": true,
+                "no_release": true,
+                "awaiting": null,
+                "releases": [],
                 "difficulty": "medium",
                 "types": [
                   "backend"
@@ -286,6 +295,9 @@
                 "state": "ready",
                 "mark": null,
                 "no_deploy": true,
+                "no_release": true,
+                "awaiting": null,
+                "releases": [],
                 "difficulty": "medium",
                 "types": [
                   "backend"
@@ -331,6 +343,9 @@
               "state": "candidate",
               "mark": null,
               "no_deploy": true,
+              "no_release": true,
+              "awaiting": null,
+              "releases": [],
               "difficulty": "medium",
               "types": [
                 "backend"
@@ -363,6 +378,9 @@
               "state": "candidate",
               "mark": null,
               "no_deploy": true,
+              "no_release": true,
+              "awaiting": null,
+              "releases": [],
               "difficulty": "medium",
               "types": [
                 "backend"
@@ -457,6 +475,9 @@
     "state": "candidate",
     "mark": null,
     "no_deploy": true,
+    "no_release": true,
+    "awaiting": null,
+    "releases": [],
     "difficulty": "medium",
     "types": [
       "backend"
@@ -480,6 +501,8 @@
     },
     "kind": "candidate",
     "track": [],
+    "version": null,
+    "released_on": null,
     "detailers": [],
     "session": {
       "status": "none",

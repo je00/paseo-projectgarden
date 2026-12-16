@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""复盘报告：代码健康新增提醒、清理里的归档候选、近 7 天上线几次、中英文用词。"""
+"""复盘报告：代码健康新增提醒、清理里的归档候选、近 7 天部署几次、中英文用词。"""
 import json
 import os
 import sys
@@ -56,7 +56,7 @@ class Cleanup(unittest.TestCase):
     def setUp(self):
         self.cfg = dict(B.CFG)
         B.CFG.clear()
-        B.CFG.update({'name': '测试项目'})        # 没写 roles：默认规划、上线、项目管理（一步一个会话没有主线）
+        B.CFG.update({'name': '测试项目'})        # 没写 roles：默认规划、部署、项目管理（一步一个会话没有主线）
 
     def tearDown(self):
         B.CFG.clear()
@@ -67,10 +67,10 @@ class Cleanup(unittest.TestCase):
                 'sessions': [{'name': '测试项目 ' + (title or key), 'agent': 'claude', 'id': key, 'busy': False}]}
 
     def test_默认角色不当归档候选(self):
-        d = {'blocks': [], 'lines': [self.line(key) for key in ('规划', '上线', '项目管理', '立项')]}
+        d = {'blocks': [], 'lines': [self.line(key) for key in ('规划', '部署', '项目管理', '立项')]}
         rows = '\n'.join(R.cleanup_part(d, time.time()))
         self.assertIn('测试项目 立项', rows)
-        for key in ('规划', '上线', '项目管理'):
+        for key in ('规划', '部署', '项目管理'):
             self.assertNotIn('测试项目 ' + key, rows)
 
     def test_没写roles_主线不再是固定角色(self):
@@ -105,7 +105,7 @@ class Cleanup(unittest.TestCase):
             ('规划', '规划｜立项', [{'in_done': False, 'who': ['规划']}], [], {}),
             ('规划', '规划｜立项', [], [], {'waiting': 'Allow command'}),
             ('规划', '规划｜立项', [], [], {'busy': True}),
-            ('上线', '上线｜发布', [], [], {}),
+            ('部署', '部署｜发布', [], [], {}),
         ):
             with self.subTest(title=title, blocks=blocks, branches=branches, session=session):
                 line = self.line(key, title)
@@ -122,7 +122,7 @@ class Cleanup(unittest.TestCase):
 
 
 class Deploys(unittest.TestCase):
-    """上线次数、最近上线以 deploy/* 标记为准；上线记录文件只补说明。"""
+    """部署次数、最近部署以 deploy/* 标记为准；部署记录文件只补说明。"""
 
     def setUp(self):
         self.p = Project()
@@ -148,20 +148,20 @@ class Deploys(unittest.TestCase):
         self.assertIn('## 近 7 天', result.stdout)
         self.assertNotIn('每周复盘', result.stdout)
 
-    def test_只打标记也算上线(self):
+    def test_只打标记也算部署(self):
         self.tag(time.strftime('deploy/%Y%m%d-%H%M', time.gmtime(time.time() + 7 * 3600)))     # 北京时间一小时前：复盘只算近 7 天
         d = self.collect()
         self.assertEqual(len(d['deploys']), 1)
         self.assertEqual(d['deploys'][0][1][:8], d['deploy']['commit'])
         out = self.p.pg('review', '--config', self.p.plan_path('config.json'), '--no-fetch', check=True).stdout
-        self.assertIn('上线 1 次', out)
+        self.assertIn('部署 1 次', out)
 
-    def test_标记和上线记录是同一次_只算一次_时间用标记的(self):
+    def test_标记和部署记录是同一次_只算一次_时间用标记的(self):
         sha = self.p.head()
-        self.p.write('上线记录.md', '# 上线记录\n\n## 2026-01-02\n| 时间 | 提交 | 带了 |\n|---|---|---|\n| 09:30 | `%s` | 第一次 |\n' % sha[:7])
-        self.p.config(shiplog='上线记录.md')
+        self.p.write('部署记录.md', '# 部署记录\n\n## 2026-01-02\n| 时间 | 提交 | 带了 |\n|---|---|---|\n| 09:30 | `%s` | 第一次 |\n' % sha[:7])
+        self.p.config(shiplog='部署记录.md')
         self.p.git(self.p.root, 'add', '-A')
-        self.p.git(self.p.root, 'commit', '-q', '-m', 'docs: 上线记录')
+        self.p.git(self.p.root, 'commit', '-q', '-m', 'docs: 部署记录')
         self.p.git(self.p.root, 'push', '-q', 'origin', 'HEAD:main')
         self.p.git(self.p.root, 'tag', 'deploy/20261117-0930', sha)
         self.p.git(self.p.root, 'push', '-q', 'origin', 'deploy/20261117-0930')
@@ -170,16 +170,16 @@ class Deploys(unittest.TestCase):
         ts, commit, what = d['deploys'][0]
         self.assertTrue(sha.startswith(commit) or commit.startswith(sha[:7]))
         self.assertEqual(what, '第一次')
-        self.assertEqual(int(ts), int(d['deploy']['ts']))          # 跟概览「现网 … 上线」同一个时间
+        self.assertEqual(int(ts), int(d['deploy']['ts']))          # 跟概览「现网 … 部署」同一个时间
 
     def test_同一个提交几行记录_取标记之前最近的那行(self):
-        # 记录写的是开始上线的时间，标记打在上完以后：13:38 开始的「第十八次」19:33 打标记，20:15 的「上线后三件」没打标记
+        # 记录写的是开始部署的时间，标记打在上完以后：13:38 开始的「第十八次」19:33 打标记，20:15 的「部署后三件」没打标记
         sha = self.p.head()
-        self.p.write('上线记录.md', '# 上线记录\n\n## 2026-11-16\n| 时间 | 提交 | 带了 |\n|---|---|---|\n'
-                     '| 20:15–20:45 | %s | 上线后三件 |\n| 13:38–19:3x | %s | 第十八次 |\n' % (sha[:7], sha[:7]))
-        self.p.config(shiplog='上线记录.md')
+        self.p.write('部署记录.md', '# 部署记录\n\n## 2026-11-16\n| 时间 | 提交 | 带了 |\n|---|---|---|\n'
+                     '| 20:15–20:45 | %s | 部署后三件 |\n| 13:38–19:3x | %s | 第十八次 |\n' % (sha[:7], sha[:7]))
+        self.p.config(shiplog='部署记录.md')
         self.p.git(self.p.root, 'add', '-A')
-        self.p.git(self.p.root, 'commit', '-q', '-m', 'docs: 上线记录')
+        self.p.git(self.p.root, 'commit', '-q', '-m', 'docs: 部署记录')
         self.p.git(self.p.root, 'push', '-q', 'origin', 'HEAD:main')
         self.p.git(self.p.root, 'tag', 'deploy/20261116-1933', sha)
         self.p.git(self.p.root, 'push', '-q', 'origin', 'deploy/20261116-1933')

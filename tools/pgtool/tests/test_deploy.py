@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""上线命令 pg deploy 在临时项目和临时远端上真跑（spec「上线」）：两个仓库照先后上线、打标记推上去、收口；--dry-run 不改东西；
-没有新提交（只改计划的不算）说一句；上线命令没过不打标记不收口，前面上了的留着、重跑跳过、报全这一轮收走的步；跑着时每分钟一行；
-补推上次没推上的标记；等锁超时；共用检出有没提交的改动不上；没配上线的不参与、一个都没配拒；--mark 给指定提交打标记；
-不上线的仓库合并即完成；跟着别的仓库上；上线命令自己打了标记的认它的。上线命令是临时目录里的小脚本，照 ctl/mode-<仓库> 决定怎么回
+"""部署命令 pg deploy 在临时项目和临时远端上真跑（spec「部署」）：两个仓库照先后部署、打标记推上去、收口；--dry-run 不改东西；
+没有新提交（只改计划的不算）说一句；部署命令没过不打标记不收口，前面上了的留着、重跑跳过、报全这一轮收走的步；跑着时每分钟一行；
+补推上次没推上的标记；等锁超时；共用检出有没提交的改动不上；没配部署的不参与、一个都没配拒；--mark 给指定提交打标记；
+不部署的仓库合并即完成；跟着别的仓库上；部署命令自己打了标记的认它的。部署命令是临时目录里的小脚本，照 ctl/mode-<仓库> 决定怎么回
 （fail 没过、slow 慢、tag 自己打标记推上去）。"""
 import datetime
 import fcntl
@@ -21,10 +21,10 @@ LAYOUT = {
 }
 
 DEPLOY = '''\
-echo "$1 上线 $2"
+echo "$1 部署 $2"
 echo "$2 $(git rev-parse HEAD)" >> %(ctl)s/ran-$1
 case $(cat %(ctl)s/mode-$1 2>/dev/null) in
-  fail) i=0; while [ $i -lt 60 ]; do echo "上线第 $i 行"; i=$((i+1)); done; echo "冒烟没过"; exit 1;;
+  fail) i=0; while [ $i -lt 60 ]; do echo "部署第 $i 行"; i=$((i+1)); done; echo "冒烟没过"; exit 1;;
   slow) echo "传到一半了"; sleep 1;;
   tag) git tag "deploy/tool-$1-$(git rev-parse --short "$2")" "$2" && git push -q origin "refs/tags/deploy/tool-$1-$(git rev-parse --short "$2")";;
 esac
@@ -40,7 +40,7 @@ def read(path):
 
 
 class Base(unittest.TestCase):
-    """一份临时项目，两个仓库 proj、api（DEPLOYS 是它们的 repos[].deploy，{sh} 换成上线脚本，None 是不写）；
+    """一份临时项目，两个仓库 proj、api（DEPLOYS 是它们的 repos[].deploy，{sh} 换成部署脚本，None 是不写）；
     other、other-api 是别人的检出（往主干合分支用）。"""
     DEFAULT = None
     DEPLOYS = {'proj': 'sh {sh} proj {commit}', 'api': 'sh {sh} api {commit}'}
@@ -67,7 +67,7 @@ class Base(unittest.TestCase):
                 r['deploy'] = v.replace('{sh}', sh) if isinstance(v, str) else v
         p.config(repos=repos, **({'deploy': cls.DEFAULT} if cls.DEFAULT is not None else {}))
         p.git(p.root, 'add', '-A')
-        p.git(p.root, 'commit', '-q', '-m', 'chore: 配上线命令')
+        p.git(p.root, 'commit', '-q', '-m', 'chore: 配部署命令')
         p.git(p.root, 'push', '-q', '--no-verify', 'origin', 'HEAD:main')
         p.pg('hooks', check=True)
         cls.others = {'proj': os.path.join(p.tmp, 'other'), 'api': os.path.join(p.tmp, 'other-api')}
@@ -95,7 +95,7 @@ class Base(unittest.TestCase):
             f.write(m)
 
     def tags(self, repo='proj'):
-        """远端的上线标记 {名字: 提交}。"""
+        """远端的部署标记 {名字: 提交}。"""
         d = self.p.root if repo == 'proj' else self.p.path('api')
         out = self.p.git(d, 'ls-remote', 'origin', 'refs/tags/deploy/*').stdout.split('\n')
         return {l.split()[1][len('refs/tags/'):]: l.split()[0] for l in out if l.strip()}
@@ -106,7 +106,7 @@ class Base(unittest.TestCase):
 
 
 class Deploy(Base):
-    def test_两个仓库照先后上线_打标记_收口_再跑没有新提交(self):
+    def test_两个仓库照先后部署_打标记_收口_再跑没有新提交(self):
         p = self.p
         self.merge('proj', 'cart')
         self.merge('proj', 'order')
@@ -114,7 +114,7 @@ class Deploy(Base):
         top = self.main_of()
 
         out = self.deploy('--dry-run')
-        for word in ('proj', 'api', '「购物车」', '「下单」', '上线命令', top[:8], top_api[:8]):
+        for word in ('proj', 'api', '「购物车」', '「下单」', '部署命令', top[:8], top_api[:8]):
             self.assertIn(word, out)
         self.assertEqual((self.tags(), self.tags('api')), ({}, {}))           # 什么都没改
         self.assertEqual(read(os.path.join(self.ctl, 'ran-proj')), '')
@@ -124,14 +124,14 @@ class Deploy(Base):
         self.assertEqual(sha, top)
         self.assertRegex(name, r'^deploy/\d{8}-\d{4}Z$')
         self.assertEqual(list(self.tags('api').values()), [top_api])
-        self.assertEqual(read(os.path.join(self.ctl, 'ran-proj')), '%s %s\n' % (top, top))    # 共用检出先快进到要上线的提交
+        self.assertEqual(read(os.path.join(self.ctl, 'ran-proj')), '%s %s\n' % (top, top))    # 共用检出先快进到要部署的提交
         self.assertIn(name, out)
-        self.assertIn('这次上线的步：「购物车」、「下单」', out)
+        self.assertIn('这次部署的步：「购物车」、「下单」', out)
         self.assertIn('收口', out)
         self.assertIn('购物车', p.read_plan('steps/done/cart.md'))  # 收口
 
         out = self.deploy()                                     # 收口的提交只改计划：不算新提交
-        self.assertIn('没有新提交可上线', out)
+        self.assertIn('没有新提交可部署', out)
         self.assertEqual(len(read(os.path.join(self.ctl, 'ran-proj')).splitlines()), 1)
         self.assertNotIn('（20）', out)
 
@@ -142,7 +142,7 @@ class Deploy(Base):
 
 
 class Stops(Base):
-    def test_后面的仓库上线命令没过_前面的标记留着_重跑跳过它(self):
+    def test_后面的仓库部署命令没过_前面的标记留着_重跑跳过它(self):
         p = self.p
         top = self.merge('proj', 'fav')
         self.merge('api', 'order')
@@ -151,21 +151,21 @@ class Stops(Base):
         self.assertEqual(list(self.tags().values()), [top])            # proj 上了，标记留着
         self.assertEqual(self.tags('api'), {})
         self.assertEqual(out.count('冒烟没过'), 1, out)               # 日志末尾只贴一遍
-        self.assertNotIn('上线第 0 行', out)
-        for word in ('上线命令没过', '没打标记', '下一步', '重跑 pg deploy', '回退', '.log'):
+        self.assertNotIn('部署第 0 行', out)
+        for word in ('部署命令没过', '没打标记', '下一步', '重跑 pg deploy', '回退', '.log'):
             self.assertIn(word, out)
         self.assertNotIn('收口（pg plan tidy）', out)
 
         self.mode('api', 'slow')
         out = self.deploy(env={'PG_LAND_TICK_SECONDS': '0.3'})
-        self.assertIn('还在跑上线命令', out)
+        self.assertIn('还在跑部署命令', out)
         self.assertIn('传到一半了', out)
         self.assertRegex(out, r'proj：没有新提交，跳过')
         self.assertEqual(len(self.tags()), 1)
         self.assertEqual(list(self.tags('api').values()), [self.main_of('api')])
         self.assertEqual(len(read(os.path.join(self.ctl, 'ran-proj')).splitlines()), 1)    # proj 没再上
-        self.assertIn('这次上线的步：「收藏夹」\n', out)          # 前一回上了的 proj 合进来的步，收口这回收走，也报
-        self.assertIn('这次上了、步还没收的分支：api order', out)       # 下单在 proj 的分支还没合
+        self.assertIn('这次部署的步：「收藏夹」\n', out)          # 前一回上了的 proj 合进来的步，收口这回收走，也报
+        self.assertIn('这次部署、步还没收的分支：api order', out)       # 下单在 proj 的分支还没合
 
 
 class Edges(Base):
@@ -173,7 +173,7 @@ class Edges(Base):
         p = self.p
         top = self.merge('proj', 'cart')
         p.git(p.root, 'fetch', '-q', 'origin')
-        p.git(p.root, 'tag', 'deploy/20200101-0000', top)       # 上次上线了，标记没推上去
+        p.git(p.root, 'tag', 'deploy/20200101-0000', top)       # 上次部署了，标记没推上去
         out = self.deploy()
         self.assertIn('补推', out)
         self.assertEqual(self.tags().get('deploy/20200101-0000'), top)
@@ -205,13 +205,13 @@ class Edges(Base):
 
 
 class NoDeploy(Base):
-    """proj 没配上线，api 写了 false：一个都不参与，pg deploy 拒；手工上线的用 --mark。"""
+    """proj 没配部署，api 写了 false：一个都不参与，pg deploy 拒；手工部署的用 --mark。"""
     DEPLOYS = {'api': False}
 
     def test_一个都没配拒_mark_给指定提交打标记收口(self):
         p = self.p
         first = self.merge('proj', 'cart')
-        fav = self.merge('proj', 'fav')                         # 手工上线中途主干又动了
+        fav = self.merge('proj', 'fav')                         # 手工部署中途主干又动了
         p.git(p.root, 'fetch', '-q', 'origin')
         self.assertEqual(p.step_state('cart'), 'merged')
         rows = json.loads(p.pg('groups', check=True).stdout)['rows']
@@ -219,20 +219,20 @@ class NoDeploy(Base):
         self.assertEqual(rows[0]['action']['id'], 'configure')
         for args in ((), ('--dry-run',)):
             out = self.deploy(*args, code=2)
-            for word in ('proj：没选上线方式', 'api：没选上线方式', '没有可自动上线的仓库'):
+            for word in ('proj：没选部署方式', 'api：没选部署方式', '没有可自动部署的仓库'):
                 self.assertIn(word, out)
         self.assertEqual(self.tags(), {})
 
         out = self.deploy('--mark', first[:8], '--dry-run')
-        self.assertIn('会打上线标记', out)
+        self.assertIn('会打部署标记', out)
         self.assertEqual(self.tags(), {})
         out = self.deploy('--mark', first[:8])
         (name, sha), = self.tags().items()
         self.assertEqual(sha, first)                            # 打在指定的提交上，不是主干头
         self.assertIn(name, out)
-        self.assertIn('这次上线的步：「购物车」\n', out)       # 收藏夹合在它后面，没上线、不收
+        self.assertIn('这次部署的步：「购物车」\n', out)       # 收藏夹合在它后面，没部署、不收
         self.assertIn('收藏夹', p.read_plan('steps/fav.md'))
-        self.assertIn('已经有上线标记', self.deploy('--mark', first))
+        self.assertIn('已经有部署标记', self.deploy('--mark', first))
         self.assertEqual(len(self.tags()), 1)
 
         d = self.others['proj']                                 # 推了没合的分支上的提交：不打
@@ -242,12 +242,12 @@ class NoDeploy(Base):
         self.assertIn('不在 proj 的 origin/main 上', self.deploy('--mark', side, code=2))
         self.assertIn('认不出提交', self.deploy('--mark', side, '--repo', 'api', code=2))
         api_top = self.main_of('api')
-        self.deploy('--mark', api_top, '--repo', 'api')         # 没配上线的仓库也能打
+        self.deploy('--mark', api_top, '--repo', 'api')         # 没配部署的仓库也能打
         self.assertEqual(list(self.tags('api').values()), [api_top])
         self.assertIn('用法', self.deploy('--repo', 'api', code=2))
 
-        # 补上线说明后按手工认，旧写法 false 的仓库也照认。
-        note = ('# 手工上线\n\n## 上线前查什么\n检查版本。\n\n## 怎么上\n换成新版本。'
+        # 补部署说明后按手工认，旧写法 false 的仓库也照认。
+        note = ('# 手工部署\n\n## 部署前查什么\n检查版本。\n\n## 怎么部署\n换成新版本。'
                 '\n\n## 怎么验证\n看运行版本。\n\n## 怎么回退\n恢复原版本。\n')
         p.write('DEPLOY.md', note)
         p.write('api/DEPLOY.md', note)
@@ -255,18 +255,18 @@ class NoDeploy(Base):
         self.assertEqual([(r['stage'], r['status_code']) for r in rows], [('develop', 'ready'), ('deploy', 'waiting')])
         self.assertEqual(rows[1]['action']['id'], 'deploy')
         out = self.deploy(code=2)
-        self.assertIn('照 DEPLOY.md 手工上线', out)
+        self.assertIn('照 DEPLOY.md 手工部署', out)
         self.assertNotIn(fav, self.tags().values())
         self.deploy('--mark', fav)
         self.assertEqual(p.step_state('fav'), 'live')
 
 
 class MixedModes(Base):
-    """proj 继承不上线，api 单独选自动。"""
+    """proj 继承不部署，api 单独选自动。"""
     DEFAULT = True
     DEPLOYS = {'api': 'sh {sh} api {commit}'}
 
-    def test_只改不上线仓库的步直接完成_跨仓库的步等自动仓库上线(self):
+    def test_只改不部署仓库的步直接完成_跨仓库的步等自动仓库部署(self):
         p = self.p
         cart = self.merge('proj', 'cart')
         p.git(p.root, 'fetch', '-q', 'origin')
@@ -275,7 +275,7 @@ class MixedModes(Base):
         self.assertIn('状态  已完成', shown)
         rows = json.loads(p.pg('groups', check=True).stdout)['rows']
         self.assertFalse(any((r['action'] or {}).get('id') == 'deploy' for r in rows))
-        self.assertIn('proj 不上线', self.deploy('--mark', cart))
+        self.assertIn('proj 不部署', self.deploy('--mark', cart))
         self.assertEqual(self.tags(), {})
 
         top = self.merge('api', 'order')
@@ -288,7 +288,7 @@ class MixedModes(Base):
         p.git(p.root, 'fetch', '-q', 'origin')
         self.assertEqual(p.step_state('order'), 'merged')
         preview = self.deploy('--dry-run')
-        self.assertIn('要上线的步：「下单」', preview)
+        self.assertIn('要部署的步：「下单」', preview)
         self.assertEqual((self.tags(), self.tags('api')), ({}, {}))
 
         self.deploy()
@@ -300,7 +300,7 @@ class MixedModes(Base):
 
 
 class MergeOnly(unittest.TestCase):
-    def test_全不上线_合并后显示已完成_按合并日期收口(self):
+    def test_全不部署_合并后显示已完成_按合并日期收口(self):
         p = Project()
         self.addCleanup(p.close)
         p.init_layout({'steps/fix-one.md': step_file('fix-one', '修文档', scope=['README.md'])}, hooks=True, deploy=True)
@@ -330,12 +330,12 @@ class MergeOnly(unittest.TestCase):
             self.assertEqual(step['completed_on'], at.date().isoformat())
 
         for args in ((), ('--dry-run',), ('--mark', 'HEAD')):
-            self.assertEqual(p.pg('deploy', *args, check=True).stdout, '这个项目不上线\n')
+            self.assertEqual(p.pg('deploy', *args, check=True).stdout, '这个项目不部署\n')
         self.assertFalse(p.remote_has('refs/tags/deploy/*'))
 
 
 class Follow(Base):
-    """api 继承项目默认，跟着 proj 上线。proj 的上线命令按 mode 自己打标记。"""
+    """api 继承项目默认，跟着 proj 部署。proj 的部署命令按 mode 自己打标记。"""
     DEFAULT = {'with': 'proj'}
     DEPLOYS = {'proj': 'sh {sh} proj {commit}'}
 
@@ -349,7 +349,7 @@ class Follow(Base):
         self.assertEqual(len(read(ran).splitlines()), 1, out)      # 两边都有新提交：命令只跑一遍
         self.assertEqual(list(self.tags().values()), [top])
         self.assertEqual(list(self.tags('api').values()), [top_api])
-        self.assertIn('跟着 proj 的上线命令上', out)
+        self.assertIn('跟着 proj 的部署命令上', out)
 
         top_api = self.merge('api', 'order2')                    # 只有跟着的 api 有新提交：照跑 proj 的命令
         out = self.deploy()
@@ -358,7 +358,7 @@ class Follow(Base):
         self.assertEqual(len(self.tags()), 1)                    # proj 没新提交，不再打
         self.assertIn(top_api, self.tags('api').values())
 
-        self.mode('proj', 'tag')                                # 上线命令自己打标记推上去：认它的，不重复打
+        self.mode('proj', 'tag')                                # 部署命令自己打标记推上去：认它的，不重复打
         top = self.merge('proj', 'fav')
         out = self.deploy()
         mine = [n for n, s in self.tags().items() if s == top]

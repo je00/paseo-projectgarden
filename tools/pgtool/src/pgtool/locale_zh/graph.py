@@ -11,7 +11,7 @@ MESSAGES = {
     'Wave {wave} ({count})': '第 {wave} 波（{count} 步）',
     'A dependency cycle blocks these steps. Run pg plan check.': '以下步骤受依赖环阻塞。请运行 pg plan check。',
     'Scope overlaps ({count})': '范围重叠（{count} 对）',
-    'Live overlap': '实时重叠',
+    'Active overlap': '实时重叠',
     'Same-wave overlap': '同波互斥',
     'Potential overlap': '潜在重叠',
     'Potential cross-wave overlap': '跨波潜在重叠',

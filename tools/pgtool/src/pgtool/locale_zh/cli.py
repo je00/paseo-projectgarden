@@ -1,6 +1,7 @@
 """Simplified Chinese messages for pgtool.cli."""
 
 MESSAGES = {
+    'Awaiting release': '待发布',
     'Hooks are installed': '钩子都装好了',
     'Registered "{project}". Plan: {path}': '已接入「{project}」，计划在 {path}',
     'Test health is off by default. Run pg health init to configure it.': '测试健康默认关闭。要配置请运行 pg health init。',
@@ -119,8 +120,9 @@ MESSAGES = {
         '  pg check [--all] [--force]\n'
         '  pg reviewed [--by <reviewer>] [--note <summary>]\n'
         '  pg land [<slug|alias>] [--dry-run]\n'
-        '  pg deploy [--dry-run] | --mark <commit> [--repo <repository>]\n'
+        '  pg deploy [--mark <commit> [--repo <repository>]] [--local | --shared] [--dry-run]\n'
         '  pg deploy mode <show|set|template>\n'
+        '  pg release mode <show|set|template> | target <set|rm>\n'
         '  pg review [--config <path>] [--steps] [--json] [--out <file>] [--no-fetch]\n'
         '  pg review --mark [--config <path>]\n'
         '  pg words\n'
@@ -197,9 +199,10 @@ MESSAGES = {
         '                                             给已登记的分支开工作副本或接手已暂停的分支\n'
         '\n'
         '  pg land [<步短名或旧别名>] [--dry-run]      并主干、检查、合并和清理。详见 pg land --help\n'
-        '  pg deploy [--dry-run] | --mark <提交> [--repo <仓库>]\n'
-        '                                             上线、打标记、收口。详见 pg deploy --help\n'
-        '  pg deploy mode <show|set|template>          查看和配置上线方式，生成手工上线说明的空模板\n'
+        '  pg deploy [--mark <提交> [--repo <仓库>]] [--local | --shared] [--dry-run]\n'
+        '                                             部署、打标记、收口。详见 pg deploy --help\n'
+        '  pg deploy mode <show|set|template>          查看和配置部署方式，生成手工部署说明的空模板\n'
+        '  pg release mode <show|set|template> | target <set|rm>  配置发布方式和发布目标\n'
         '  pg review [--config <配置>] [--steps] [--json] [--out <文件>] [--no-fetch]\n'
         '                                             复盘报告，按步耗时、返工和花费\n'
         '  pg review --mark [--config <配置>]         记下本次复盘\n'

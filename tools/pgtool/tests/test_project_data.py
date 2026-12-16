@@ -53,7 +53,7 @@ class ProjectDataCommand(unittest.TestCase):
         result = p.pg('timezone', 'show', '--json', env=env, check=True)
         self.assertEqual(json.loads(result.stdout), {'configured': None, 'effective': 'America/Chicago'})
 
-    def test_指定项目读本机镜像和上线记录(self):
+    def test_指定项目读本机镜像和部署记录(self):
         p = self.project(name='样例应用', repos=[{'name': 'proj', 'path': '.', 'deploy': ':', 'health': POLICY}],
                          shiplog='ship.md')
         p.git(p.root, 'switch', '-q', '-c', 'sample-change')
@@ -68,7 +68,7 @@ class ProjectDataCommand(unittest.TestCase):
         tag = 'deploy/' + at.strftime('%Y%m%d-%H%M')
         p.git(p.root, 'tag', tag)
         p.git(p.root, 'push', '-q', '--no-verify', 'origin', tag)
-        p.write('ship.md', f'## {at.date()}\n| 14:50 | {commit[:8]} | 样例上线说明 |\n')
+        p.write('ship.md', f'## {at.date()}\n| 14:50 | {commit[:8]} | 样例部署说明 |\n')
 
         cache = p.cache_path()
         cache.mkdir(parents=True)
@@ -83,7 +83,7 @@ class ProjectDataCommand(unittest.TestCase):
         self.assertFalse(out['no_deploy'])
         self.assertTrue(out['loc'])
         self.assertEqual([day['step_merges'] for day in out['days']], [0] * 7)
-        self.assertEqual(out['deploys'], [{'ts': at.timestamp(), 'commit': commit[:8], 'note': '样例上线说明'}])
+        self.assertEqual(out['deploys'], [{'ts': at.timestamp(), 'commit': commit[:8], 'note': '样例部署说明'}])
         self.assertIsNone(out['fetched_at'])
         self.assertEqual(out['health_at'], checked_at)
         group, = out['health']
@@ -170,7 +170,7 @@ class ProjectDataCommand(unittest.TestCase):
         reminders = json.loads(p.pg('project-data', check=True).stdout)['reminder_details']
         self.assertIn({'kind': 'merged-branch-commits', 'names': ['local-copy', 'remote-copy'], 'limit': None}, reminders)
 
-    def test_上线方式和空主干_用环境变量选项目(self):
+    def test_部署方式和空主干_用环境变量选项目(self):
         p = self.project(deploy=True, gated=['trunk'])
 
         out = json.loads(p.pg('project-data', cwd=p.tmp, env={'PG_CONFIG': p.plan_path('config.json')}, check=True).stdout)

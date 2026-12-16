@@ -1,6 +1,7 @@
 """Simplified Chinese messages for planfiles.py."""
 
 MESSAGES = {
+    'Use pg deploy mode set or pg release to change deploy_scope and release': '请用 pg deploy mode set 或 pg release 修改 deploy_scope 和 release',
     'Cannot read': '读不了',
     'Cannot write': '写不了',
     "{action} the plan repository ({path}). If access is blocked by the session sandbox, request permission to rerun this command outside the sandbox or add this directory to the session's writable paths": '{action}计划仓（{path}）：如果是会话沙盒限制，请先申请在沙盒外重跑这条命令，或把这个目录加进会话的可写目录',

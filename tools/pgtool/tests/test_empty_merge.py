@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""纯计划范围、合并事实和上线预览在临时项目里的验收。"""
+"""纯计划范围、合并事实和部署预览在临时项目里的验收。"""
 import datetime
 import json
 from pathlib import Path
@@ -10,7 +10,7 @@ from test_spec import load
 
 
 class EmptyMerge(unittest.TestCase):
-    def test_只有改动代码仓文件的步需要上线(self):
+    def test_只有改动代码仓文件的步需要部署(self):
         cases = load('layout', 'empty-merge.json')
         project = Project()
         self.addCleanup(project.close)
@@ -51,16 +51,16 @@ class EmptyMerge(unittest.TestCase):
                     self.assertIn('现在：已完成', land.stdout)
                     self.assertIn('done: ' + day, project.read_plan('steps/done/' + step + '.md'))
                     self.assertEqual(self.detail(project, 'follow-up')['waiting_after'], [])
-                    self.assertIn('没有新提交可上线', project.pg('deploy', '--dry-run', check=True).stdout)
+                    self.assertIn('没有新提交可部署', project.pg('deploy', '--dry-run', check=True).stdout)
                 rows = json.loads(project.pg('groups', check=True).stdout)['rows']
                 self.assertEqual(any((r['action'] or {}).get('id') == 'deploy' for r in rows), not case['no_deploy'])
                 self.assertEqual(any(r['code'] == 'deploy' for r in after['waiting']), not case['no_deploy'])
 
         preview = project.pg('deploy', '--dry-run', check=True).stdout
-        self.assertIn('要上线的步：「整理需求」、「更新代码仓说明」', preview)
+        self.assertIn('要部署的步：「整理需求」、「更新代码仓说明」', preview)
         self.assertNotIn('survey', preview)
         released = project.pg('deploy', check=True).stdout
-        self.assertIn('这次上线的步：「更新代码仓说明」、「整理需求」', released)
+        self.assertIn('这次部署的步：「更新代码仓说明」、「整理需求」', released)
         self.assertNotIn('survey', released)
         self.assertNotIn('梳理方案', released)
         self.assertIsNone(self.detail(project, 'survey')['deployed_on'])

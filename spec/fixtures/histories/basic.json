@@ -1,14 +1,14 @@
 {
-  "why": "一个仓库、主干 main：分支合没合、上没上线怎么认。合并照技能 commit-style 用 git merge --no-ff；上线是主干上的 deploy/* 标签。",
+  "why": "一个仓库、主干 main：分支合没合、上没部署怎么认。合并照技能 commit-style 用 git merge --no-ff；部署是主干上的 deploy/* 标签。",
   "ops": [
     {"op": "commit", "msg": "chore: 起仓库"},
     {"op": "branch", "name": "shipped"},
-    {"op": "commit", "msg": "feat: 上线了的"},
+    {"op": "commit", "msg": "feat: 部署了的"},
     {"op": "checkout", "name": "main"},
     {"op": "merge", "branch": "shipped", "subject": "Merge branch 'shipped'"},
     {"op": "tag", "name": "deploy/20260101-0900"},
     {"op": "branch", "name": "waiting"},
-    {"op": "commit", "msg": "feat: 合了没上线"},
+    {"op": "commit", "msg": "feat: 合了没部署"},
     {"op": "checkout", "name": "main"},
     {"op": "merge", "branch": "waiting", "subject": "Merge branch 'waiting'"},
     {"op": "branch", "name": "fast"},

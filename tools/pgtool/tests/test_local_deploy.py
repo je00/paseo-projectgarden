@@ -1,4 +1,5 @@
 """临时仓库覆盖纯本地的部署标记、检查凭证、审查记录和依赖检出。"""
+import json
 from pathlib import Path
 import shlex
 import unittest
@@ -17,6 +18,35 @@ class LocalProject(unittest.TestCase):
 
 
 class LocalDeploy(LocalProject):
+    def test_shared_marker_visible_after_refresh_without_fetching_into_checkout(self):
+        p = self.p
+        p.config(repos=[{'name': 'proj', 'path': '.', 'deploy': 'true', 'deploy_scope': 'shared'}],
+                 release={'mode': 'manual'})
+        p.git(p.root, 'switch', '-qc', 'feat-x')
+        p.commit(p.root, 'x/price', '100', 'feat: update price')
+        p.git(p.root, 'switch', '-q', 'main')
+        p.git(p.root, 'merge', '-q', '--no-ff', 'feat-x')
+        p.git(p.root, 'push', '-q', 'origin', 'main')
+        p.git(p.remote, 'update-ref', 'refs/pg/deploy/20261201-1200Z', p.head())
+        p.pg('refresh', check=True)
+        step = json.loads(p.pg('step-data', 'feat-x', check=True).stdout)
+        self.assertEqual((step['state'], step['awaiting']), ('deployed', 'release'))
+        self.assertFalse(self.refs(p.root, 'refs/pg/deploy/', 'refs/tags/deploy/'))
+
+    def test_switching_scope_preserves_legacy_history(self):
+        p = self.p
+        p.config(repos=[{'name': 'proj', 'path': '.', 'deploy': 'true'}])
+        for ref in ('refs/tags/deploy/20261101-0012Z', 'refs/pg/deploy/20261102-0012Z'):
+            p.git(p.root, 'update-ref', ref, p.head())
+        p.pg('deploy', 'mode', 'set', 'auto', '--command', 'true', '--local', check=True)
+        for ref in ('refs/tags/deploy/20261101-0012Z', 'refs/pg/deploy/20261102-0012Z'):
+            p.git(p.root, 'update-ref', '-d', ref)
+        records = json.loads(p.pg('project-data', check=True).stdout)['deploys']
+        self.assertEqual([r['ts'] for r in records], [1793578320, 1793491920])
+        p.git(p.root, 'tag', 'deploy/20261001-1200Z')
+        p.pg('deploy', check=True)
+        self.assertFalse(self.refs(p.remote, 'refs/tags/deploy/', 'refs/pg/deploy/'))
+
     def test_同一组里的本地仓库和远端仓库各自打标记(self):
         p = self.p
         p.git(p.root, 'switch', '-qc', 'feat-x')

@@ -8,7 +8,7 @@
 认得到段凭证的段不重跑；合并命令自己带检查、配了 merge_runs_check 的不跑）、查审查记录、合（默认造合并提交，改了计划的先查
 合并结果的域文档格式，再推远端主干或更新本地主干；远端模式下配了 repos[].merge 的先推分支再跑那条命令）、清理。跑检查、合并命令时每分钟打一行进度。
 停下的（冲突、检查红、缺审查记录、域文档格式不合格、推被钩子拒、合并命令失败或没合上、等锁超时）放锁、说怎么办；修好重跑同一条命令，
-已经合上的仓库只清理，只做没做完的。全部仓库都不上线的项目，合并成功后收口一次。
+已经合上的仓库只清理，只做没做完的。全部仓库都不部署的项目，合并成功后收口一次。
 """
 import json
 import os
@@ -20,7 +20,7 @@ from pathlib import Path
 
 from . import oscompat as OS
 from . import clock
-from . import core as C
+from . import core as C, delivery as DV
 from . import data_paths as DP
 from . import deprepos as D
 from . import gitrefs as GR
@@ -134,6 +134,10 @@ def next_steps(r, log):
 def fetch(shared, *, tags=True):
     if not GR.has_origin(shared):
         return
+    if tags:
+        name = next((name for name, path in C.REPOS if path == shared), None)
+        if name and DV.scope(C.CFG, C.repo_cfg(name)) == 'local':
+            tags = False
     p = git(shared, 'fetch', '-q', '--prune', *([] if tags else ['--no-tags']), 'origin')
     if p.returncode and GR.uses_origin(shared, main_name()):
         raise Stop(t('Fetch failed ({shared}): {error}', shared=shared, error=(p.stderr or p.stdout).strip()[-300:]), 3)
@@ -717,7 +721,9 @@ def preview(r, items):
         for i, s in enumerate(steps, 1):
             say('  %d. %s' % (i, s))
     roles = C.deploy_config()['roles']
-    if all(it['done'] for it in items) or all(roles[it['repo']] == 'none' for it in items):
+    if not DV.release_flags(C.CFG)['no_release']:
+        say(t('After merging, check affected packages and version tags before archival'))
+    elif all(it['done'] for it in items) or all(roles[it['repo']] == 'none' for it in items):
         say(t('After merging, the step will be "{landed_word}"', landed_word=landed_word(merge_only(items, roles))))
     else:
         say(t(
@@ -773,12 +779,15 @@ def main(args):
     deployment = C.deploy_config()
     landed = all(it['sha'] and not it['nothing'] for it in items)
     no_deploy = merge_only(items, deployment['roles'])
-    if landed:
+    release = not DV.release_flags(C.CFG)['no_release']
+    if landed and not release:
         say(t('Now: {landed_word}', landed_word=landed_word(no_deploy)))
-    if deployment['no_deploy'] or (landed and no_deploy):
+    if release or deployment['no_deploy'] or (landed and no_deploy):
         rc, _ = W.auto_tidy()
         if rc:
             sys.stderr.write(t('Archival failed. Fix the issue and rerun pg plan tidy\n'))
+    if landed and release:
+        say(t('Now: {landed_word}', landed_word=WD.word('step', *W.landed_state(r))))
     gone = [it for it in items if it['wt'] and not C.external_worktree(it['wt'])
             and not os.path.lexists(it['wt']) and Path(here).is_relative_to(Path(it['wt']).resolve())]
     for it in gone:

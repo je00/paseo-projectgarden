@@ -11,7 +11,7 @@ import time
 
 from . import __version__
 from . import agents as A
-from . import clock
+from . import clock, delivery, release
 from . import core as C
 from . import effort as F
 from . import githistory as G
@@ -28,7 +28,7 @@ from . import push as X
 from . import reviews as R
 from . import seats as ST
 from . import stepstate as S
-from . import attachcommand, checks, commitmsg, deploy, health, health_command, land, plancommand, planedit, planwrite
+from . import attachcommand, checks, commitmsg, deploy, deploymode, health, health_command, land, plancommand, planedit, planwrite
 from . import projectdata, query, quota, take, testduration, toolchain, uninstall
 from .health_config import Usage as HealthUsage
 from .health_calibration import schedule as schedule_health_ratio
@@ -122,15 +122,18 @@ def status_json(d, seats):
         return {'step': row['step'], 'name': row['name'], 'state': row['state'], 'mark': row['mark'],
                 'branches': [{'repo': rp, 'branch': b} for rp, b in row['branches']],
                 'difficulty': row['difficulty'], 'types': row['types'], 'hits': row['hits'],
-                'efforts': efforts}
+                'no_deploy': row['no_deploy'], 'no_release': row['no_release'], 'awaiting': row['awaiting'],
+                'releases': row['releases'], 'efforts': efforts}
 
     groups = d['groups'] + d['done_groups']
     requirements = [{'req': r['id'], 'name': r['name'], 'state': r['state'],
                      'steps': [step(s) for g in groups if g['kind'] == 'req' and g['block'] == r['id'] for s in g['rows']]}
                     for r in d['blocks']]
+    for req in requirements:
+        req.update(delivery.summary(req['steps'], d['repos']))
     loose = [dict(step(s), kind=g['kind']) for g in groups if g['kind'] != 'req' for s in g['rows']]
     return {'project': C.CFG['name'], **ST.status_json(seats), 'requirements': requirements, 'standalone_steps': loose,
-            'inbox': d['inbox']}
+            'no_deploy': d['no_deploy'], 'no_release': d['no_release'], 'inbox': d['inbox']}
 
 
 def timezone(args):
@@ -375,15 +378,17 @@ def status(args):
 
     notes = {r['step']: effort_note(r) for g in data['groups'] + data['done_groups'] for r in g['rows']}
 
-    no_deploy = {r['step']: r['no_deploy'] for g in data['groups'] + data['done_groups'] for r in g['rows']}
-
     def step_line(row):
-        state, mark = WD.word('step', row['state'], no_deploy[row['step']]), row['mark']
+        state, mark = WD.word('step', row['state'], row['no_deploy'], row['no_release']), row['mark']
+        if row['awaiting'] == 'release':
+            state += ' · ' + t('Awaiting release')
+        elif row['state'] == 'live' and any(v['tag'] for v in row['releases']):
+            state += ' · ' + ', '.join(v['tag'] for v in row['releases'] if v['tag'])
         return '- %s：%s%s%s' % (row['name'], state, '（%s）' % WD.word('mark', mark) if mark else '', notes[row['step']])
 
     print('\n'.join(ST.text(seats, data['now'], notes)))
     for r in summary['requirements']:
-        print('\n## %s（%s）' % (r['name'], WD.word('req', r['state'], data['no_deploy'])))
+        print('\n## %s（%s）' % (r['name'], WD.requirement(r['state'], r['steps'], data)))
         for row in r['steps']:
             print(step_line(row))
     for kind, label in (('fix', t('Small fixes')), ('candidate', t('Candidates'))):
@@ -629,12 +634,13 @@ def command_help():
     usages.update(('toolchain ' + name, t('Usage: pg toolchain {command} {arguments}', command=name, arguments=flags))
                   for name, flags in toolchain.OPTIONS.items())
     for group, (parser, children) in (('models', model_parser()), ('limit', plancommand.limit_parser()),
-                                      ('deploy mode', deploy.mode_parser())):
+                                      ('deploy mode', deploymode.mode_parser()),
+                                      ('release mode', release.parser('mode')), ('release target', release.parser('target'))):
         usages[group] = parser.format_help().rstrip()
         usages.update((group + ' ' + name, child.format_help().rstrip()) for name, child in children.items())
     event_args = t('--agent <name> --session <id> [--text <message>] [--cwd <directory>]')
     usages.update(('event ' + kind, t('Usage: pg event ') + kind + ' ' + event_args) for kind in A.KINDS)
-    for group in ('req', 'step', 'inbox', 'idea', 'plan', 'hook', 'event'):
+    for group in ('req', 'step', 'inbox', 'idea', 'plan', 'hook', 'release', 'event'):
         children = dict.fromkeys(name.split()[1] for name in usages if name.startswith(group + ' '))
         tail = ' ' + event_args if group == 'event' else t(' …\nRun pg {group} <command> --help for arguments.', group=group)
         usages[group] = t('Usage: pg {group} <{commands}>{tail}', group=group, commands='|'.join(children), tail=tail)
@@ -664,7 +670,7 @@ def print_help(args):
         size += 1
     if name not in usages:
         return False
-    if name in ('req', 'step', 'inbox', 'idea', 'plan', 'attach', 'attach draft', 'hook', 'models', 'limit', 'deploy mode', 'toolchain'):
+    if name in ('req', 'step', 'inbox', 'idea', 'plan', 'attach', 'attach draft', 'hook', 'models', 'limit', 'deploy mode', 'release', 'release mode', 'release target', 'toolchain'):
         # 由命令自己的解析器报不认识的子命令。
         if size < len(words) and not words[size].startswith('-'):
             return False
@@ -703,8 +709,10 @@ def dispatch(args):
         die(t('Unknown hook: {name!r}', name=name[1]))
     config_options = {'read_only': True} if plancommand.removal_read_only(args) or plancommand.attach_read_only(args) else {}
     cfg = find_config(args, **config_options)
+    if args[:1] == ['release']:
+        sys.exit(release.main(args[1:], cfg))
     if args[:2] == ['deploy', 'mode']:
-        sys.exit(deploy.mode(args[2:], cfg))
+        sys.exit(deploymode.mode(args[2:], cfg))
     if not cfg and args[:2] == ['req', 'add']:
         plancommand.preflight_req_add(args)
         cfg = plancommand.bootstrap()

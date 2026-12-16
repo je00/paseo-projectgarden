@@ -178,7 +178,7 @@ def requirements_part(d):
         steps = by_req.get(b['id'], [])
         live = sum(r['state'] == 'live' for r in steps)
         rows.append('| %s | %s | %s | %d/%d |' % (
-            b['name'].replace('|', '/'), WD.word('req', b['state'], d.get('no_deploy', False)),
+            b['name'].replace('|', '/'), WD.word('req', b['state'], d.get('no_deploy', False), d.get('no_release', True)),
             t(', ').join(b['who']).replace('|', '/'),
             live, len(steps)))
     if len(d['coding']) > d['line_limit']:
@@ -256,9 +256,10 @@ def week_numbers(d):
     t0 = week['since']
     deploys = [x for x in d['deploys'] if x[0] >= t0]
     no_deploy = d.get('no_deploy', False)
+    flags = no_deploy, d.get('no_release', True)
     rows = [t('- Step merges: {count:d}', count=week['step_merges'])]
     if not no_deploy:
-        rows[0] += t(', deployments: {count:d} (live: {d})', count=len(deploys), d=d['deploy']['commit'] if d['deploy'] else '—')
+        rows[0] += t(', deployments: {count:d} (deployed: {d})', count=len(deploys), d=d['deploy']['commit'] if d['deploy'] else '—')
     loc = d['loc']
     if loc:
         cur = loc[-1]
@@ -282,7 +283,7 @@ def week_numbers(d):
     totals = d['tot']
     rows.append(t(
         '- Plan: {sum:d} steps: {items}',
-        sum=sum(totals.values()), items=t(', ').join('%s %d' % (WD.word('step', k, no_deploy), totals[k]) for k in WD.step_cells(no_deploy)),
+        sum=sum(totals.values()), items=t(', ').join('%s %d' % (WD.word('step', k, *flags), totals[k]) for k in WD.step_cells(*flags)),
     ))
     return rows
 

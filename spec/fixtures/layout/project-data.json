@@ -1,6 +1,6 @@
 [
   {
-    "why": "按北京时间取复盘日期和每天最后一个代码量采样点，七天合并补零，上线只列最近八条，提醒跟一周前的记录比，各组带对应仓库的主干，同类对账提醒归并到一项",
+    "why": "按北京时间取复盘日期和每天最后一个代码量采样点，七天合并补零，部署只列最近八条，提醒跟一周前的记录比，各组带对应仓库的主干，同类对账提醒归并到一项",
     "project": {"id": "样例-应用", "name": "样例 应用"},
     "groups": [
       {"repo": "app", "name": "quality", "enabled": true},
@@ -30,7 +30,7 @@
         [1771005000, "aaaaaaa6", ""],
         [1771006000, "aaaaaaa7", ""],
         [1771007000, "aaaaaaa8", ""],
-        [1771008000, "aaaaaaa9", "上线说明"]
+        [1771008000, "aaaaaaa9", "部署说明"]
       ],
       "health": {
         "app/quality": [
@@ -82,6 +82,7 @@
       ["worker", ".worktreeinclude", "missing"]
     ],
     "expect": {
+      "no_release": true, "releases": [],
       "project": {"id": "样例-应用", "name": "样例 应用"},
       "no_deploy": false,
       "fetched_at": 1771122200,
@@ -102,7 +103,7 @@
         {"date": "2026-02-15", "step_merges": 3}
       ],
       "deploys": [
-        {"ts": 1771008000, "commit": "aaaaaaa9", "note": "上线说明"},
+        {"ts": 1771008000, "commit": "aaaaaaa9", "note": "部署说明"},
         {"ts": 1771007000, "commit": "aaaaaaa8", "note": ""},
         {"ts": 1771006000, "commit": "aaaaaaa7", "note": ""},
         {"ts": 1771005000, "commit": "aaaaaaa6", "note": ""},
@@ -173,7 +174,7 @@
     }
   },
   {
-    "why": "没有主干历史、整个项目不上线、这组指标还没跑、还未复盘，各种空值保留约定的类型",
+    "why": "没有主干历史、整个项目不部署、这组指标还没跑、还未复盘，各种空值保留约定的类型",
     "project": {"id": "样例空项目", "name": "样例空项目"},
     "groups": [{"repo": "app", "name": "quality", "enabled": true}, {"repo": "app", "name": "test", "enabled": false}],
     "data": {
@@ -192,6 +193,7 @@
       "reminder_facts": []
     },
     "expect": {
+      "no_release": true, "releases": [],
       "project": {"id": "样例空项目", "name": "样例空项目"},
       "no_deploy": true,
       "fetched_at": null,

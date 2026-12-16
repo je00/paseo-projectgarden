@@ -246,7 +246,7 @@ def render(graph, blockers, *, req_title=None):
     for row, items in zip(graph['overlaps'], paths):
         a, b = row['steps']
         if row['live_blocking']:
-            kind = t('Live overlap')
+            kind = t('Active overlap')
         elif row['same_wave']:
             kind = t('Same-wave overlap')
         else:

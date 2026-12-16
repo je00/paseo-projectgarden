@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""pg review 的「按步耗时和返工」：开工 → 首个提交 → 最后提交 → 合并 → 上线四段，检查几趟，返工迹象，探路的漏判和白探。"""
+"""pg review 的「按步耗时和返工」：开工 → 首个提交 → 最后提交 → 合并 → 部署四段，检查几趟，返工迹象，探路的漏判和白探。"""
 import datetime
 import json
 import os
@@ -82,7 +82,7 @@ class Steps(unittest.TestCase):
             p.write(path.strip('`'), '# 通用参考\n')
         p.git(p.root, 'add', '-A')
         p.git(p.root, 'commit', '-q', '--no-verify', '-m', 'docs: 加公共参考', env=at(base - 11 * 86400))
-        # 16：探路步早就合了、收进已做文件；打第一个上线标记以前合的
+        # 16：探路步早就合了、收进已做文件；打第一个部署标记以前合的
         branch('scout-sms', [(base - 10 * 86400, 'docs(plan): 探路短信')], base - 10 * 86400 + H)
         first_tag = 'deploy/' + datetime.datetime.fromtimestamp(base - H, BJ).strftime('%Y%m%d-%H%M')
         p.git(p.root, 'tag', first_tag)
@@ -121,7 +121,7 @@ class Steps(unittest.TestCase):
         # 18：说明大多没写类型，修补认不出
         branch('plain-en', [(base + 12 * H, 'Tests for thing (red)'), (base + 12 * H + 60, 'thing: done'),
                             (base + 12 * H + 120, 'docs: thing')], base + 12 * H + 600)
-        # 上线：+15h 打一个标记，四步都带上
+        # 部署：+15h 打一个标记，四步都带上
         cls.deploy = datetime.datetime.fromtimestamp(base + 15 * H, BJ).replace(second=0)
         tag = 'deploy/' + cls.deploy.strftime('%Y%m%d-%H%M')
         p.git(p.root, 'push', '-q', 'origin', 'HEAD:main')
@@ -182,7 +182,7 @@ class Steps(unittest.TestCase):
         self.assertIsNone(r['fixes'])
         self.assertIn('fix_share', r['gaps'])
 
-    def test_打上线标记以前合的不算这一周上线(self):
+    def test_打部署标记以前合的不算这一周部署(self):
         self.assertNotIn('scout-sms', self.rows)
 
     def test_检查按分支上的提交认(self):
