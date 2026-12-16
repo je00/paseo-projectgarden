@@ -123,7 +123,7 @@ for m in plugins/*/.claude-plugin/plugin.json; do
   if git rev-parse -q --verify "refs/tags/$v" >/dev/null; then
     git diff --quiet "$v" HEAD -- "$p" || echo "Reminder: $p changed since $v; bump plugin.json version and update CHANGELOG on release"
   else
-    echo "Reminder: tag $v does not exist yet (tag after merging into main)"
+    echo "Reminder: tag $v does not exist yet (tag it when releasing per RELEASE.md)"
   fi
 done
 fi
