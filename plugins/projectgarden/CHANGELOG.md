@@ -2,6 +2,10 @@
 
 ## 6.11.0
 
+- `pg-grill`: added the built-in decision-tree grilling skill with `pg_ask` / `pg_ask_resolve` card delivery (including `assets/...` and `draft:...` attachments and native/plain-text fallbacks), automatic `pg-domain-modeling` coordination, silent auto-mode reuse, and Project Garden plan persistence.
+- `pg-domain-modeling`: added the built-in domain modeling and ADR skill with `references/glossary-format.md` and `references/adr-format.md`, recording terms and qualifying ADRs in the requirement Approach during planning and updating code-repo docs during development steps.
+- `write-docs`: merged into the `projectgarden` plugin (removing the standalone `plugins/write-docs/` plugin) and converted `docs-reviewer` into a cross-agent read-only reference at `skills/write-docs/references/docs-reviewer.md`.
+- `dev-workflow` & `projectgarden-rules`: removed `references/questioning-and-modeling.md`, switched planning and step workflows directly to `pg-grill` and `pg-domain-modeling` by default (keeping `grill_skill` as an explicit project override with a single-sentence fallback notice to `pg-grill`), and updated confirmation defaults from `grill-with-docs` to `pg-grill`.
 - `projectgarden-rules`: adopted the two-stage **Deploy** and **Release** delivery model across `SKILL.md` and `references/` (4/5/6-stage project timeline and step track, `deploy_scope` local vs. shared records, release methods and multi-target version tags, terminal-stage `pg plan tidy` rules, board release list and version pills, and updated session titles with legacy Chinese compatibility).
 - `dev-workflow`: updated `SKILL.md`, `references/deploy.md`, `references/planning.md`, and `references/model-table.md` for two-stage deploy and release, clarified that auto-advance stops at deployment and never publishes releases, scoped the tear-down-production principle to internal or pre-release environments, and renamed the `deploy` session cell to Deploy & release.
 

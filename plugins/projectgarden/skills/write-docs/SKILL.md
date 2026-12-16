@@ -63,7 +63,7 @@ When the user says “you didn't…”, “next time…”, “don't…” or �
 2. Work out which class of practice they mean, not just this one case.
 3. Find where it goes, preferring to edit what exists: a section of the shared rules → a skill → a prompt. Create a new skill only if none fits and it is a recurring class of task.
 4. Write it in the fewest words, following the principles above.
-5. Verify: take the example the user corrected and think through (or have a subagent try under the new rule) whether it would still go wrong; if so, edit again. If you deleted a whole passage or rewrote a section, dispatch `docs-reviewer` to compare old and new (run `git diff` yourself and put it in the brief).
+5. Verify: take the example the user corrected and think through (or have a subagent try under the new rule) whether it would still go wrong; if so, edit again. If you deleted a whole passage or rewrote a section, dispatch a fresh read-only subagent instructed to follow `references/docs-reviewer.md` to compare old and new (run `git diff` yourself and put it in the brief).
 If the style page says where corrections are recorded (a portal, a corrections table), record it there first, then follow the steps above.
 
 ## Wording
