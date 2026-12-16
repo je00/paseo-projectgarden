@@ -219,7 +219,7 @@ function resumedSince(l: StepLive | null | undefined, stoppedAt: number | null |
  * 已合并、已完成的照 pg（会话可能还在收尾，不再算进行中）。running 只给已开工的步（跟 pgtool stepstate.py 一个口径）：
  * 没开工的步上在跑的是单步细化（或派去开工、还没领下来的）会话，不算进行中的步，由 stepSession 另画。
  */
-export function overlayStep<S extends Pick<StepRow, "state" | "no_deploy" | "mark" | "running" | "action">>(
+export function overlayStep<S extends Pick<StepRow, "state" | "no_deploy" | "no_release" | "mark" | "running" | "action">>(
   step: S,
   l: StepLive | null | undefined,
   inboxHeld = false,
@@ -568,7 +568,7 @@ export interface StepSession {
 export function stepSession(
   live: LiveView,
   project: string,
-  step: Pick<StepRow, "step" | "name" | "state" | "sessions" | "no_deploy">,
+  step: Pick<StepRow, "step" | "name" | "state" | "sessions" | "no_deploy" | "no_release">,
 ): StepSession | null {
   if (step.state === "in-progress" || step.state === "merged" || isDone(step)) return null;
   const main = stepLinked(live, project, step).agents[0];

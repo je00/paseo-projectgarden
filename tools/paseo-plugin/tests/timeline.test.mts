@@ -22,9 +22,9 @@ const deployRow = (over: Partial<Row> = {}): Row =>
   row("", "deploy", { kind: "deploy", req: undefined, status_code: "waiting", action: { id: "deploy" }, ...over });
 
 test("时间轴从上到下想法、立项、开发、部署、落地，中英文对应；不部署的项目没有部署段", () => {
-  const names = timelineStages(false).map((s) => `${ZH.t(`project.stage.${s}`)}/${EN.t(`project.stage.${s}`)}`);
+  const names = timelineStages({ no_deploy: false, no_release: true }).map((s) => `${ZH.t(`project.stage.${s}`)}/${EN.t(`project.stage.${s}`)}`);
   assert.deepEqual(names, ["想法/Ideas", "立项/Promote", "开发/Develop", "部署/Deploy", "落地/Deliver"]);
-  assert.deepEqual(timelineStages(true), ["ideas", "promote", "develop", "deliver"]);
+  assert.deepEqual(timelineStages({ no_deploy: true, no_release: true }), ["ideas", "promote", "develop", "deliver"]);
 });
 
 test("行照 pg 给的 stage 放、段内照 pg 的先后；部署行是部署段首行；等你配置、别的项目的行不在段里；没行也给空段", () => {
@@ -47,6 +47,7 @@ test("行照 pg 给的 stage 放、段内照 pg 的先后；部署行是部署�
     ["promote", null, ["ask-first", "ask-second", "detail-first", "detail-second"]],
     ["develop", null, ["reply", "going", "fix"]],
     ["deploy", "deploy", ["merged"]],
+    ["release", null, []],
     ["deliver", null, ["done"]],
   ]);
   assert.ok(shape([]).every(([, head, list]) => head === null && !(list as string[]).length));
@@ -91,7 +92,7 @@ test("段头转圈：有会话在跑时立项、开发蓝转，部署青转；�
 
 test("段头节点：五段园艺图标，有部署、不部署的落地都是一树双花", () => {
   const p = derivePalette(Object.values(PASEO_THEMES)[0]!);
-  const glyphs = (noDeploy: boolean) => timelineStages(noDeploy).map((stage) => stageNode(stage, "blue", null, p).garden);
+  const glyphs = (noDeploy: boolean) => timelineStages({ no_deploy: noDeploy, no_release: true }).map((stage) => stageNode(stage, "blue", null, p).garden);
   assert.deepEqual(glyphs(false), ["seed", "tilling", "watering", "sprout", "garden"]);
   assert.deepEqual(glyphs(true), ["seed", "tilling", "watering", "garden"]);
   assert.deepEqual(stageNode("deliver", "green", null, p), { garden: "garden", color: p.success, spin: null });
@@ -192,7 +193,7 @@ test("立项段已敲定的零步需求写待细化，保留这条需求的细�
 test("刚打开只有落地折着；上面各段都空、选中项在落地里时落地展开；点过的记住", () => {
   const open = (stage: TimelineStage, othersEmpty = false, holds = false, explicit?: boolean) =>
     foldState(explicit, { auto: stageAuto(stage, othersEmpty), holds }, null).open;
-  assert.deepEqual(timelineStages(false).map((s) => open(s)), [true, true, true, true, false]);
+  assert.deepEqual(timelineStages({ no_deploy: false, no_release: true }).map((s) => open(s)), [true, true, true, true, false]);
   assert.deepEqual([open("deliver", true), open("deliver", false, true), open("develop", false, false, false), open("deliver", false, false, true)], [true, true, false, true]);
 });
 

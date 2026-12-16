@@ -1002,7 +1002,7 @@ export function ProjectBody({ project }: { project: string }) {
     .concat(earlier.map((r) => r.completed ?? ""))
     .sort()
     .pop();
-  const stages = timelineStages(!!detail?.no_deploy);
+  const stages = timelineStages(detail);
   const working = useLive((snapshot) => stagesWorking(snapshot, project, byStage, detail));
   const rowsOf = (stage: TimelineStage): Row[] => (stage === "ideas" ? [] : byStage[stage].rows);
   const itemsOf = (stage: TimelineStage) =>

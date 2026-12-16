@@ -63,8 +63,32 @@ const actionSchema = z.object({
 });
 export type Action = z.infer<typeof actionSchema>;
 
+/**
+ * 一个受影响的发布目标：repo、target 是哪个仓库的哪个目标，primary 是主目标；tag、version、at（Unix 秒）是盖住它的
+ * 头一个正式版本，还没发的都是 null。version 已归一（如 v1.2）。
+ */
+const releaseSchema = z.object({
+  repo: z.string(),
+  target: z.string(),
+  primary: z.boolean().default(false),
+  tag: z.string().nullable(),
+  version: z.string().nullable(),
+  at: z.number().nullable(),
+});
+export type Release = z.infer<typeof releaseSchema>;
+
+/**
+ * 需求行、落地行带的版本：releases 按仓库先后列全，version 是胶囊上那一个（主目标优先），released_on 是发完那天。
+ * 旧版 pg 没给、界面自己合成的行都没有，用时当空的（client/release.ts）。
+ */
+const versionFields = {
+  releases: z.array(releaseSchema).optional(),
+  version: z.string().nullable().optional(),
+  released_on: z.string().nullable().optional(),
+};
+
 /** pg 给行的时间轴段，从上到下（想法段不是行，界面另加）。 */
-export const ROW_STAGES = ["promote", "develop", "deploy", "deliver"] as const;
+export const ROW_STAGES = ["promote", "develop", "deploy", "release", "deliver"] as const;
 export type RowStage = (typeof ROW_STAGES)[number];
 
 /** 规划会话停在提问卡上（client/overlay.ts 从会话元数据 pg.ask 叠上，pg 不给）：会话编号、这一轮的题数和标题、会话名。 */
@@ -98,6 +122,7 @@ const rowSchema = z.object({
   session_id: z.string().nullable().optional(),
   /** 这条需求的规划会话有待答的提问卡（实时叠加层填）：行写成单行「待答 N 题 + 会话名」和「回话」。 */
   ask: askSchema.optional(),
+  ...versionFields,
 });
 export type Row = z.infer<typeof rowSchema>;
 
@@ -114,6 +139,8 @@ export const ROW_STATUS_CODES = [
   /** 只由实时叠加层写（澄清会话在跑、没停在提问卡和待批准上的未敲定需求），pg 不给。 */
   "clarifying",
   "merged",
+  /** 发布段：已部署、等发版本。 */
+  "deployed",
   "completed",
   "deploying",
 ] as const;
@@ -217,6 +244,12 @@ const stepRowSchema = z.object({
   mark: z.string().nullable(),
   running: z.boolean(),
   no_deploy: z.boolean(),
+  /** 这一步不用发布（项目不发布、没碰到任何发布目标）；旧版 pg 没给当不发布。 */
+  no_release: z.boolean().default(true),
+  /** 已合并（或已部署）的步在等哪一段：deploy、release，别的是 null；旧版 pg 没给当 null。 */
+  awaiting: z.enum(["deploy", "release"]).nullable().catch(null).default(null),
+  /** 这一步碰到的发布目标和盖住它的版本；旧版 pg 没给当空的。 */
+  releases: z.array(releaseSchema).default([]),
   completed_on: z.string().nullable(),
   /** 领不了的第一条原因；领得了、不是待开工或已暂停是 null。 */
   blocked: blockerSchema.nullable().default(null),
@@ -251,7 +284,7 @@ const stepRowSchema = z.object({
 export type StepRow = z.infer<typeof stepRowSchema>;
 
 /** 步的详情里的前置步、后续步：带状态，画小方块用（含收进 done/ 的步）。 */
-const stepLinkSchema = stepRefSchema.extend({ state: z.string(), no_deploy: z.boolean() });
+const stepLinkSchema = stepRefSchema.extend({ state: z.string(), no_deploy: z.boolean(), no_release: z.boolean().default(true) });
 export type StepLink = z.infer<typeof stepLinkSchema>;
 
 const sectionSchema = z.object({
@@ -275,6 +308,7 @@ const requirementSchema = z.object({
   auto: z.boolean().default(false),
   /** 需求名下的正式附件（计划仓 assets/requirements/<短名>/）；没有时 pg 不给（旧版 pg 也没有），用时当空的。 */
   attachments: z.array(attachmentSchema).optional(),
+  ...versionFields,
 });
 export type Requirement = z.infer<typeof requirementSchema>;
 
@@ -379,17 +413,23 @@ const deployListSchema = z.object({
       req: z.string().nullable(),
       title: z.string().nullable(),
       stage: z.enum(ROW_STAGES),
-      steps: z.array(stepRefSchema),
+      /** 待发布清单里每步带它碰到的发布目标（targets），待部署清单没有。 */
+      steps: z.array(stepRefSchema.extend({ targets: z.array(releaseSchema).optional() })),
     }),
   ),
 });
 export type DeployList = z.infer<typeof deployListSchema>;
+const EMPTY_LIST: DeployList = { total: 0, outside: 0, outside_stages: [], groups: [] };
 
 const projectDetailSchema = z.object({
   id: z.string(),
   no_deploy: z.boolean(),
   /** 仅每个需部署的仓库均配置自动部署时为真。旧版 pg 没给则不可自动部署。 */
   deploy_auto: z.boolean().optional(),
+  /** 项目不发布（没配发布方式）；旧版 pg 没给当不发布。 */
+  no_release: z.boolean().default(true),
+  /** 每个要发布的仓库都配了自动发布；只给看，自动推进从不发布。旧版 pg 没给当否。 */
+  release_auto: z.boolean().default(false),
   unavailable_agents: z.array(z.string()),
   requirements: z.array(requirementSchema),
   fixes: stepListSchema,
@@ -409,7 +449,9 @@ const projectDetailSchema = z.object({
   /** 按部署会话名对上的会话（含空闲的）；旧版 pg 没给当空的。 */
   deploy_sessions: z.array(sessionLinkSchema).default([]),
   /** 待部署清单（看板各处只读这一份，经 client/sections.ts deployListIn）；旧版 pg 没给当全空。 */
-  deploy_list: deployListSchema.default({ total: 0, outside: 0, outside_stages: [], groups: [] }),
+  deploy_list: deployListSchema.default(EMPTY_LIST),
+  /** 待发布清单（「发布」段顶上的入口卡照它画，跟待部署清单同一个样子，步带 targets）；不进「等你处理」。旧版 pg 没给当全空。 */
+  release_list: deployListSchema.default(EMPTY_LIST),
   /** 并行步骤上限：占了几个、本机生效的上限（跟 pg limit show 的 used、effective 一个数）；旧版 pg 没给。 */
   seats: z.object({ used: z.number(), limit: z.number() }).optional(),
   /** 整个项目的步骤依赖图（「依赖图」标签照它画）；旧版 pg 没给、给的认不出都是 null，标签页提示更新 pg。 */
@@ -613,6 +655,10 @@ export type TestDuration = z.infer<typeof testDurationSchema>;
 export const projectDataSchema = z.object({
   project: z.object({ id: z.string(), name: z.string() }),
   no_deploy: z.boolean(),
+  /** 项目不发布；旧版 pg 没给当不发布。 */
+  no_release: z.boolean().default(true),
+  /** 发布记录：一个仓库的一个版本标签一条，新的在前，steps 是这个版本头一次盖住的步的短名；旧版 pg 没给当空的。 */
+  releases: z.array(releaseSchema.extend({ steps: z.array(z.string()).default([]) })).default([]),
   /** 镜像最后一次取远端成功的时刻（Unix 秒，几个仓库取最早的）；还没建好、没取成过是 null。 */
   fetched_at: z.number().nullable(),
   /** 最近一次复盘记下的那天（生效时区的日历日期 YYYY-MM-DD，pg review --mark 记的）；从没复盘过是 null。 */

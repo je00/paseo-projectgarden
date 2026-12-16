@@ -14,7 +14,7 @@ import type { Blockable, RailSpin } from "./sections";
 import { GARDEN_NODE, type GardenNode, nodeSpot, PROJECT_TIMELINE, RAIL_NODE, type RailNode, STAGE_RAIL, stageLook } from "./style";
 
 /** 画色签要的：此刻在哪格、领不领得了、走哪几格。 */
-export type TrackStep = Blockable & Pick<StepRow, "no_deploy"> & { track: { state: string }[] };
+export type TrackStep = Blockable & Pick<StepRow, "no_deploy" | "no_release"> & { track: { state: string }[] };
 
 /**
  * 栏头标题行右端的色签：此刻这格的名字，都是「淡底 + 1px 细边 + 语义色字」。此刻这格主题主色淡底主色字，停在「已合并」（等部署）的
@@ -26,7 +26,7 @@ export function StageBadge({ step }: { step: TrackStep }) {
   const { styles } = useBoardContext();
   const at = trackIndex(step);
   if (at < 0) return null;
-  const name = cellName(i18n, step.track[at].state, step.no_deploy);
+  const name = cellName(i18n, step.track[at].state, step);
   const p = styles.p;
   const kind = trackCell(step, at);
   const look =

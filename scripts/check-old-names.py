@@ -13,7 +13,7 @@ HISTORY = {
 
 
 # Remove each entry as the board and public documentation adopt the new terminology.
-PENDING_DELIVERY = ('tools/paseo-plugin/', 'plugins/', 'README.md', 'README.zh-CN.md')
+PENDING_DELIVERY = ('plugins/', 'README.md', 'README.zh-CN.md')
 RETIRED_DELIVERY = re.compile(r'上线|\bLive\b')
 LEGACY_ROLES = '"规划", "部署", "上线", "项目管理"'
 COMPATIBILITY = {

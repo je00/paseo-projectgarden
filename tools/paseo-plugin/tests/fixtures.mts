@@ -26,6 +26,9 @@ export function step(name: string, state: string, over: Partial<StepRow> = {}): 
     mark: null,
     running: false,
     no_deploy: false,
+    no_release: true,
+    awaiting: null,
+    releases: [],
     completed_on: null,
     blocked: null,
     blocker_codes: [],
@@ -84,6 +87,8 @@ export function full(over: Partial<ProjectDetail> = {}): ProjectDetail {
   return {
     id: "p",
     no_deploy: false,
+    no_release: true,
+    release_auto: false,
     unavailable_agents: [],
     requirements: [],
     fixes: { count: 0, steps: [] },
@@ -94,6 +99,7 @@ export function full(over: Partial<ProjectDetail> = {}): ProjectDetail {
     candidate_triage: { needs_triage: [], needs_decision: [] },
     deploy_sessions: [],
     deploy_list: { total: 0, outside: 0, outside_stages: [], groups: [] },
+    release_list: { total: 0, outside: 0, outside_stages: [], groups: [] },
     graph: null,
     ...over,
   };

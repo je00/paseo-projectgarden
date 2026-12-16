@@ -14,8 +14,13 @@ const en = {
     ready: "Detailed",
     "in-progress": "Started",
     merged: "Merged",
+    /** 部署之后还要发布的步：中间那格。 */
+    deployed: "Deployed",
+    /** 只部署的步的终点。 */
     live: "Deployed",
-    /** 不部署的步合并后、需求做完。 */
+    /** 要发布的步的终点。 */
+    released: "Released",
+    /** 都不做的步合并后、需求做完。 */
     done: "Completed",
   },
   /** 已开工、没有会话在做时，行上写的记号（StepRow.mark）。 */
@@ -229,7 +234,9 @@ const zh: Mirror<En> = {
     ready: "已细化",
     "in-progress": "已开工",
     merged: "已合并",
+    deployed: "已部署",
     live: "已部署",
+    released: "已发布",
     done: "已完成",
   },
   mark: {

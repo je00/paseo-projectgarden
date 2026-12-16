@@ -526,7 +526,7 @@ export function barParts(done: number, merged: number, total: number): BarPart[]
 }
 
 /** 名下步里最近完成的那天（日历日期）：需求页的一条需求、项目页的全部需求；一步都没完成的是 null。 */
-export function lastDone(steps: Pick<StepRow, "state" | "no_deploy" | "completed_on">[]): string | null {
+export function lastDone(steps: Pick<StepRow, "state" | "no_deploy" | "no_release" | "completed_on">[]): string | null {
   let last: string | null = null;
   for (const s of steps) if (isDone(s) && s.completed_on && (!last || s.completed_on > last)) last = s.completed_on;
   return last;
@@ -600,7 +600,7 @@ export function projectRowStatus(
 // ---------- 需求栏：两段步骤、栏头三段条筛选 ----------
 
 /** 一步落在栏头三段条的哪一段：做完（已部署，不部署的项目合并就算完成）、已合并等部署（不部署的项目没有）、其余。 */
-export function stepPart(step: Pick<StepRow, "state" | "no_deploy">, noDeploy: boolean): BarPart["kind"] {
+export function stepPart(step: Pick<StepRow, "state" | "no_deploy" | "no_release">, noDeploy: boolean): BarPart["kind"] {
   if (isDone(step) || (noDeploy && step.state === "merged")) return "done";
   return step.state === "merged" ? "merged" : "rest";
 }
@@ -639,7 +639,7 @@ function byRank<T>(list: T[], rank: (item: T) => number): T[] {
 }
 
 /** 需求栏栏头三段条从左到右的各段（照 barParts）：按步数，跟下面筛出来的步一一对得上。 */
-export function stepBarParts(steps: Pick<StepRow, "state" | "no_deploy">[], noDeploy: boolean): BarPart[] {
+export function stepBarParts(steps: Pick<StepRow, "state" | "no_deploy" | "no_release">[], noDeploy: boolean): BarPart[] {
   const count = (kind: BarPart["kind"]) => steps.filter((s) => stepPart(s, noDeploy) === kind).length;
   return barParts(count("done"), count("merged"), steps.length);
 }
@@ -851,12 +851,8 @@ export function projectRows(rows: Row[]): { configure: Row | undefined; deploy: 
 // ---------- 项目栏时间轴 ----------
 
 /** 项目栏「需求」页时间轴的段，从上到下：想法段放想法区，其余放 pg 给的行（行上的 stage）。 */
-export type TimelineStage = "ideas" | RowStage;
-
-/** 时间轴有哪几段：不部署的项目没有「部署」段（这种项目步一合并就算部署，本来也没有部署段的行）。 */
-export function timelineStages(noDeploy: boolean): TimelineStage[] {
-  return ["ideas", ...ROW_STAGES.filter((stage) => !(noDeploy && stage === "deploy"))];
-}
+import { type TimelineStage, timelineStages } from "./stage-plan";
+export { type TimelineStage, timelineStages };
 
 /** 时间轴上一段的行：head 是按项目算的部署行（只在「部署」段，排第一行），rows 是需求行和零碎修补行，照 pg 给的先后。 */
 export interface StageRows {
@@ -1126,7 +1122,7 @@ export function stepWaitingShown<T extends Pick<StepWaiting, "action">>(waiting:
 }
 
 /** 合进了主干、项目要部署、还没部署的步。 */
-export function awaitsDeploy(step: Pick<StepRow, "state" | "no_deploy">): boolean {
+export function awaitsDeploy(step: Pick<StepRow, "state" | "no_deploy" | "no_release">): boolean {
   return step.state === "merged" && !step.no_deploy;
 }
 

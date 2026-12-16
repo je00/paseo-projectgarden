@@ -401,7 +401,7 @@ describe("细化中：规划会话这一轮在拆的需求挪回立项段（只�
   test("这一轮在拆：开发段的接在立项段末尾、段内不重排；写细化中、收掉动作、带上会话编号；已开工的不动；名下的步照旧带开工动作（不拦领步）", () => {
     const data = detailingBoard();
     const out = overlayLayers(data, liveIndex(planner(), data));
-    assert.deepEqual(shape(out), [["promote", ["q", "z", "r"]], ["develop", ["w"]], ["deploy", []], ["deliver", []]]);
+    assert.deepEqual(shape(out), [["promote", ["q", "z", "r"]], ["develop", ["w"]], ["deploy", []], ["release", []], ["deliver", []]]);
     for (const id of ["z", "r"])
       assert.deepEqual([byReq(out, id).status_code, byReq(out, id).action, byReq(out, id).session_id], ["detailing", null, "pl"]);
     assert.deepEqual(byReq(out, "w"), byReq(data, "w"));
@@ -418,7 +418,7 @@ describe("细化中：规划会话这一轮在拆的需求挪回立项段（只�
       assert.equal(overlayLayers(data, liveIndex(snapshot, data)), data);
     }
     const data = detailingBoard();
-    assert.deepEqual(shape(data), [["promote", ["q", "z"]], ["develop", ["w", "r"]], ["deploy", []], ["deliver", []]]);
+    assert.deepEqual(shape(data), [["promote", ["q", "z"]], ["develop", ["w", "r"]], ["deploy", []], ["release", []], ["deliver", []]]);
     assert.deepEqual([rowStatus(ZH, byReq(data, "z")), byReq(data, "z").action, byReq(data, "r").action?.id], ["待细化", { id: "detail", req: "z" }, "start"]);
   });
 

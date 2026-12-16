@@ -91,10 +91,8 @@ export const NONURGENT = ":nonurgent";
 export const RESOLVED = ":resolved";
 export const DEPLOY = ":deploy";
 
-/** 不部署的步走四格，合并就算做完。 */
-export function isDone(step: Pick<StepRow, "state" | "no_deploy">): boolean {
-  return step.state === "live" || (step.state === "merged" && step.no_deploy);
-}
+/** 做完的判定跟格数一起在 stage-plan.ts。 */
+export { isDone } from "./stage-plan";
 
 /** Markdown 原文去掉记号，给只露几行的地方用。 */
 export function plain(markdown: string): string {

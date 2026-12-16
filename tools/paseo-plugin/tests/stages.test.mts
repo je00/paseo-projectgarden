@@ -17,7 +17,7 @@ import { step as row, stepData } from "./fixtures.mts";
 const FIVE = ["needs-details", "ready", "in-progress", "merged", "live"];
 const FOUR = ["needs-details", "ready", "in-progress", "live"];
 const COMMIT = { sha: "a", ts: 1796100000, subject: "feat: x", repo: "main" };
-const LINK = { step: "b", name: "B", req: "r", state: "ready", no_deploy: false };
+const LINK = { step: "b", name: "B", req: "r", state: "ready", no_deploy: false, no_release: true };
 
 /** 一步的详情：格子照 cells、到过的格给 at（按 times 的先后），别的字段给最少的。 */
 function data(state: string, over: Partial<StepData> = {}, times: (number | null)[] = [], cells = FIVE): StepData {

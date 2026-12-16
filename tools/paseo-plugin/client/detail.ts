@@ -8,6 +8,7 @@ import type { I18n, Key } from "./i18n";
 import type { LiveState } from "./live";
 import { type Blockable, isStartableReady } from "./sections";
 import { blockedReason, blockedShort } from "./texts";
+import { cellKey, type Delivery, type DeliveryState, stateKey, stepCells } from "./stage-plan";
 import { DEPLOY, FIXES, CANDIDATE_STEPS, isDone, liveWord, NONURGENT, RESOLVED, stepMark, stepState } from "./words";
 
 type T = Pick<I18n, "t">;
@@ -67,24 +68,20 @@ export function stepDocParts<S extends Pick<DocSection, "title" | "text" | "sect
   return { shown: [{ title: i18n.t("step.summary"), text, section_id: null }, ...parts.shown], folded: parts.folded };
 }
 
-/** 一步走的格子，跟 pg 详情里的 track 一个排法（words.py STEP_CELLS）：不部署的步没有「已合并」那格。 */
-const STEP_CELLS = ["needs-details", "ready", "in-progress", "merged", "live"] as const;
-
 /** 详情还没到时，照四层数据那一行推出 track，栏头的格子先画上、不跳；候选不在格子上，没有 track。 */
-export function rowTrack(row: Pick<StepRow, "state" | "no_deploy">): { state: string }[] {
+export function rowTrack(row: DeliveryState): { state: string }[] {
   if (row.state === "candidate") return [];
-  return STEP_CELLS.filter((state) => !(row.no_deploy && state === "merged")).map((state) => ({ state }));
+  return stepCells(row).map((state) => ({ state }));
 }
 
-/** 格子里一格的名字（track[].state）：不部署的步最后一格是「已完成」，不叫「已部署」。 */
-export function cellName(i18n: T, state: string, noDeploy: boolean): string {
-  return stepState(i18n, noDeploy && state === "live" ? "done" : state);
+/** 格子里一格的名字（track[].state）：最后一格按终点叫「已发布」「已部署」或「已完成」。 */
+export function cellName(i18n: T, state: string, step: Delivery): string {
+  return stepState(i18n, cellKey(state, step));
 }
 
-/** 一步此刻在哪格（StepRow.state 加 no_deploy）：不部署的步合并就是「已完成」。 */
-export function stepStateName(i18n: T, step: Pick<StepRow, "state" | "no_deploy">): string {
-  if (isDone(step)) return stepState(i18n, step.no_deploy ? "done" : "live");
-  return stepState(i18n, step.state);
+/** 一步此刻在哪格（StepRow.state 加两个开关）：到终点的写终点名。 */
+export function stepStateName(i18n: T, step: DeliveryState): string {
+  return stepState(i18n, stateKey(step));
 }
 
 /** 需求栏的名字：零碎修补、候选、待跟进、待部署清单按界面语言，需求照原文标题，找不到写短名。 */
@@ -154,10 +151,10 @@ export function stepLook(
  */
 export type TrackCell = "passed" | "ahead" | "done" | "merged" | "blocked" | "current";
 
-type Tracked = Blockable & Pick<StepRow, "no_deploy"> & { track: { state: string }[] };
+type Tracked = Blockable & Pick<StepRow, "no_deploy" | "no_release"> & { track: { state: string }[] };
 
 /** 此刻在第几格：不部署的步合并了（state 还是 merged）算最后那格「已完成」；不在格子上（候选）是 -1。 */
-export function trackIndex(step: Pick<Tracked, "state" | "no_deploy" | "track">): number {
+export function trackIndex(step: Pick<Tracked, "state" | "no_deploy" | "no_release" | "track">): number {
   const state = step.no_deploy && step.state === "merged" ? "live" : step.state;
   return step.track.findIndex((cell) => cell.state === state);
 }
@@ -253,7 +250,7 @@ export interface Stage {
 }
 
 export type StageStep = Blockable &
-  Pick<StepRow, "no_deploy"> &
+  Pick<StepRow, "no_deploy" | "no_release"> &
   Pick<
     StepData,
     | "track"
@@ -287,7 +284,7 @@ const FACT_ORDER: readonly StageFact[] = [
 ];
 
 /** 开工了：已开工、已合并、走完了。 */
-function begun(step: Pick<StepRow, "state" | "no_deploy">): boolean {
+function begun(step: Pick<StepRow, "state" | "no_deploy" | "no_release">): boolean {
   return step.state === "in-progress" || step.state === "merged" || isDone(step);
 }
 

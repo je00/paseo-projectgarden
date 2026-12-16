@@ -127,37 +127,35 @@ describe("段名跟界面语言走", () => {
   });
 });
 
-describe("五格的格子名", () => {
-  const FIVE = ["needs-details", "ready", "in-progress", "merged", "live"];
+describe("格子名", () => {
+  const SIX = ["needs-details", "ready", "in-progress", "merged", "deployed", "live"];
+  const DEPLOY = { no_deploy: false, no_release: true };
+  const NONE = { no_deploy: true, no_release: true };
+  const BOTH = { no_deploy: false, no_release: false };
 
-  test("中文界面：部署的五格、不部署的四格（最后一格叫已完成）", () => {
-    assert.deepEqual(
-      FIVE.map((s) => cellName(ZH, s, false)),
-      ["已登记", "已细化", "已开工", "已合并", "已部署"],
-    );
-    assert.deepEqual(
-      FIVE.filter((s) => s !== "merged").map((s) => cellName(ZH, s, true)),
-      ["已登记", "已细化", "已开工", "已完成"],
-    );
+  test("中文界面：格子名按组合，最后一格叫已部署、已完成或已发布", () => {
+    const cases: [typeof DEPLOY, string[]][] = [
+      [DEPLOY, ["已登记", "已细化", "已开工", "已合并", "已部署"]],
+      [NONE, ["已登记", "已细化", "已开工", "已完成"]],
+      [BOTH, ["已登记", "已细化", "已开工", "已合并", "已部署", "已发布"]],
+    ];
+    for (const [step, names] of cases)
+      assert.deepEqual(rowTrack({ state: "ready", ...step }).map((c) => cellName(ZH, c.state, step)), names);
+    assert.deepEqual(rowTrack({ state: "candidate", ...DEPLOY }), []);
   });
 
-  test("英文界面：格子名没有中文；不部署的最后一格是 Completed", () => {
-    for (const noDeploy of [false, true])
-      for (const s of FIVE) assert.doesNotMatch(cellName(EN, s, noDeploy), CJK);
-    assert.equal(cellName(EN, "live", true), "Completed");
-    assert.equal(cellName(EN, "live", false), "Deployed");
+  test("英文界面：格子名没有中文；终点是 Completed、Deployed 或 Released", () => {
+    for (const step of [DEPLOY, NONE, BOTH]) for (const s of SIX) assert.doesNotMatch(cellName(EN, s, step), CJK);
+    assert.equal(cellName(EN, "live", NONE), "Completed");
+    assert.equal(cellName(EN, "live", DEPLOY), "Deployed");
+    assert.equal(cellName(EN, "live", BOTH), "Released");
   });
 
-  test("加载中照四层数据那一行推格子：部署的五格、不部署的四格，候选没有格子（跟 pg 的 track 一样）", () => {
-    assert.deepEqual(rowTrack({ state: "ready", no_deploy: false }).map((c) => c.state), FIVE);
-    assert.deepEqual(rowTrack({ state: "ready", no_deploy: true }).map((c) => c.state), FIVE.filter((s) => s !== "merged"));
-    assert.deepEqual(rowTrack({ state: "candidate", no_deploy: false }), []);
-  });
-
-  test("一步此刻在哪格：不部署的合并就算已完成", () => {
-    assert.equal(stepStateName(ZH, { state: "merged", no_deploy: true }), "已完成");
-    assert.equal(stepStateName(ZH, { state: "merged", no_deploy: false }), "已合并");
-    assert.equal(stepStateName(EN, { state: "live", no_deploy: false }), "Deployed");
+  test("一步此刻在哪格：不部署不发布的合并就算已完成，要发布的已部署还没完", () => {
+    assert.equal(stepStateName(ZH, { state: "merged", ...NONE }), "已完成");
+    assert.equal(stepStateName(ZH, { state: "merged", ...DEPLOY }), "已合并");
+    assert.equal(stepStateName(ZH, { state: "deployed", ...BOTH }), "已部署");
+    assert.equal(stepStateName(EN, { state: "live", ...BOTH }), "Released");
   });
 });
 
@@ -331,7 +329,7 @@ describe("步骤详情：领不了的待开工去蓝（需求「待开工按可�
     assert.deepEqual(track.map((_, i) => trackCell({ ...plain!, track }, i)), ["current", "ahead"]);
   });
   test("前置步、后续步的小方块：待开工但此刻领不了的画灰框，查不到四层数据的照后续步等不等它", () => {
-    const link = (state: string) => ({ step: "a", name: "A", req: null, state, no_deploy: false });
+    const link = (state: string) => ({ step: "a", name: "A", req: null, state, no_deploy: false, no_release: true });
     const [ok, blocked, coded] = rows([
       { state: "ready", action: START },
       { state: "ready", blocked: { code: "full", used: 1, limit: 1 } },

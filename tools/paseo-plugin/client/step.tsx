@@ -341,7 +341,7 @@ function linksOf(data: Layers, project: string, refs: StepRef[]): StepLink[] {
   const rows = rowsOf(data, project);
   return refs.map((ref) => {
     const row = rows.find((r) => r.step === ref.step);
-    return { ...ref, state: row?.state ?? "needs-details", no_deploy: row?.no_deploy ?? false };
+    return { ...ref, state: row?.state ?? "needs-details", no_deploy: row?.no_deploy ?? false, no_release: row?.no_release ?? true };
   });
 }
 
@@ -999,7 +999,7 @@ function StepBody({ project, step }: { project: string; step: StepData & { live?
   return (
     <View style={styles.stages}>
       {stages.map((stage, index) => {
-        const label = cellName(i18n, stage.state, step.no_deploy);
+        const label = cellName(i18n, stage.state, step);
         const facts = stage.facts.length ? stage.facts.map(fact) : null;
         if (stage.place === "current") {
           return (
