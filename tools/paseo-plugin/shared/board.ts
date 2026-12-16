@@ -695,7 +695,7 @@ export const projectDataRpc = defineRpc({
 
 /**
  * 起会话的按钮：规划、开工、接手、重派、澄清、细化、部署、配置，计划同步冲突的「处理」，配测试健康的「配置」，
- * 待消化页的「消化」，项目数据页顶上的「复盘」、发布记录处的「配发布方式」（configure-release），想法和待决策的候选上的「立项」，候选页的「分流」，想法段头的「归类立项」（group），
+ * 待消化页的「消化」，项目数据页顶上的「复盘」、发布记录处的「配发布方式」（configure-release），「发布」段入口卡和待发布清单上的「发布」（release），想法和待决策的候选上的「立项」，候选页的「分流」，想法段头的「归类立项」（group），
  * 等你答复、等你去办和待消化单条上的「讨论」（discuss）。
  */
 export const DISPATCH_KINDS = [
@@ -708,6 +708,7 @@ export const DISPATCH_KINDS = [
   "deploy",
   "configure",
   "configure-release",
+  "release",
   "sync",
   "health",
   "initial-commit",
@@ -798,7 +799,7 @@ export function isPlanKind(kind: string | undefined): kind is PlanKind {
   );
 }
 
-/** 会话标签 pg.key。规划会话用它标明项目，互斥按下面的占位算。做一步的按步，部署、配置、配测试健康按项目。 */
+/** 会话标签 pg.key。规划会话用它标明项目，互斥按下面的占位算。做一步的按步，部署、配置、发布、配测试健康按项目。 */
 export function sessionKey(kind: DispatchKind, project: string, step?: string | null): string {
   if (isStepKind(kind)) return `step:${project}/${step ?? ""}`;
   if (isPlanKind(kind)) return `plan:${project}`;

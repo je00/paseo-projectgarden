@@ -41,6 +41,7 @@ import { cellMode, cellOf, modeChain, type ModeSettings } from "../shared/modes"
 import type { I18n } from "./i18n";
 import { INPUT_ONE_LINE, type InputBounds } from "./inbox-store";
 import { effortFor } from "./picker";
+import type { ReleaseGroup } from "./release-list";
 import type { DeployGroup } from "./sections";
 import { presetNoteText, providerIssueText, reasonText, rowName, valueIssueText, valueLabel } from "./texts";
 
@@ -56,6 +57,8 @@ export interface DispatchAsk extends DispatchSubject {
   idle?: { title: string; agentId: string } | null;
   /** 部署：本次带部署的步，按需求分组，弹框里列出来。 */
   deploy?: DeployGroup[];
+  /** 发布：待发布清单按需求分组（步带受影响的发布目标），弹框里列目标和步；版本号不在这算，由会话跑 pg release status。 */
+  release?: ReleaseGroup[];
   /** 开工、接手：这一步中了哪几个困难判定项（StepRow.hits），模型来源下面写「困难原因：…」。 */
   hits?: number[] | null;
   /** 派出去了（服务端回了成）以后要做的：选择模式里立项完退出选择模式。 */

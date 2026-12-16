@@ -939,7 +939,7 @@ const HOVER_INTENT_MS = 80;
 type SetTimeout = typeof setTimeout;
 type HoverTimer = ReturnType<SetTimeout>;
 
-function useActionPrefetch(
+export function useActionPrefetch(
   kind: DispatchKind | null,
   project: string,
   step: string | undefined,

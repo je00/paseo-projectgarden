@@ -101,6 +101,7 @@ import { ModelPicker } from "./modelpicker";
 import { ApplyBox, useApplyToConfig } from "./dispatch-apply";
 import { openModelTable } from "./models";
 import { pickerHeight } from "./picker";
+import { type ReleaseGroup, releaseTargets } from "./release-list";
 import type { DeployGroup } from "./sections";
 import { makeStyles, type Styles } from "./style";
 import { useBoxHeight } from "./textbox";
@@ -133,13 +134,20 @@ export function useDispatchBusy(store: DispatchStore, reservation: SessionReserv
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
 
-/** 部署弹框里「本次待部署」：按需求分组列步名，多了在框里滚。 */
-function DeployList({ groups, styles }: { groups: DeployGroup[]; styles: Styles }) {
+/**
+ * 部署弹框里「本次待部署」、发布弹框里「本次待发布」加受影响的发布目标：按需求分组列步名，多了在框里滚。
+ * 发布的圆点用发布色，跟待发布清单一样。
+ */
+function StepGroups({ groups, release = false, styles }: { groups: (DeployGroup | ReleaseGroup)[]; release?: boolean; styles: Styles }) {
   const i18n = useI18n();
   const total = groups.reduce((n, g) => n + g.steps.length, 0);
+  const targets = release ? releaseTargets({ groups }) : [];
   return (
     <View style={{ gap: 6 }}>
-      <Text style={styles.small}>{i18n.t("dispatch.deployCount", { count: total })}</Text>
+      <Text style={styles.small}>{i18n.t(release ? "dispatch.releaseCount" : "dispatch.deployCount", { count: total })}</Text>
+      {targets.length ? (
+        <Text style={styles.small}>{i18n.t("project.release.targets", { names: targets.join(i18n.t("project.release.sep")) })}</Text>
+      ) : null}
       <ScrollView
         style={{ maxHeight: 128, borderWidth: 1, borderColor: styles.rule.backgroundColor, borderRadius: 6 }}
         contentContainerStyle={{ paddingVertical: 6, paddingHorizontal: 10, gap: 6 }}
@@ -150,7 +158,7 @@ function DeployList({ groups, styles }: { groups: DeployGroup[]; styles: Styles 
             <Text style={[styles.small, { fontWeight: "600" }]}>{group.title ?? i18n.t("common.noun.fixes")}</Text>
             {group.steps.map((step) => (
               <View key={step.step} style={[styles.row, { gap: 6 }]}>
-                <View style={[styles.dot, { backgroundColor: styles.p.mergedText }]} />
+                <View style={[styles.dot, { backgroundColor: release ? styles.p.releaseText : styles.p.mergedText }]} />
                 <Text style={[styles.name, { fontSize: 13 }]}>{step.name}</Text>
               </View>
             ))}
@@ -176,9 +184,10 @@ function DraftNote({ draft, styles }: { draft: string; styles: Styles }) {
   );
 }
 
-/** 弹框正文顶上跟着这次派的东西：部署列本次带的步，讨论写带过去的草稿。 */
+/** 弹框正文顶上跟着这次派的东西：部署、发布列本次带的步（发布加目标），讨论写带过去的草稿。 */
 function AskExtras({ ask, styles }: { ask: DispatchAsk; styles: Styles }) {
-  if (ask.kind === "deploy" && ask.deploy?.length) return <DeployList groups={ask.deploy} styles={styles} />;
+  if (ask.kind === "deploy" && ask.deploy?.length) return <StepGroups groups={ask.deploy} styles={styles} />;
+  if (ask.kind === "release" && ask.release?.length) return <StepGroups groups={ask.release} release styles={styles} />;
   if (ask.kind === "discuss" && ask.draft) return <DraftNote draft={ask.draft} styles={styles} />;
   return null;
 }

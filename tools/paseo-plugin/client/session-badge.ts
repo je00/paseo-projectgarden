@@ -63,6 +63,7 @@ const ROLE_OF_KIND: Readonly<Record<string, SessionRole>> = {
   sync: "maintenance",
   configure: "maintenance",
   "configure-release": "release",
+  release: "release",
   health: "maintenance",
   "initial-commit": "maintenance",
 };
@@ -81,6 +82,7 @@ export type BadgeTask =
   | "sync"
   | "configure"
   | "configureRelease"
+  | "release"
   | "health"
   | "initialCommit";
 
@@ -94,6 +96,7 @@ const TASK_OF_KIND: Readonly<Record<string, BadgeTask>> = {
   sync: "sync",
   configure: "configure",
   "configure-release": "configureRelease",
+  release: "release",
   health: "health",
   "initial-commit": "initialCommit",
 };

@@ -55,7 +55,7 @@ test("挂工具只认本插件规划场景，执行时重读场景和项目标�
   const tools = await f.open(f.planner.labels);
   assert.deepEqual(tools.map((t) => t.name), ["pg_sessions", "pg_dispatch", "pg_deploy", "pg_archive", "pg_finish"]);
   for (const [name, invalid] of [
-    ["pg_dispatch", [{ kind: "deploy" }, { kind: "start" }, { kind: "resume", step: "" }]],
+    ["pg_dispatch", [{ kind: "deploy" }, { kind: "release", step: "work" }, { kind: "start" }, { kind: "resume", step: "" }]],
     ["pg_archive", [{}, { step: "work", deploy: true }, { deploy: true }]],
     ["pg_deploy", [{}, { action: "finish", error: "" }, { action: "finish", error: "a".repeat(501) }, { action: "start", project: "other" }]],
   ] as const) {

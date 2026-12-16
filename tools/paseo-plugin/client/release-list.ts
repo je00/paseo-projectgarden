@@ -1,5 +1,5 @@
 // 待发布清单（不碰界面，离线测试直接引）：「发布」段顶上的入口卡写什么、清单按需求分组读 pg 给的 release_list、
-// 受影响的发布目标怎么写、落地行版本胶囊选哪个版本、悬停列哪些目标。第 1 期只浏览：不派会话、不进「等你处理」。
+// 受影响的发布目标怎么写、落地行版本胶囊选哪个版本、悬停列哪些目标。不进「等你处理」；派发布会话的按钮在 client/release-button.tsx。
 import type { DeployList, ProjectDetail, Release } from "../shared/board";
 import type { I18n } from "./i18n";
 import { FIXES } from "./words";

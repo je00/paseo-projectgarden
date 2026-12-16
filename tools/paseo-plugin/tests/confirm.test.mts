@@ -129,6 +129,7 @@ describe("打开时", () => {
       deploy: [beta, "deploy", unsetDeploy],
       configure: [beta, "deploy", unsetDeploy],
       "configure-release": [beta, "deploy", unsetDeploy],
+      release: [beta, "deploy", unsetDeploy],
       health: [beta, "deploy", unsetDeploy],
       "initial-commit": [beta, "deploy", unsetDeploy],
       start: [big, "backend/hard", "模型表：后端 · 困难"],

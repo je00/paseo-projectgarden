@@ -5,7 +5,7 @@ import { basename, join, resolve as resolvePath } from "node:path";
 import { type ProjectLang, projectLang } from "./i18n/lang";
 import { git } from "./pg";
 
-export type ReadFirst = Partial<Record<"plan" | "step" | "deploy", string[]>>;
+export type ReadFirst = Partial<Record<"plan" | "step" | "deploy" | "release", string[]>>;
 
 export interface PortfolioProject {
   /** 配置里的 name，就是 pg groups 里项目的 name。 */
