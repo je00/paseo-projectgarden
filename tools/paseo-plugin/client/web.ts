@@ -367,6 +367,7 @@ interface QueryNode {
 }
 
 interface QueryDocument {
+  activeElement?: { blur?(): void } | null;
   querySelectorAll(selector: string): ArrayLike<QueryNode>;
   getElementById(id: string): QueryNode | null;
   contains(node: unknown): boolean;
@@ -381,13 +382,15 @@ const queryDoc = () => {
 
 /**
  * 点 id 是 box 的节点（隐藏 Markdown 的外框，RN 的 nativeID）里地址是 url 的那张图（或包着它的按钮）：点到了回 true，还没画出来回 false。
- * 只在这一框里找：卡上的图用的是同一个缓存地址，整页找会点到卡自己（实测 12-16）。
+ * 只在这一框里找：卡上的图用的是同一个缓存地址，整页找会点到卡自己（实测 12-16）。点之前让此刻的焦点（用户点的图卡）失焦：
+ * 宿主浮窗关掉时把焦点还给它、浏览器顺带把它滚进视野，宽弹窗的滚动位置就跳了。
  */
 export function clickImage(url: string, box: string): boolean {
-  const scope = queryDoc()?.getElementById(box);
-  const node = Array.from(scope?.querySelectorAll?.("img") ?? []).find((img) => img.getAttribute?.("src") === url);
+  const doc = queryDoc();
+  const node = Array.from(doc?.getElementById(box)?.querySelectorAll?.("img") ?? []).find((img) => img.getAttribute?.("src") === url);
   const button = node?.closest?.('[role="button"]') ?? node;
   if (typeof button?.click !== "function") return false;
+  doc?.activeElement?.blur?.();
   button.click();
   return true;
 }
@@ -468,17 +471,22 @@ export const ESCAPE_GRACE_MS = 400;
 
 /**
  * 宿主浮窗开着、或关掉不到 ESCAPE_GRACE_MS 时，Esc 的松开和长按重复在 window 捕获阶段吞掉，宽弹窗就不跟着关。
- * 宿主在 window 捕获阶段就吃掉 Esc 的按下（实测 12-16），看不到按下，只能照浮窗最后一次还在的时刻（lastOpen，没开过是 0）算。
+ * 宿主浮窗挂上后在 window 捕获阶段吃 Esc 的按下（实测 12-16），所以要在点图前挂上，赶在它前面看到按下：看到了就一直吞到松开（长按也算）；
+ * 没看到只能照浮窗最后一次还在的时刻（lastOpen，没开过是 0）算。onUp：每一下 Esc 松开（桥接拿它当「还没认出浮窗就关了」）。
  * 返回撤掉的函数：再留 ESCAPE_GRACE_MS 才真撤（浮窗刚关、桥接就卸了，松开还没到）。
  */
-export function guardEscapeUp(lastOpen: () => number, now: () => number = Date.now, later: Later = realLater): () => void {
+export function guardEscapeUp(lastOpen: () => number, onUp?: () => void, now: () => number = Date.now, later: Later = realLater): () => void {
   const recent = () => lastOpen() > 0 && now() - lastOpen() < ESCAPE_GRACE_MS;
   const offs = [
     listen("keydown", (event) => {
-      if (event.key === "Escape" && event.repeat && recent()) event.stopImmediatePropagation?.();
+      if (event.key !== "Escape" || !recent()) return;
+      if (event.repeat) event.stopImmediatePropagation?.();
+      else swallowEscapeUp();
     }),
     listen("keyup", (event) => {
-      if (event.key === "Escape" && recent()) event.stopImmediatePropagation?.();
+      if (event.key !== "Escape") return;
+      if (recent()) event.stopImmediatePropagation?.();
+      onUp?.();
     }),
   ];
   return () => void later(() => offs.forEach((off) => off()), ESCAPE_GRACE_MS);

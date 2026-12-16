@@ -54,22 +54,34 @@ function Bridge({ item, onFail, onClose }: { item: AttachmentLike; onFail(): voi
     let clicked = false;
     let opened: unknown = null;
     let seen = 0;
+    let done = false;
     const offFocus = guardFocus();
-    const offEscape = guardEscapeUp(() => seen);
+    // 点下去起就当浮窗在开：宿主异步挂上，认出它之前（约 30 毫秒）就按 Esc 关掉的，算看完了，不降级
+    const offEscape = guardEscapeUp(() => seen, () => opened || !clicked || finish(calls.current.onClose));
     let timer: Timer | undefined;
     const cleanup = () => {
+      if (done) return;
+      done = true;
       if (timer !== undefined) clearTimeout(timer);
       offFocus();
       offEscape();
     };
+    const finish = (next: () => void) => {
+      if (done) return;
+      cleanup();
+      next();
+    };
     const tick = () => {
       if (!opened) {
-        clicked ||= clickImage(url, box);
+        if (!clicked && clickImage(url, box)) {
+          clicked = true;
+          seen = Date.now();
+        }
         opened = clicked ? newModal(before) : null;
-        if (!opened && Date.now() > deadline) return void (cleanup(), calls.current.onFail());
+        if (!opened && Date.now() > deadline) return finish(calls.current.onFail);
       }
       if (opened) {
-        if (!inPage(opened)) return void (cleanup(), calls.current.onClose());
+        if (!inPage(opened)) return finish(calls.current.onClose);
         seen = Date.now();
       }
       timer = setTimeout(tick, opened ? WATCH_MS : POLL_MS);
