@@ -201,7 +201,7 @@ export function activeHoverStage(hoverStage: RunStage | null, compact: boolean, 
 /** 悬浮高亮的色调：运行蓝、成功绿、警告橙。 */
 export type HoverTone = "info" | "merged" | "warning";
 
-/** 悬浮高亮的色调：有等回话的跟警告橙，上线是成功绿，规划和开发是运行蓝。 */
+/** 悬浮高亮的色调：有等回话的跟警告橙，部署是成功绿，规划和开发是运行蓝。 */
 export function stageHoverTone(stage: RunStage, waiting = false): HoverTone {
   if (waiting) return "warning";
   return stage === "deploy" ? "merged" : "info";
@@ -276,7 +276,7 @@ function stepTitle(data: Layers, project: string, step: string): string {
 
 /**
  * 一条进行中写成两行：开发步写步名、所属需求（零碎修补）；规划写需求名或任务名，第二行是任务类型短签加去掉项目名的会话标题；
- * 上线写上线会话（命令行上线写「命令行上线」），第二行是待上线几步、顺手上线。
+ * 部署写部署会话（命令行部署写「命令行部署」），第二行是待部署几步、顺手部署。
  */
 export function runRow(i18n: T, item: RunItem, data: Layers, name: string): RunRow {
   const { terminal, agentId, waiting, askCount, jumpAgentId } = item;

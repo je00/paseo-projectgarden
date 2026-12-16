@@ -17,7 +17,7 @@ import { GARDEN_NODE, type GardenNode, nodeSpot, PROJECT_TIMELINE, RAIL_NODE, ty
 export type TrackStep = Blockable & Pick<StepRow, "no_deploy"> & { track: { state: string }[] };
 
 /**
- * 栏头标题行右端的色签：此刻这格的名字，都是「淡底 + 1px 细边 + 语义色字」。此刻这格主题主色淡底主色字，停在「已合并」（等上线）的
+ * 栏头标题行右端的色签：此刻这格的名字，都是「淡底 + 1px 细边 + 语义色字」。此刻这格主题主色淡底主色字，停在「已合并」（等部署）的
  * 浅一档成功色淡底成功色字；领不了的「已细化」和需求没澄清的「已登记」中性灰底、明显灰描边、加粗深灰字（不带色相）；走完了终点那格
  * 成功色淡底、浓一档的成功色边、成功色字。不在格子上（候选）不画。
  */

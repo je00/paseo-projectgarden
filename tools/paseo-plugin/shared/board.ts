@@ -71,7 +71,7 @@ export type RowStage = (typeof ROW_STAGES)[number];
 const askSchema = z.object({ agent: z.string(), count: z.number(), title: z.string(), session: z.string().nullable() });
 export type Ask = z.infer<typeof askSchema>;
 
-/** 「项目」层的一行：一条需求、一个项目的零碎修补，或按项目算的上线、配置。 */
+/** 「项目」层的一行：一条需求、一个项目的零碎修补，或按项目算的部署、配置。 */
 const rowSchema = z.object({
   /**
    * 项目时间轴段由 pg 推。立项有待澄清的需求，也有已敲定的零步需求。项目配置行是 null。实时叠加只在一处改段：
@@ -85,14 +85,14 @@ const rowSchema = z.object({
   project: z.string(),
   kind: z.enum(["requirement", "fix", "deploy", "configure"]),
   req: z.string().optional(),
-  /** 需求的标题；零碎修补没有（界面写「零碎修补」），上线、配置是项目名。 */
+  /** 需求的标题；零碎修补没有（界面写「零碎修补」），部署、配置是项目名。 */
   title: z.string().optional(),
   completed: z.string().optional(),
   nonurgent_items: z.array(inboxItemSchema).optional(),
   /** 这一行等你的事（照总览 waiting 的先后），只用 code 和 action：实时叠加层收掉过期的回话、重派用；旧版 pg 没给当空的。 */
   waiting: z.array(z.object({ code: z.string(), action: actionSchema.nullable() })).default([]),
   /**
-   * 「上线」段顶上入口卡「上线中」：在跑的 Paseo 上线会话的会话号（命令行在上线时没有）。
+   * 「部署」段顶上入口卡「部署中」：在跑的 Paseo 部署会话的会话号（命令行在部署时没有）。
    * 需求行「细化中」：在拆它的规划会话的会话号（pg 不给，实时叠加层填）。
    */
   session_id: z.string().nullable().optional(),
@@ -134,13 +134,13 @@ const overviewProjectSchema = z.object({
   waiting_count: z.number().optional(),
   requirements_count: z.number().optional(),
   progress: progressSchema.extend({ open_requirements: z.number() }).optional(),
-  /** 项目正在上线（上线会话在跑或有仓库持上线锁）；旧版 pg 没给当否。 */
+  /** 项目正在部署（部署会话在跑或有仓库持部署锁）；旧版 pg 没给当否。 */
   deploying: z.boolean().default(false),
   zero_commit: z.boolean().default(false),
 });
 export type OverviewProject = z.infer<typeof overviewProjectSchema>;
 
-/** 一件等你的事：上线、配置按项目，澄清按需求，去办挡着几步，回话、重派按步。 */
+/** 一件等你的事：部署、配置按项目，澄清按需求，去办挡着几步，回话、重派按步。 */
 const waitingSchema = z.object({
   project: z.string(),
   req: z.string().nullable(),
@@ -148,7 +148,7 @@ const waitingSchema = z.object({
   /** 等你做什么，等于 action.id。 */
   code: z.string(),
   action: actionSchema.nullable(),
-  /** 用户内容原文：澄清是追问段，回话是会话说的话（没有是空），去办是事项，重派是会话报的错（可空）；上线、配置没有。 */
+  /** 用户内容原文：澄清是追问段，回话是会话说的话（没有是空），去办是事项，重派是会话报的错（可空）；部署、配置没有。 */
   detail: z.string().nullable().default(null),
   /** 重派的原因：merge-failed、session-error。 */
   reasons: z.array(z.string()).default([]),
@@ -366,8 +366,8 @@ export type GraphEdge = Graph["edges"][number];
 export type GraphOverlap = Graph["overlaps"][number];
 
 /**
- * pg 算好的待上线清单：只收整步已合并、要上线的步（不上线的项目、多仓只合了部分分支的给空）。total 是步数；
- * outside 是不在上线段的组里的步数，outside_stages 是这些组的段（按时间轴先后）；groups 照计划先后一条需求一组，
+ * pg 算好的待部署清单：只收整步已合并、要部署的步（不部署的项目、多仓只合了部分分支的给空）。total 是步数；
+ * outside 是不在部署段的组里的步数，outside_stages 是这些组的段（按时间轴先后）；groups 照计划先后一条需求一组，
  * 零碎修补一组排最后（req、title 是 null），stage 是这一组的行在时间轴上的段，步按短名排。
  */
 const deployListSchema = z.object({
@@ -388,7 +388,7 @@ export type DeployList = z.infer<typeof deployListSchema>;
 const projectDetailSchema = z.object({
   id: z.string(),
   no_deploy: z.boolean(),
-  /** 仅每个需上线的仓库均配置自动上线时为真。旧版 pg 没给则不可自动上线。 */
+  /** 仅每个需部署的仓库均配置自动部署时为真。旧版 pg 没给则不可自动部署。 */
   deploy_auto: z.boolean().optional(),
   unavailable_agents: z.array(z.string()),
   requirements: z.array(requirementSchema),
@@ -406,9 +406,9 @@ const projectDetailSchema = z.object({
   ideas: z.object({ count: z.number(), items: z.array(ideaSchema) }).default({ count: 0, items: [] }),
   nonurgent: inboxListSchema,
   resolved: inboxListSchema,
-  /** 按上线会话名对上的会话（含空闲的）；旧版 pg 没给当空的。 */
+  /** 按部署会话名对上的会话（含空闲的）；旧版 pg 没给当空的。 */
   deploy_sessions: z.array(sessionLinkSchema).default([]),
-  /** 待上线清单（看板各处只读这一份，经 client/sections.ts deployListIn）；旧版 pg 没给当全空。 */
+  /** 待部署清单（看板各处只读这一份，经 client/sections.ts deployListIn）；旧版 pg 没给当全空。 */
   deploy_list: deployListSchema.default({ total: 0, outside: 0, outside_stages: [], groups: [] }),
   /** 并行步骤上限：占了几个、本机生效的上限（跟 pg limit show 的 used、effective 一个数）；旧版 pg 没给。 */
   seats: z.object({ used: z.number(), limit: z.number() }).optional(),
@@ -475,8 +475,8 @@ export const stepDataSchema = stepRowSchema.extend({
   project: z.object({ id: z.string(), name: z.string() }),
   kind: z.string(),
   /**
-   * 这一步走的几格（不上线的没有 merged），字由界面按 state 出。at：到这一格的时刻（Unix 秒），没到、没留下记录、上线早于合并的是 null；
-   * tag：已上线那格选中的上线标签名，别的格、没有的是 null。旧版 pg 没给的都当 null。
+   * 这一步走的几格（不部署的没有 merged），字由界面按 state 出。at：到这一格的时刻（Unix 秒），没到、没留下记录、部署早于合并的是 null；
+   * tag：已部署那格选中的部署标签名，别的格、没有的是 null。旧版 pg 没给的都当 null。
    */
   track: z.array(z.object({ state: z.string(), at: z.number().nullable().default(null), tag: z.string().nullable().default(null) })),
   session: z.object({
@@ -505,7 +505,7 @@ export const stepDataSchema = stepRowSchema.extend({
   dependents: z.array(stepLinkSchema).default([]),
   /** 负责细化它的步：范围里点名它步文件的步，不论做没做完（含收进 done/ 的），按短名；旧版 pg 没给当空的，界面照旧读 detailed_by。 */
   detailers: z.array(stepLinkSchema).default([]),
-  /** 这一步的项目正在上线；旧版 pg 没给当否。 */
+  /** 这一步的项目正在部署；旧版 pg 没给当否。 */
   deploying: z.boolean().default(false),
   /** 所属需求的正式附件（attachments 是本步的）；没有、独立步、旧版 pg 没给当空的。 */
   req_attachments: z.array(attachmentSchema).default([]),
@@ -648,7 +648,7 @@ export const projectDataRpc = defineRpc({
 // ---------- 起会话 ----------
 
 /**
- * 起会话的按钮：规划、开工、接手、重派、澄清、细化、上线、配置，计划同步冲突的「处理」，配测试健康的「配置」，
+ * 起会话的按钮：规划、开工、接手、重派、澄清、细化、部署、配置，计划同步冲突的「处理」，配测试健康的「配置」，
  * 待消化页的「消化」，项目数据页顶上的「复盘」，想法和待决策的候选上的「立项」，候选页的「分流」，想法段头的「归类立项」（group），
  * 等你答复、等你去办和待消化单条上的「讨论」（discuss）。
  */
@@ -698,7 +698,7 @@ export interface AutoDeployPreference {
   timing: AutoDeployTiming;
 }
 
-/** 规划框按项目记住自动上线开关与时机，各设备共用主机设置。 */
+/** 规划框按项目记住自动部署开关与时机，各设备共用主机设置。 */
 export const PLAN_AUTO_DEPLOY = defineSettings({
   id: "plan-auto-deploy",
   scope: "host",
@@ -751,7 +751,7 @@ export function isPlanKind(kind: string | undefined): kind is PlanKind {
   );
 }
 
-/** 会话标签 pg.key。规划会话用它标明项目，互斥按下面的占位算。做一步的按步，上线、配置、配测试健康按项目。 */
+/** 会话标签 pg.key。规划会话用它标明项目，互斥按下面的占位算。做一步的按步，部署、配置、配测试健康按项目。 */
 export function sessionKey(kind: DispatchKind, project: string, step?: string | null): string {
   if (isStepKind(kind)) return `step:${project}/${step ?? ""}`;
   if (isPlanKind(kind)) return `plan:${project}`;
@@ -1034,7 +1034,7 @@ export function openAdvance(agent: SessionActivity): boolean {
   return plannerMode(agent.labels) === "advance" && !agent.archivedAt && agent.metadata?.[ADVANCE_DONE] !== true;
 }
 
-/** 会话出错或关闭后，即使还留有子代理或等批的快照也让出上线入口。 */
+/** 会话出错或关闭后，即使还留有子代理或等批的快照也让出部署入口。 */
 export function inlineDeployActive(agent: SessionActivity): boolean {
   const deploy = agent.metadata?.[ADVANCE_DEPLOY] as { inline?: unknown; inProgress?: unknown } | null | undefined;
   return openAdvance(agent) && agent.status !== "error" && agent.status !== "closed"
@@ -1042,8 +1042,8 @@ export function inlineDeployActive(agent: SessionActivity): boolean {
 }
 
 /**
- * 自动推进的顺手上线已经失败、自动重试也用完了（口径照 server/autodeploy.ts 的 attemptSchema）：尽快上线修补一轮后又失败
- * （incident 到 2），统一上线重试一趟又失败（n 到 2）。看板这时把上线还给人：恢复「等你上线」。
+ * 自动推进的顺手部署已经失败、自动重试也用完了（口径照 server/autodeploy.ts 的 attemptSchema）：尽快部署修补一轮后又失败
+ * （incident 到 2），统一部署重试一趟又失败（n 到 2）。看板这时把部署还给人：恢复「等你部署」。
  */
 export function autoDeployExhausted(agent: SessionActivity): boolean {
   const timing = autoDeployTiming(agent.labels);

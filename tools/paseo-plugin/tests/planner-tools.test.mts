@@ -276,7 +276,7 @@ test("回合回话按现场和项目语言排队，本轮收尾时跳过", async
     ["zh", step("work", "in-progress", { mark: "paused", paused_at: 1, paused_reason: "等配置" }), /已暂停.*等配置.*照自动推进规程/],
     ["en", step("work", "in-progress", { claimed: true }), /still holds a seat/],
     ["en", null, /Check the deployment result.*Continue with the auto-advance procedure/i],
-    ["zh", null, /核对上线结果.*照自动推进规程/],
+    ["zh", null, /核对部署结果.*照自动推进规程/],
   ] as [typeof f.state.lang, StepRow | null, RegExp][]) {
     f.state.lang = lang;
     if (row) f.state.row = row;
@@ -387,7 +387,7 @@ test("最后一个子 Agent 静默结束才补发一次，主会话醒来、已�
 test("手动归档派出的会话时唤醒关闭的推进，已收尾、已归档或不相干的规划会话不收回调", async () => {
   for (const [tags, lang, expected] of [
     [labels("start", { "pg.step": "work", "pg.advance": "run" }), "en", /session was archived/],
-    [deployLabels, "zh", /上线会话已被归档/],
+    [deployLabels, "zh", /部署会话已被归档/],
     [labels("deploy", { "pg.advance": "elsewhere" }), "en", null],
   ] as const) {
     const f = setup();
@@ -413,7 +413,7 @@ test("手动归档派出的会话时唤醒关闭的推进，已收尾、已归�
   }
 });
 
-test("收尾拦本轮仍在跑或等批的步骤和上线会话，自动上线须读到最新看板", async () => {
+test("收尾拦本轮仍在跑或等批的步骤和部署会话，自动部署须读到最新看板", async () => {
   for (const [kind, status, permissions, board, lang, code, message] of [
     ["start", "running", [], "unreadable", "en", "finish-sessions-active", /Wait for their callbacks/],
     ["deploy", "idle", [{}], "deploy", "zh", "finish-sessions-active", /等它们的回调/],
@@ -439,7 +439,7 @@ test("收尾拦本轮仍在跑或等批的步骤和上线会话，自动上线�
   }
 });
 
-test("收尾先拦最新的未接管答复，再检查是否待上线", async () => {
+test("收尾先拦最新的未接管答复，再检查是否待部署", async () => {
   for (const timing of [null, "end", "asap"] as const) {
     const f = setup();
     if (timing) {
@@ -477,7 +477,7 @@ test("收尾先拦最新的未接管答复，再检查是否待上线", async ()
   }
 });
 
-test("收尾只拦未接管的答复，全部接管、计划冲突或未勾自动上线时看板离线均可收尾", async () => {
+test("收尾只拦未接管的答复，全部接管、计划冲突或未勾自动部署时看板离线均可收尾", async () => {
   for (const scenario of ["held", "conflict", "unreadable"]) {
     const f = setup();
     f.state.resolved = answered;
@@ -494,7 +494,7 @@ test("收尾只拦未接管的答复，全部接管、计划冲突或未勾自�
   }
 });
 
-test("收尾先标完结，再归档成功上线和已合并工作区，最后分离本轮遗留步骤，不唤醒规划", async () => {
+test("收尾先标完结，再归档成功部署和已合并工作区，最后分离本轮遗留步骤，不唤醒规划", async () => {
   for (const [auto, board, state, archivesDeploy] of [
     [true, "", "merged", true], [false, "", "live", true],
     [true, "deploy", "merged", false], [false, "overview", "merged", false], [false, "deploying", "merged", false],
@@ -579,7 +579,7 @@ test("完结标记写失败时不归档任何工作区", async () => {
   assert.deepEqual(f.archived, []);
 });
 
-test("统一上线记录各仓主干，主干前进后须重试，显式错误优先于待上线清单", async () => {
+test("统一部署记录各仓主干，主干前进后须重试，显式错误优先于待部署清单", async () => {
   const a = "a".repeat(40), b = "b".repeat(40), c = "c".repeat(40);
   const f = setup();
   f.planner.labels["pg.autodeploy"] = "1";
@@ -606,7 +606,7 @@ test("统一上线记录各仓主干，主干前进后须重试，显式错误�
   assert.equal((await f.run("pg_finish")).ok, true);
 });
 
-test("反复拾回保留自动上线时机，从首次计算故障并恢复派活和回调", async () => {
+test("反复拾回保留自动部署时机，从首次计算故障并恢复派活和回调", async () => {
   const f = setup();
   f.planner.labels["pg.autodeploy"] = "1";
   const commands = [{ kind: "start", step: "work" }, { kind: "resume", step: "work" }];

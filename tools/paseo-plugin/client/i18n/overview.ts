@@ -3,12 +3,12 @@
 import type { Mirror } from "./mirror";
 
 const en = {
-  /** 项目行名字下面的一句（有事才写）：合并了没上线的步。 */
+  /** 项目行名字下面的一句（有事才写）：合并了没部署的步。 */
   toDeploy_one: "{{count}} step to deploy",
   toDeploy_other: "{{count}} steps to deploy",
   /** 名字和一句状态并在一起（读屏）。 */
   pair: "{{a}}, {{b}}",
-  /** 按项目算的「等你回话」：上线会话停着。 */
+  /** 按项目算的「等你回话」：部署会话停着。 */
   deploySession: "Deploy session",
   /** 手机总览顶栏右边：进出排序模式（两个以上项目才有）。 */
   sort: {
@@ -37,10 +37,10 @@ const en = {
 type En = typeof en;
 
 const zh: Mirror<En> = {
-  toDeploy_one: "待上线 {{count}} 步",
-  toDeploy_other: "待上线 {{count}} 步",
+  toDeploy_one: "待部署 {{count}} 步",
+  toDeploy_other: "待部署 {{count}} 步",
   pair: "{{a}}，{{b}}",
-  deploySession: "上线会话",
+  deploySession: "部署会话",
   sort: {
     start: "排序",
     done: "完成",

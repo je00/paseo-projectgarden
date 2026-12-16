@@ -2,7 +2,7 @@
 // 按钮不被压窄；会话在跑时按钮写具体在干什么；桌面栏头种子按钮和「规划」隔开、在最窄栏、运行态里不挤掉项目名，手机种子按钮挪到右下角悬浮、三页滚到底让出它；
 // 「想法」段里记想法的框外层画边、「记下」不叠在字上，最窄栏里按钮、占位字不截；想法原地改的外扩框字和操作行一点不挪；
 // 栏头眉标「项目 · 53/66 需求 · 180 步」在最窄栏里放得下，196 宽的左栏里进度行、活跃底行排得下；想法选择模式的勾选框、把手不占字的宽、段头一行不折；英文最窄栏的标签、想法段头按钮不截字；
-// 紧凑时间轴（PROJECT_TIMELINE）的尺寸和三栏栏头齐平、需求行子行的图标槽和立项、澄清、细化的会话子行（自动会话带「AI 拟定」）、「需求」页顶上那排胶囊在最窄栏里排不排得下；上线段入口卡自成一张卡、第二行写来源，待上线只有一个出处。
+// 紧凑时间轴（PROJECT_TIMELINE）的尺寸和三栏栏头齐平、需求行子行的图标槽和立项、澄清、细化的会话子行（自动会话带「AI 拟定」）、「需求」页顶上那排胶囊在最窄栏里排不排得下；部署段入口卡自成一张卡、第二行写来源，待部署只有一个出处。
 // 跑法：npm test。
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -122,7 +122,7 @@ describe("紧凑时间轴（PROJECT_TIMELINE）、三栏栏头、子行、顶上
     assert.ok(Math.max(s.stageName.lineHeight, s.miniButton.height) + 2 * T.headPadY <= T.headMinH, "段头放得下段名和小按钮");
   });
 
-  test("源码：时间轴给 tight、行用 tlRow；胶囊行在「需求」页正文最顶上随正文滚、Pane 没有栏底一条，「其他」组没了；子行共用 parts 的 SubLine 顶齐，立项段会话子行替掉右上灰框，上线中转圈进槽；两条时间轴的节点都走 Rail", () => {
+  test("源码：时间轴给 tight、行用 tlRow；胶囊行在「需求」页正文最顶上随正文滚、Pane 没有栏底一条，「其他」组没了；子行共用 parts 的 SubLine 顶齐，立项段会话子行替掉右上灰框，部署中转圈进槽；两条时间轴的节点都走 Rail", () => {
     const [project, stages, parts, step] = [src("project.tsx"), src("stages.tsx"), src("parts.tsx"), src("step.tsx")];
     const cut = (text: string, a: string, b?: string) => text.slice(text.indexOf(a), b ? text.indexOf(b) : undefined);
     const cases: [string, string, RegExp, boolean][] = [
@@ -136,7 +136,7 @@ describe("紧凑时间轴（PROJECT_TIMELINE）、三栏栏头、子行、顶上
       ["Pane 没有栏底固定的一条", cut(parts, "export function Pane("), /\bbottom\b/, false],
       ["SubLine 顶齐、图标进槽、18 行高", cut(parts, "export function SubLine(", "export function SubDot("), /"flex-start"[\s\S]*styles\.subSlot\}>\{icon\}[\s\S]*lineHeight: PROJECT_ROW\.headLine/, true],
       ["SubLine、SubDot 只在 parts 里一份，项目栏、想法段不各写一套", project + src("ideas.tsx"), /function (SubLine|SubDot|HeldTag)\(/, false],
-      ["进行中、本轮结束、待上线用 SubLine", cut(project, "function RunningLine(", "function stepsOf("), /(<SubLine[\s\S]*){3}/, true],
+      ["进行中、本轮结束、待部署用 SubLine", cut(project, "function RunningLine(", "function stepsOf("), /(<SubLine[\s\S]*){3}/, true],
       ["会话子行：只在跑时转圈，别的状态照 liveColor 的点和字；点了不冒泡、进会话；读屏分回话、前往", cut(parts, "export function SessionSubLine(", "export function GoButton("),
         /sessionSubLine\(i18n, kind[\s\S]*liveColor\(board\.styles, line\.state\)[\s\S]*stopPropagation\(\);\s*board\.openAgent\(session\.id, line\.state === "wait"\)[\s\S]*line\.spin \? <Spinner \/> : <SubDot color=\{color\} \/>[\s\S]*replyA11y[\s\S]*goA11y[\s\S]*onPress=\{open\}/, true],
       ["SubLine 字后面接不收缩的 tail；自动会话的子行 tail 是「AI 拟定」，点了跟子行一样进会话", cut(parts, "export function SubLine(", "export function GoButton("),
@@ -150,7 +150,7 @@ describe("紧凑时间轴（PROJECT_TIMELINE）、三栏栏头、子行、顶上
       ["时间轴需求行不用细化中按钮", project, /DetailingButton/, false],
       ["需求详情零步卡片照旧是细化中按钮", src("requirement.tsx"), /<DetailingButton agentId=\{detailing\} \/>/, true],
       ["候选页待决策行照旧是立项中按钮", src("triage.tsx"), /busyActionLabel\(i18n, "promote"\)/, true],
-      ["上线中转圈进槽", cut(project, "function DeployingRow(", "function ConfigureBanner("), /"flex-start"[\s\S]*styles\.subSlot\}>\s*<Spinner tone="teal" \/>/, true],
+      ["部署中转圈进槽", cut(project, "function DeployingRow(", "function ConfigureBanner("), /"flex-start"[\s\S]*styles\.subSlot\}>\s*<Spinner tone="teal" \/>/, true],
       ["Rail 转圈用共享 Spinner（16 外环、8 圆点）、垫页面底色", cut(stages, "function Rail(", "export function RailSection("), /surface0[\s\S]*<Spinner[\s\S]*size=\{N\.halo\}[\s\S]*ring=\{N\.halo\}[\s\S]*core=\{N\.dot\}/, true],
       ["Rail 园艺图标垫页面底色：在跑外环 28 包 19、静息 22", cut(stages, "function Rail(", "export function RailSection("), /surface0[\s\S]*"garden" in node[\s\S]*mask\(G\.ring\)[\s\S]*<Spinner tone=\{node\.spin\} size=\{G\.ring\} ring=\{G\.ring\} ringW=\{G\.ringW\}>\s*<GardenGlyph icon=\{node\.garden\} size=\{G\.inner\}[\s\S]*mask\(G\.rest\)[\s\S]*<GardenGlyph icon=\{node\.garden\} size=\{G\.rest\}/, true],
       ["StageSection 只给当前段转，蓝转圆心换运行蓝", cut(stages, "export function StageSection("), /turning = stage\.place === "current" \? spin : null[\s\S]*dot: turning === "blue" \? styles\.p\.info : look\.dot[\s\S]*spin: turning/, true],
@@ -167,7 +167,7 @@ describe("紧凑时间轴（PROJECT_TIMELINE）、三栏栏头、子行、顶上
     const cases: [string, string, RegExp][] = [
       ["进行中", cut("function RunningLine(", "function QuietLine("), /onPress=\{ownPress\(onPress\)\}/],
       ["本轮结束、会话空闲（单步细化本轮结束也走它）", cut("function QuietLine(", "function DeployLine("), /onPress=\{ownPress\(onPress\)\}/],
-      ["待上线", cut("function DeployLine(", "function StepSessionLine("), /event\.stopPropagation\(\);\s*if \(only\)/],
+      ["待部署", cut("function DeployLine(", "function StepSessionLine("), /event\.stopPropagation\(\);\s*if \(only\)/],
       ["细化中", cut("function StepSessionLine(", "function stepsOf("), /onPress=\{ownPress\(onStep\)\}/],
       ["等你回话", cut("function StepSessionLine(", "function stepsOf("), /const reply = \(event: GestureResponderEvent\) => \{\s*event\.stopPropagation\(\);/],
     ];
@@ -186,7 +186,7 @@ describe("紧凑时间轴（PROJECT_TIMELINE）、三栏栏头、子行、顶上
       ["需求行、零碎修补行：名下的单步细化子行接在进行中前面；冲这行的提问卡写在第二行、换成步名", cut(project, "function RowView(", "function BlockedStatus("), /stepSessions\(snapshot, row\.project, steps\)[\s\S]*<AskLine ask=\{row\.ask\} name=\{askStep\?\.name\} \/>[\s\S]*\{running\.map[\s\S]*\{detailing\.map\(\(session\) => \([\s\S]*<StepSessionLine/, true],
       ["步骤列表：没开工的步照 stepSession 转圈、步名折两行，在跑给「细化中」，别的给前往会话或回话", cut(requirement, "function StepLine(", "const GO_TO"), /stepSession\(snapshot, project, step\)[\s\S]*const spin = step\.running \|\| session\?\.state === "run"[\s\S]*\{spin \? \([\s\S]*numberOfLines=\{goTo \? 2 : 1\}[\s\S]*session && liveState === "run"[\s\S]*<RunningGoButton[\s\S]*common\.status\.detailing[\s\S]*<GoButton agent=\{goTo\} wait=\{liveState === "wait"\} \/>/, true],
       ["「细化中」小按钮：运行蓝淡底细边，点了不冒泡、进会话", cut(parts, "export function RunningGoButton(", "export function DetailingButton("), /styles\.busy, styles\.busyRun[\s\S]*stopPropagation\(\);\s*board\.openAgent\(agent\.id\)[\s\S]*styles\.busyRunText/, true],
-      ["转圈：进行中运行蓝、上线中浅成功色", cut(parts, "export function Spinner(", "export function liveColor("), /tone === "teal" \? styles\.p\.mergedText : styles\.p\.info;/, true],
+      ["转圈：进行中运行蓝、部署中浅成功色", cut(parts, "export function Spinner(", "export function liveColor("), /tone === "teal" \? styles\.p\.mergedText : styles\.p\.info;/, true],
       ["会话状态字：在跑运行蓝", cut(parts, "export function liveColor(", "export function SubLine("), /state === "run"\) return styles\.p\.infoText/, true],
       ["左栏「进行中 N 步」运行蓝字", cut(parts, "export function ProjectActiveLines(", "export function Badge("), /<Spinner \/>\s*<Text[^>]*color: styles\.p\.infoText/, true],
       ["项目栏「进行中：步名」运行蓝字", cut(project, "function RunningLine(", "function QuietLine("), /color=\{styles\.p\.infoText\}/, true],
@@ -247,7 +247,7 @@ describe("按钮", () => {
       assert.notEqual(label, "进行中", `${kind} 还是笼统的进行中`);
       assert.notEqual(busyActionLabel(EN, kind), busyActionLabel(EN, null), `${kind} 英文还是笼统的`);
     }
-    assert.deepEqual((["clarify", "reassign", "deploy"] as const).map((kind) => busyActionLabel(ZH, kind)), ["澄清中", "重派中", "上线中"]);
+    assert.deepEqual((["clarify", "reassign", "deploy"] as const).map((kind) => busyActionLabel(ZH, kind)), ["澄清中", "重派中", "部署中"]);
   });
 
   test("ActionButton 用它，DeployingButton 能跳会话时还写笼统的「进行中」", () => {
@@ -259,11 +259,11 @@ describe("按钮", () => {
     assert.equal(busyActionLabel(ZH, null), "进行中");
   });
 
-  test("自动推进接管上线时 ActionButton 的上线换成次要描边「手动上线」，中英文都有", () => {
+  test("自动推进接管部署时 ActionButton 的部署换成次要描边「手动部署」，中英文都有", () => {
     const parts = readFileSync(new URL("../client/parts.tsx", import.meta.url), "utf8");
     const action = parts.slice(parts.indexOf("export function ActionButton("), parts.indexOf("export function DiscussButton("));
     assert.match(action, /kind === "deploy" && Boolean\(advanceAutoDeploy\(snapshot, project\)\)[\s\S]*manual \? styles\.buttonPlain [\s\S]*manual \? styles\.buttonPlainText [\s\S]*common\.action\.manualDeploy/);
-    assert.deepEqual([ZH, EN].map((i18n) => i18n.t("common.action.manualDeploy")), ["手动上线", "Manual deploy"]);
+    assert.deepEqual([ZH, EN].map((i18n) => i18n.t("common.action.manualDeploy")), ["手动部署", "Manual deploy"]);
   });
 });
 
@@ -586,12 +586,12 @@ describe("项目进度：栏头眉标（最窄栏）、左栏（196 宽）", () 
   });
 });
 
-describe("上线段：入口卡自成一张卡、第二行写来源（最窄栏）；待上线只有一个出处", () => {
+describe("部署段：入口卡自成一张卡、第二行写来源（最窄栏）；待部署只有一个出处", () => {
   const src = (file: string) => readFileSync(new URL(`../client/${file}`, import.meta.url), "utf8");
   const cut = (text: string, a: string, b: string) => text.slice(text.indexOf(a), text.indexOf(b));
   const project = src("project.tsx");
 
-  test("最窄栏：第二行两块（几步在哪段 ·、待上线清单 ›）中英文各自放得下，外层能折行、只在块间折", () => {
+  test("最窄栏：第二行两块（几步在哪段 ·、待部署清单 ›）中英文各自放得下，外层能折行、只在块间折", () => {
     const room = timelineRowW(R.minW);
     for (const i18n of [ZH, EN])
       for (const [outside, stages] of [[99, ["develop"]], [99, ["promote"]], [199, ["develop"]], [199, ["deliver"]]] as const)
@@ -600,19 +600,19 @@ describe("上线段：入口卡自成一张卡、第二行写来源（最窄栏�
     assert.match(cut(project, "function DeploySourceLine(", "function DeployRowFrame("), /flexWrap: "wrap"[\s\S]*parts\.map[\s\S]*<Text[\s\S]*flexShrink: 1, minWidth: 0/);
   });
 
-  test("源码：上线段返回两张卡（入口卡、整条已合并需求），没有哪样不画那张；等你上线、上线中都把同一个函数的结果放进 second、读屏也念", () => {
+  test("源码：部署段返回两张卡（入口卡、整条已合并需求），没有哪样不画那张；等你部署、部署中都把同一个函数的结果放进 second、读屏也念", () => {
     assert.match(
       cut(project, "export function ProjectBody(", "function EarlierButton("),
       /stage === "deploy"[\s\S]*head \? \(?\s*<Card styles=\{styles\}>\s*<DeployHeadRow[\s\S]*own\.length \? \(?\s*<Card styles=\{styles\} divided>\s*\{rowViews\(own\)\}/,
     );
     assert.match(cut(project, "function DeployingRow(", "function ConfigureBanner("),
       /deploySource\(i18n, list\)[\s\S]*label=\{deployLabel\(i18n, text, source\)\}[\s\S]*second=\{source \? <DeploySourceLine parts=\{source\} project=\{project\} \/> : undefined\}/);
-    // 等你上线的入口卡：自动推进接管时上线时机放在来源行上面，读屏也念
+    // 等你部署的入口卡：自动推进接管时部署时机放在来源行上面，读屏也念
     assert.match(cut(project, "function DeployHeadRow(", "function DeploySourceLine("),
       /deploySource\(i18n, list\)[\s\S]*sourceLine = source \? <DeploySourceLine parts=\{source\} project=\{project\} \/> : null[\s\S]*label=\{deployLabel\(i18n, timing \?[^}]*\}\) : text, source\)\}[\s\S]*second=\{timing \?[\s\S]*\{timing\}<\/Text>\s*\{sourceLine\}[\s\S]*: \(sourceLine \?\? undefined\)\}/);
   });
 
-  test("自动推进接管上线（最窄栏、宽栏，中英文）：英文窄栏按钮折到底部右齐、标题不挤成四行，宽栏和中文照旧并排且不超过两行，非自动上线不变", () => {
+  test("自动推进接管部署（最窄栏、宽栏，中英文）：英文窄栏按钮折到底部右齐、标题不挤成四行，宽栏和中文照旧并排且不超过两行，非自动部署不变", () => {
     const room = timelineRowW(R.minW);
     const chrome = 2 * (styles.button.paddingHorizontal + styles.button.borderWidth);
     // Chrome 实测系统字宽（13 号 600）：改标题或按钮文案先实测再更新
@@ -621,9 +621,9 @@ describe("上线段：入口卡自成一张卡、第二行写来源（最窄栏�
       enHeadWord: 78.4, // Auto-deploy
       enTail199: 116.9, // queued: 199 steps
       enButton: 91.8, // Manual deploy
-      zhTitle4: 99.3, // 待自动上线：4 步
-      zhTitle199: 114.2, // 待自动上线：199 步
-      zhButton: 49.8, // 手动上线
+      zhTitle4: 99.3, // 待自动部署：4 步
+      zhTitle199: 114.2, // 待自动部署：199 步
+      zhButton: 49.8, // 手动部署
     };
     const sideMatch = project.match(/AUTO_DEPLOY_SIDE_W = \{ en: (\d+), zh: (\d+) \}/);
     assert.ok(sideMatch, "应定义 AUTO_DEPLOY_SIDE_W 阈值");
@@ -643,7 +643,7 @@ describe("上线段：入口卡自成一张卡、第二行写来源（最窄栏�
     const enSideRoom = side.en - enButtonW - R.lineGap;
     assert.ok(measured.enHeadWord <= enSideRoom, `英文并排 ${side.en} 时 Auto-deploy 会被截断`);
     assert.ok(measured.enTail199 <= enSideRoom, `英文并排 ${side.en} 时 queued: 199 steps 超过两行（剩 ${enSideRoom}）`);
-    // 英文原文和上线时机每个词不溢出
+    // 英文原文和部署时机每个词不溢出
     const words = (text: string) => text.split(/ |(?<=-)/);
     assert.equal(EN.t("project.autoDeployQueuedCount", { count: 199 }), "Auto-deploy queued: 199 steps");
     assert.equal(EN.t("common.action.manualDeploy"), "Manual deploy");
@@ -657,7 +657,7 @@ describe("上线段：入口卡自成一张卡、第二行写来源（最窄栏�
     assert.match(head, /const stack = Boolean\(auto\) && Boolean\(button\) && autoDeployStack\(rowW, i18n\.lang\);/);
     assert.match(head, /onLayout=\{measure\}[\s\S]*button=\{stack \? null : button\}[\s\S]*\{stack \? <View style=\{\{ flexDirection: "row", justifyContent: "flex-end" \}\}>\{button\}<\/View> : null\}/);
     assert.ok(!/numberOfLines/.test(head), "入口卡的字不截");
-    assert.match(cut(src("requirement.tsx"), "function DeployHead(", "function DeployList("), /auto \? <Text style=\{compact \? styles\.muted : styles\.small\}>\{sub\}<\/Text> : sub/, "待上线清单副标题写时机时整句折行");
+    assert.match(cut(src("requirement.tsx"), "function DeployHead(", "function DeployList("), /auto \? <Text style=\{compact \? styles\.muted : styles\.small\}>\{sub\}<\/Text> : sub/, "待部署清单副标题写时机时整句折行");
   });
 
   test("唯一出处：client 里没有 deployGroups、只有 sections.ts 读 deploy_list；awaitsDeploy 只筛进度条的青段；左栏不看 projectProgress；六处都经 deployListOf", () => {
@@ -673,9 +673,9 @@ describe("上线段：入口卡自成一张卡、第二行写来源（最窄栏�
     const readers: [string, string][] = [
       ["左栏、手机总览", cut(overview, "function RowStatusLine(", "const SPLIT")],
       ["时间轴入口卡", cut(project, "function DeployHeadRow(", "function ConfigureBanner(")],
-      ["待上线清单", cut(requirement, "function DeployHead(", "function DeployList(") + cut(requirement, "function DeployList(", "function PlanLine(")],
+      ["待部署清单", cut(requirement, "function DeployHead(", "function DeployList(") + cut(requirement, "function DeployList(", "function PlanLine(")],
       ["待你处理", cut(parts, "export function projectWaitingWhat(", "export function stepReq(")],
-      ["上线确认弹框", parts],
+      ["部署确认弹框", parts],
       ["步骤详情待办卡", cut(step, "function StepBody(", "const fact =")],
     ];
     for (const [what, text] of readers) assert.match(text, /deployListOf\(data|deployListOf\(board\.data/, what);

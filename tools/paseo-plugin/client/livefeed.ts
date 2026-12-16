@@ -1,8 +1,8 @@
-// 本机会话的实时快照（client/live.ts 的 Live）放在模块里：插件入口开一个带订阅的会话列表，推来一条改一条，组件用 useLive 挑一小块读。
+// 本机会话的实时快照（client/live.ts 的 LiveView）放在模块里：插件入口开一个带订阅的会话列表，推来一条改一条，组件用 useLive 挑一小块读。
 // 等批准只有这一路看得出（useAgent 的快照里看不出来），顶栏按钮也要在入口拿到全部会话，所以不用 useAgents 那几个钩子（探路结论「实时状态怎么取」）。
 // 会话多了或少了、pg 认得的会话粗状态变了（在跑、等回话、出错、本轮结束、空闲之间切换）时让服务端立刻重取一次看板
 // （等一趟新的 pg groups --layers），推给看板页和顶栏按钮，不等轮询：第一次变化立即取，之后 1.5 秒内的变化并成窗口末尾的一次。
-// 分页还没补完、订阅报错到下一份快照之间（断线）的快照标成没拉全（Live.complete）：收提问卡草稿时，列表里没有的会话不当已经没了。
+// 分页还没补完、订阅报错到下一份快照之间（断线）的快照标成没拉全（LiveView.complete）：收提问卡草稿时，列表里没有的会话不当已经没了。
 // 顶栏按钮的增删改也在这里：侧栏的组件会卸载重挂，按钮只能由入口维护（探路结论「跟原计划不一样的」第 6 条）。
 // 这里不引 data.ts、parts.tsx（它们引这里，会绕成圈）：看板页换缓存的钩子在 data.ts useBoard。
 import type { PluginButtonRegistration, PluginClientContext } from "@getpaseo/plugin/client";
@@ -17,7 +17,7 @@ import {
   coarseChanged,
   type Held,
   heldBy,
-  type Live,
+  type LiveView,
   type LiveAgent,
   liveSnapshot,
   needsRuntimeRefresh,
@@ -47,7 +47,7 @@ const RUNTIME_POLL_MS = 30_000;
 /** 会话多了少了、状态变了：第一次立即让服务端重取，之后这么久里的变化并成窗口末尾的一次（一下开好几个会话时不连着取）。 */
 const NUDGE_MS = 1_500;
 
-let live: Live = NOT_READY;
+let live: LiveView = NOT_READY;
 let board: Layers | null = null;
 /** 会话多了少了以后重取到的那份，version 每次加一，看板页拿它换掉缓存。 */
 let fresh: { result: BoardResult; version: number } | null = null;
@@ -243,7 +243,7 @@ function report(error: unknown): void {
 }
 
 /** 此刻的会话快照（点按钮时现查有没有会话占着用，组件里用 useLive）。 */
-export function liveNow(): Live {
+export function liveNow(): LiveView {
   return live;
 }
 
@@ -283,7 +283,7 @@ const UNSET = Symbol("unset");
  * 从实时快照里挑一小块：每推来一条都重挑，挑出来的没变就不重画（行上只挑状态、转不转这几样，输出刷新时间变了也不重画）。
  * select 每次渲染都用最新的（闭包里的看板数据换了照样算对）。
  */
-export function useLive<S>(select: (live: Live) => S): S {
+export function useLive<S>(select: (live: LiveView) => S): S {
   const memo = useRef<S | typeof UNSET>(UNSET);
   const read = (): S => {
     const value = select(live);
@@ -319,7 +319,7 @@ function boardView(data: Layers): Layers {
 }
 
 /**
- * 每个有看板会话的工作区一个顶栏按钮（步骤详情、需求页、待上线清单、项目页），主会话、图标跟侧栏徽标一套
+ * 每个有看板会话的工作区一个顶栏按钮（步骤详情、需求页、待部署清单、项目页），主会话、图标跟侧栏徽标一套
  * （client/session-badge.ts workspaceBadge），会话撤光了（工作区归档）就撤；去处变了原位换字和图标。
  * open 由入口给：按手机、桌面开不同的屏。返回撤掉全部按钮的清理。
  */

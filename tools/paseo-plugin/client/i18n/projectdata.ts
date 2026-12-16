@@ -280,8 +280,8 @@ const zh: Mirror<En> = {
     uncalibrated: "这台机器还没定测试时长的换算比。",
   },
   deploys: {
-    title: "上线记录",
-    empty: "还没上线过。",
+    title: "部署记录",
+    empty: "还没部署过。",
   },
   health: {
     title: "代码健康",

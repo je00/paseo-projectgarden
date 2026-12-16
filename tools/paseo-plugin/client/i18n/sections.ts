@@ -9,7 +9,7 @@ const en = {
     allDone: "All requirements completed",
   },
   /**
-   * 项目进度（projectProgressText、projectProgressTip）：主「53/66 reqs」、辅「180 steps」；悬停细账两行的行名、做完、待上线、末尾总数；
+   * 项目进度（projectProgressText、projectProgressTip）：主「53/66 reqs」、辅「180 steps」；悬停细账两行的行名、做完、待部署、末尾总数；
    * sep 是读屏把两行连起来的分隔。
    */
   progress: {
@@ -36,7 +36,7 @@ const en = {
     zeroCommit: "Needs an initial commit",
   },
   /**
-   * 需求栏栏头三段条：其余那段的名（rest，不上线的项目 restNoDeploy）、一段念的那句（partText，做完那段后面再接「 · last 11-29」）、
+   * 需求栏栏头三段条：其余那段的名（rest，不部署的项目 restNoDeploy）、一段念的那句（partText，做完那段后面再接「 · last 11-29」）、
    * 悬浮的动作提示（partHint）、筛着时吸顶那条（filterLine）和它的按钮（clear，退出筛选只此一处）。
    */
   bar: {
@@ -118,9 +118,9 @@ const zh: Mirror<En> = {
     steps_other: "{{count}} 步",
     reqsLabel: "需求",
     stepsLabel: "步骤",
-    live: "已上线 {{count}}",
+    live: "已部署 {{count}}",
     completed: "已完成 {{count}}",
-    toDeploy: "待上线 {{count}}",
+    toDeploy: "待部署 {{count}}",
     reqsTotal: "共 {{count}} 条",
     stepsTotal: "共 {{count}} 步",
     sep: "；",
@@ -169,10 +169,10 @@ const zh: Mirror<En> = {
     noCommitsMain_one: "分支上还没有提交（下面 {{count}} 个是直接提交在主干上的）",
     noCommitsMain_other: "分支上还没有提交（下面 {{count}} 个是直接提交在主干上的）",
     mergedAt: "：{{day}} 合进主干。",
-    deployedAt: "：{{day}} 上线。",
-    mergedDeploying: "，正在上线。",
-    mergedOn: "，{{day}} 合进主干，还没上线。",
-    mergedNotLive: "，还没上线。",
+    deployedAt: "：{{day}} 部署。",
+    mergedDeploying: "，正在部署。",
+    mergedOn: "，{{day}} 合进主干，还没部署。",
+    mergedNotLive: "，还没部署。",
     mergeFailed: "，合并没过",
     busy: "：会话在跑，{{branch}}，还没合并{{failed}}。",
     wait: "：会话在等你回话，{{branch}}。",

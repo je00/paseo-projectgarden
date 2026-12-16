@@ -66,7 +66,7 @@ export default function contribute(server: PluginServerContext) {
   const planner = registerPlannerTools(server);
   // 设置「模型表」页上选的「派出去用哪个模式」，起会话时读
   provideModeSettings(server.registerSettings(DISPATCH_MODES));
-  // 澄清方式、各项目自动上线开关与时机由客户端读写，登记后各设备共用主机设置。
+  // 澄清方式、各项目自动部署开关与时机由客户端读写，登记后各设备共用主机设置。
   server.registerSettings(GROUP_CLARIFY);
   server.registerSettings(PLAN_AUTO_DEPLOY);
   // 手拖出来的项目先后：只在客户端读写（client/adopt.tsx useHostOrder），同一台宿主机上各端共用一份

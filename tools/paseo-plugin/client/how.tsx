@@ -1,4 +1,4 @@
-// 设置 → 插件 → Project Garden →「怎么运转」：一件事从你提出来到上线走的五站，每站谁来做、哪里会停下来等你；
+// 设置 → 插件 → Project Garden →「怎么运转」：一件事从你提出来到部署走的五站，每站谁来做、哪里会停下来等你；
 // 提出那站下面是「AI 拟定」小标记的图例；下面是一步走过的五格怎么对上这五站，做一步的三个按钮（开工、接手、重派）各在什么时候出，再是「待你处理」各类各点哪个按钮；五站图下面一句说侧栏「项目」行尾的进行中指示。
 // 用词照 GLOSSARY.md，图不能点。
 import type { PluginSurfaceProps } from "@getpaseo/plugin/client";
@@ -39,7 +39,7 @@ function stationName(i18n: I18n, id: StationId): string {
   return i18n.t(`how.station.${id}.name` as Key, {} as never);
 }
 
-/** 一站谁来做：提出是你和当场的会话，上线是你点「上线」和上线会话，别的只有会话。 */
+/** 一站谁来做：提出是你和当场的会话，部署是你点「部署」和部署会话，别的只有会话。 */
 function stationWho(i18n: I18n, id: StationId): Who[] {
   const session = { you: false, text: i18n.t(`how.station.${id}.session` as Key, {} as never) };
   if (id === "propose") return [{ you: true, text: i18n.t("how.station.propose.you") }, session];
@@ -94,7 +94,7 @@ function stepButtons(i18n: I18n): ButtonRow[] {
   ];
 }
 
-/** 说明里画成主操作按钮的几行（看板上开工、接手、上线填主题主色），其余画成待你处理的淡底按钮。 */
+/** 说明里画成主操作按钮的几行（看板上开工、接手、部署填主题主色），其余画成待你处理的淡底按钮。 */
 const PRIMARY = new Set(["start", "resume", "deploy"]);
 
 const WAITS: Wait[] = ["clarify", "reply", "inbox-respond", "inbox-done", "reassign", "stopped-unmerged", "deploy", "configure"];
@@ -260,7 +260,7 @@ function Track({ styles }: { styles: Styles }) {
   );
 }
 
-/** 一行一个按钮：左边行上写的字（颜色照看板：待开工主题主色、已暂停灰、等你处理警告色），中间按钮（开工、接手、上线是主操作，其余是待你处理），右边点了做什么。 */
+/** 一行一个按钮：左边行上写的字（颜色照看板：待开工主题主色、已暂停灰、等你处理警告色），中间按钮（开工、接手、部署是主操作，其余是待你处理），右边点了做什么。 */
 function ButtonRows({ rows, styles }: { rows: ButtonRow[]; styles: Styles }) {
   const i18n = useI18n();
   const color = { blue: styles.p.accentText, gray: styles.muted.color, orange: styles.p.warningText };

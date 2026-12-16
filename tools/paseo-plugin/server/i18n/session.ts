@@ -176,7 +176,7 @@ const zh: SessionWords = {
     organize: (p) =>
       `你是项目「${p}」的自动整理会话。照 dev-workflow 技能 \`references/planning.md\` 的「Auto-organize」做。${ZH_UNATTENDED}`,
     advance: (p, timing) =>
-      `你是项目「${p}」的自动推进会话。照 dev-workflow 技能 \`references/planning.md\` 的「Auto-advance」做。${timing ? `已勾选「合并后自动上线」，时机是「${timing === "asap" ? "尽快上线" : "统一上线"}」。` : "未勾选「合并后自动上线」。"}${ZH_UNATTENDED}`,
+      `你是项目「${p}」的自动推进会话。照 dev-workflow 技能 \`references/planning.md\` 的「Auto-advance」做。${timing ? `已勾选「合并后自动部署」，时机是「${timing === "asap" ? "尽快部署" : "统一部署"}」。` : "未勾选「合并后自动部署」。"}${ZH_UNATTENDED}`,
   },
   planExtra: "以下是项目负责人随会话附上的原话。",
   dontArchive: "不要归档你自己这个会话。",
@@ -326,9 +326,9 @@ const zh: SessionWords = {
     end: "3. 推上去就结束。",
   },
   deploy: {
-    intro: (project) => `你是项目「${project}」的上线会话。`,
-    next: "2. 照技能 dev-workflow `references/deploy.md`「Deploy session」，把主干上已合并、没上线的一起上线。",
-    end: "3. 上完照 `pg deploy` 打印的汇报上线内容，然后结束。",
+    intro: (project) => `你是项目「${project}」的部署会话。`,
+    next: "2. 照技能 dev-workflow `references/deploy.md`「Deploy session」，把主干上已合并、没部署的一起部署。",
+    end: "3. 上完照 `pg deploy` 打印的汇报部署内容，然后结束。",
   },
   health: {
     intro: (project) => `你来给项目「${project}」配测试健康，只动这一个项目。`,
@@ -340,7 +340,7 @@ const zh: SessionWords = {
     next: "2. 核对 `.gitignore`、已有暂存内容和未追踪文件。给 Owner 列出拟新增的忽略规则、拟提交的文件路径及应排除的敏感文件和大文件。等 Owner 看过清单并明确确认后，再修改忽略规则、逐项暂存获准的文件、复核暂存区并本地提交。",
   },
   configure: {
-    intro: (project) => `你来给项目「${project}」配上线方式。`,
+    intro: (project) => `你来给项目「${project}」配部署方式。`,
     next: "2. 照技能 dev-workflow `references/deploy.md`「Setting the deploy method」配好（`pg deploy mode show` 看现在的），找不到依据的直接提问确认。",
     end: "3. 配完就结束。",
   },
@@ -556,7 +556,7 @@ const en: SessionWords = {
   },
   deploy: {
     intro: (project) => `You are the deploy session for project “${project}”.`,
-    next: "2. Following “Deploy session” in the dev-workflow skill's `references/deploy.md`, deploy everything merged into main that isn't live yet.",
+    next: "2. Following “Deploy session” in the dev-workflow skill's `references/deploy.md`, deploy everything merged into main that isn't deployed yet.",
     end: "3. When done, report what was deployed as printed by `pg deploy`, then stop.",
   },
   health: {

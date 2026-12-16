@@ -1,5 +1,5 @@
 // 三层分组的算法（client/sections.ts）和配色的对比度（client/style.ts）：已完成那组开不开、哪些项目沉底、需求层的步分哪几组、
-// 待上线清单照 pg 给的原样读、点「等你上线」落到哪、白字和浅底上的字够不够清楚。
+// 待部署清单照 pg 给的原样读、点「等你部署」落到哪、白字和浅底上的字够不够清楚。
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, test } from "node:test";
@@ -148,7 +148,7 @@ describe("需求层：步骤两段", () => {
     const steps = [step("i1", "in-progress"), step("r1", "ready"), step("i2", "in-progress"), step("r2", "ready")];
     assert.deepEqual(ids(stepSections(steps).open), ["i1", "i2", "r1", "r2"]);
   });
-  test("底下做完那段：已上线和不上线的已合并，最近完成的在前；上面一步都没有时自己展开", () => {
+  test("底下做完那段：已部署和不部署的已合并，最近完成的在前；上面一步都没有时自己展开", () => {
     const steps = [
       step("c", "merged", { no_deploy: true, completed_on: "2026-11-27" }),
       step("d", "live", { completed_on: "2026-11-29" }),
@@ -161,7 +161,7 @@ describe("需求层：步骤两段", () => {
     assert.equal(foldState(undefined, { auto: r.auto, holds: false }, null).open, true);
     assert.equal(foldState(undefined, { auto: false, holds: true }, null).open, true);
   });
-  test("不上线的项目：合并了就算做完（段名见下面一段念的那句）", () => {
+  test("不部署的项目：合并了就算做完（段名见下面一段念的那句）", () => {
     const steps = [step("a", "merged", { completed_on: "2026-11-27" }), step("r", "ready")];
     assert.deepEqual(ids(stepSections(steps, [], true).done), ["a"]);
     assert.deepEqual(ids(stepSections(steps, [], false).open), ["r", "a"]);
@@ -176,7 +176,7 @@ describe("需求栏栏头三段条：筛选", () => {
     step("r", "ready"),
     step("i", "in-progress", { running: true }),
   ];
-  test("从左到右绿（做完）、青（已合并）、灰（其余），按步数；0 步的段不出；不上线的项目没有青段", () => {
+  test("从左到右绿（做完）、青（已合并）、灰（其余），按步数；0 步的段不出；不部署的项目没有青段", () => {
     assert.deepEqual(
       stepBarParts(steps, false).map((p) => [p.kind, p.count]),
       [["done", 2], ["merged", 1], ["rest", 2]],
@@ -208,8 +208,8 @@ describe("需求栏栏头三段条：筛选", () => {
     assert.equal(barFilter("done", noMerged, "steps"), "done");
     assert.equal(barFilter("done", stepBarParts([step("l", "live")], false), "steps"), null);
   });
-  test("一段念的那句：段名加步数，做完那段带最后完成那天；其余那段叫未合并（不上线的项目未完成）", () => {
-    assert.equal(partText(ZH, { kind: "done", count: 6 }, false, "2026-12-02"), "已上线 6 步 · 最后 12-02");
+  test("一段念的那句：段名加步数，做完那段带最后完成那天；其余那段叫未合并（不部署的项目未完成）", () => {
+    assert.equal(partText(ZH, { kind: "done", count: 6 }, false, "2026-12-02"), "已部署 6 步 · 最后 12-02");
     assert.equal(partText(ZH, { kind: "done", count: 3 }, true, null), "已完成 3 步");
     assert.equal(partText(ZH, { kind: "merged", count: 2 }, false, "2026-12-02"), "已合并 2 步");
     assert.equal(partText(ZH, { kind: "rest", count: 6 }, false), "未合并 6 步");
@@ -226,7 +226,7 @@ describe("需求栏栏头三段条：筛选", () => {
     assert.equal(partHint(ZH, "rest", null, stepBarParts([step("r", "ready")], false)), null);
   });
   test("吸顶那条的字和它唯一一个「显示全部 ×」", () => {
-    assert.equal(filterLine(ZH, "done", 6, 14, false), "仅看已上线 6/14 步");
+    assert.equal(filterLine(ZH, "done", 6, 14, false), "仅看已部署 6/14 步");
     assert.equal(filterLine(ZH, "rest", 6, 14, true), "仅看未完成 6/14 步");
     assert.equal(filterLine(EN, "merged", 2, 14, false), "Only Merged: 2/14 steps");
     assert.equal(ZH.t("sections.bar.clear"), "显示全部 ×");
@@ -248,8 +248,8 @@ describe("需求栏栏头三段条：筛选", () => {
 const ref = (id: string, req: string | null) => ({ step: id, name: `步${id}`, req });
 const group = (req: string | null, stage: RowStage, ids: string[]) => ({ req, title: req && `需求${req}`, stage, steps: ids.map((id) => ref(id, req)) });
 
-describe("待上线清单：只读 pg 给的 deploy_list", () => {
-  test("总数、上线段以外的步数和段、分组照原样取，零碎修补那组的 req 从 null 换成 FIXES（清单、弹框拿它当键和跳转目标）", () => {
+describe("待部署清单：只读 pg 给的 deploy_list", () => {
+  test("总数、部署段以外的步数和段、分组照原样取，零碎修补那组的 req 从 null 换成 FIXES（清单、弹框拿它当键和跳转目标）", () => {
     const deploy_list = {
       total: 4,
       outside: 2,
@@ -274,13 +274,13 @@ describe("待上线清单：只读 pg 给的 deploy_list", () => {
   });
 });
 
-describe("点「等你上线」落到哪", () => {
+describe("点「等你部署」落到哪", () => {
   const two = deployListIn(full({ deploy_list: { total: 2, outside: 1, outside_stages: ["develop"], groups: [group("a", "deploy", ["a1"]), group(null, "develop", ["f1"])] } }));
   const one = deployListIn(full({ deploy_list: { total: 1, outside: 1, outside_stages: ["develop"], groups: [group(null, "develop", ["f1"])] } }));
   const empty = deployListIn(undefined);
   for (const [name, groups, phone, want] of [
-    ["两步以上：桌面开待上线清单", two, false, { project: "p", req: DEPLOY }],
-    ["两步以上：手机也开待上线清单", two, true, { project: "p", req: DEPLOY }],
+    ["两步以上：桌面开待部署清单", two, false, { project: "p", req: DEPLOY }],
+    ["两步以上：手机也开待部署清单", two, true, { project: "p", req: DEPLOY }],
     ["只有一步：桌面开清单连那一步", one, false, { project: "p", req: DEPLOY, step: "f1" }],
     ["只有一步：手机直接到那一步（挂在它自己的需求下）", one, true, { project: "p", req: FIXES, step: "f1" }],
     ["一步都没有：开清单（清单里写空着）", empty, true, { project: "p", req: DEPLOY }],
@@ -347,7 +347,7 @@ describe("配色：Paseo 7 套内置主题下的对比度（client/theme.ts deri
         assert.ok(neutral(color, c), `${color} 不是中性灰`);
       }
     });
-    test(`${name}：三段进度条已上线、已合并、未完成三档分得开`, () => {
+    test(`${name}：三段进度条已部署、已合并、未完成三档分得开`, () => {
       const pairs = [[p.success, p.mergedBar], [p.mergedBar, p.gray], [p.success, p.gray]] as const;
       for (const [a, b] of pairs) assert.ok(contrast(a, b)! >= 2, `${a} / ${b} ${contrast(a, b)!.toFixed(2)}`);
       assert.equal(p.success, c.statusSuccess);
@@ -416,7 +416,7 @@ describe("侧栏所属需求：按步反查计划里的归属", () => {
     ["当前数据里查不到这步：标签上没有需求算零碎修补", { step: "gone" }, FIXES],
     ["当前数据里查不到这个项目：算零碎修补", { step: "a1", project: "none" }, FIXES],
     ["只有需求没有步（澄清、细化整条需求的会话）：照标签", { req: "a" }, "a"],
-    ["需求、步都没有（上线、配置）：不画", {}, null],
+    ["需求、步都没有（部署、配置）：不画", {}, null],
     ["需求、步是空字串：不画", { req: "", step: "" }, null],
   ];
   for (const [name, over, want] of cases) test(name, () => assert.equal(needBadgeReq(data, mine(over)), want));
@@ -442,7 +442,7 @@ describe("分栏：默认选哪个项目、哪条需求", () => {
     project_details: [full({ requirements: ["done", "todo", "going", "ask"].map((id) => req(id, [])) })],
   };
 
-  test("需求行按时间轴段从上到下排（立项、开发、上线、落地），段内照 pg 给的先后；按项目算的上线行、别的项目的不算", () => {
+  test("需求行按时间轴段从上到下排（立项、开发、部署、落地），段内照 pg 给的先后；按项目算的部署行、别的项目的不算", () => {
     assert.deepEqual(listedRows(rows, "p").map((r) => r.req), ["ask", "todo", "going", "done"]);
   });
 
@@ -452,7 +452,7 @@ describe("分栏：默认选哪个项目、哪条需求", () => {
     assert.equal(pickReq(data, "p", "gone"), "ask");
   });
 
-  test("零碎修补那行也算一条；一条需求都没有的空项目给 undefined（落成两栏），存的零碎修补、候选、待跟进、待消化、待上线清单没东西了也回落", () => {
+  test("零碎修补那行也算一条；一条需求都没有的空项目给 undefined（落成两栏），存的零碎修补、候选、待跟进、待消化、待部署清单没东西了也回落", () => {
     const fixOnly = { rows: [row("", "develop", { kind: "fix", req: undefined })], project_details: [full()] };
     assert.equal(pickReq(fixOnly, "p"), FIXES);
     const empty = { rows: [], project_details: [full()] };
@@ -505,7 +505,7 @@ describe("图标条名片", () => {
   test("图标条名片上的一句状态", () => {
     const open = { total: 4, done: 2, open_requirements: 1 };
     assert.equal(projectSummary(ZH, project({ waiting_count: 2, running_count: 1 })), "待你处理 2 件 · 进行中 1 步");
-    assert.equal(projectSummary(ZH, project({ deploying: true })), "上线中");
+    assert.equal(projectSummary(ZH, project({ deploying: true })), "部署中");
     assert.equal(projectSummary(ZH, project({})), "需求都已完成");
     assert.equal(projectSummary(ZH, project({ progress: open })), "没有步骤进行中");
     assert.equal(projectSummary(ZH, project({ zero_commit: true, requirements_count: 0 })), "待建初始提交");
@@ -545,13 +545,13 @@ describe("最右栏默认选哪一步：跟需求栏列着的同一个先后", (
   const waiting = [{ project: "p", req: "a", step: "a3", action: null, blocking_steps: [] }] as unknown as Waiting[];
   const data = { overview: { waiting }, project_details: [p] };
 
-  test("普通需求等你处理、在跑的在前，全做完取最近完成的；零碎修补、候选先待决策、待上线清单首组首步；没步的视图给 null", () => {
+  test("普通需求等你处理、在跑的在前，全做完取最近完成的；零碎修补、候选先待决策、待部署清单首组首步；没步的视图给 null", () => {
     const cases: [string, string, string[]][] = [
       ["需求（等你处理的 a3 置顶、在跑的 a2 其次）", "a", ["a3", "a2", "a1"]],
       ["已全部完成的需求：最近完成的在前", "done", ["d2", "d1"]],
       ["零碎修补", FIXES, ["f1"]],
       ["候选：待决策再待分流", CANDIDATE_STEPS, ["c1", "t1", "t2"]],
-      ["待上线清单：照分组先后", DEPLOY, ["m1", "m2", "m3"]],
+      ["待部署清单：照分组先后", DEPLOY, ["m1", "m2", "m3"]],
       ["没拆步的需求", "empty", []],
       ["待跟进", NONURGENT, []],
       ["待消化", RESOLVED, []],
@@ -570,7 +570,7 @@ describe("最右栏默认选哪一步：跟需求栏列着的同一个先后", (
     assert.equal(stepInView(data, "p", CANDIDATE_STEPS, "c1", hidden), false);
     assert.equal(stepInView(data, "p", CANDIDATE_STEPS, "c1"), true);
     assert.equal(stepInView(data, "p", DEPLOY, "m3"), true);
-    assert.equal(stepInView(data, "p", DEPLOY, "a1"), false, "没合并的不在待上线清单");
+    assert.equal(stepInView(data, "p", DEPLOY, "a1"), false, "没合并的不在待部署清单");
     assert.equal(stepInView(data, "p", "a", "f1"), false, "别处的步不算这条需求的");
   });
 
@@ -762,7 +762,7 @@ describe("最右栏脱离左边时的面包屑", () => {
     });
   });
 
-  test("同项目别的需求、待上线清单：都画", () => {
+  test("同项目别的需求、待部署清单：都画", () => {
     assert.equal(stepCrumb(ZH, data, { project: "p", req: "b" }, pane("p", "a1"))?.homeReq, "a");
     assert.equal(stepCrumb(ZH, data, { project: "p", req: DEPLOY }, pane("p", "a1"))?.homeTitle, "需求a");
   });

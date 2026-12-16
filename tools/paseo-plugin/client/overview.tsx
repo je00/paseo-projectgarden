@@ -1,6 +1,6 @@
 // 项目列表：已接入的项目平铺在一张卡片里，照手拖的先后固定排、有事也不往前顶，没拖过的照 Paseo 的登记先后（client/adopt.tsx useOrderedProjects）。
 // 桌面左栏、图标条用鼠标按住整行直接上下拖（client/drag.tsx DragRow mouse）；手机总览点顶栏右边「排序」进排序模式，按住行右边的把手拖。
-// 一行只有小图标、名字、同步记号、待你处理数；读不到、有步在跑、在上线、待建初始提交、有步待上线时名字下面写一句（sections.ts projectRowStatus）。
+// 一行只有小图标、名字、同步记号、待你处理数；读不到、有步在跑、在部署、待建初始提交、有步待部署时名字下面写一句（sections.ts projectRowStatus）。
 // 项目进度不在行上，在项目栏头标题下面（parts.tsx ProjectHeadProgress）和图标条的名片里。
 // 桌面没有整页的总览，项目栏三种摆法（顶栏最左的切换器选，screens.tsx）：左侧列表是这张卡片、默认折叠的「其他 Paseo 项目」，栏底吸着
 // 「+ 接入项目」；左侧小图标条一列图标（悬停右边出名片），栏底吸着「+」；顶栏小图标条一排图标放在顶栏（悬停下方出名片），「+」紧跟在后。
@@ -30,7 +30,7 @@ function unreadable(i18n: Pick<I18n, "t">, error: string): string {
 function RowStatusLine({ project, small = false }: { project: OverviewProject; small?: boolean }) {
   const i18n = useI18n();
   const { data, styles } = useBoardContext();
-  // 待上线照 pg 给的整份清单（含零碎修补），跟时间轴、待上线清单一个数
+  // 待部署照 pg 给的整份清单（含零碎修补），跟时间轴、待部署清单一个数
   const toDeploy = deployListOf(data, project.id).total;
   const status = projectRowStatus(project, toDeploy);
   if (!status) return null;
@@ -138,7 +138,7 @@ type StripKind = keyof typeof STRIP_ICON;
 
 /**
  * 图标条上的一个项目（尺寸照 style.ts STRIP_ICON）：选中加浅底框，左侧图标条左边一道主题主色竖条、顶栏图标条底边一道主题主色横条；
- * 右上待你处理数（警告色实底角标），右下进行中运行蓝点或上线中浅成功色点。悬停出名片，一按下就收（按住动几像素、还没拎起来时名片不挂着）。
+ * 右上待你处理数（警告色实底角标），右下进行中运行蓝点或部署中浅成功色点。悬停出名片，一按下就收（按住动几像素、还没拎起来时名片不挂着）。
  * 顶栏图标条选中的项目在视野外时滚进来（换了选中、刚打开都算）。
  */
 function RailIcon({ project, dragging, kind }: { project: OverviewProject; dragging: boolean; kind: StripKind }) {

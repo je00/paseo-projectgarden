@@ -9,7 +9,7 @@ describe("等你的事写什么（waitingLabel）", () => {
   test("按 action.id 出两种语言", () => {
     assert.equal(waitingLabel(ZH, "configure"), "等你配置");
     assert.equal(waitingLabel(EN, "configure"), "Needs setup");
-    assert.equal(waitingLabel(ZH, "deploy"), "等你上线");
+    assert.equal(waitingLabel(ZH, "deploy"), "等你部署");
   });
 
   test("没有给空，认不得的照写代号", () => {
@@ -34,7 +34,7 @@ describe("一行的状态字（rowStatus）", () => {
   });
 
   test("别的按代号，认不得的照写", () => {
-    assert.equal(rowStatus(ZH, { status_code: "deploying", action: null }), "上线中");
+    assert.equal(rowStatus(ZH, { status_code: "deploying", action: null }), "部署中");
     assert.equal(rowStatus(EN, { status_code: "ready", action: null }), "Ready");
     assert.equal(rowStatus(EN, { status_code: "brand-new", action: null }), "brand-new");
   });

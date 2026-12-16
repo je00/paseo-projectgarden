@@ -12,10 +12,10 @@ const facts: Record<ProjectLang, Record<TurnFact, string>> = {
     claimed: "步骤还占着位子，会话结束了一个回合",
     unclaimed: "会话结束了一个回合，当前没有领步记录",
     unreadable: "会话结束了一个回合，当前看板上读不到步骤状态",
-    deploy: "上线会话结束了一个回合，请核对上线结果",
-    "deploy-waiting": "上线会话在等批准",
+    deploy: "部署会话结束了一个回合，请核对部署结果",
+    "deploy-waiting": "部署会话在等批准",
     archived: "会话已被归档",
-    "deploy-archived": "上线会话已被归档",
+    "deploy-archived": "部署会话已被归档",
   },
   en: {
     merged: "merged",
@@ -60,8 +60,8 @@ const finishWords: Record<ProjectLang, Record<FinishRefusal, (params: Params) =>
   zh: {
     "finish-sessions-active": ({ sessions }) => `本轮派出的会话还在跑或在等批准：${sessions}。等它们的回调再收尾。`,
     "finish-inbox-resolved": ({ items }) => `项目还有待消化事项（${items}）。用 pg inbox list --resolved 和 pg inbox show <短名> 查看，将答复或备注写入计划，再用 pg inbox rm <短名> --rev <版本> 清除条目。继续推进因此解除阻塞的步骤或需求，再调 pg_finish。`,
-    "finish-deploy-pending": () => '项目还有待上线的改动，当前主干上还没有上线尝试。先调 pg_deploy {action: "start"}。',
-    "finish-board-unavailable": () => "读不到看板，无法确认是否还需上线。稍后再试。",
+    "finish-deploy-pending": () => '项目还有待部署的改动，当前主干上还没有部署尝试。先调 pg_deploy {action: "start"}。',
+    "finish-board-unavailable": () => "读不到看板，无法确认是否还需部署。稍后再试。",
   },
 };
 
@@ -69,7 +69,7 @@ export function finishMessage(lang: ProjectLang, code: FinishRefusal, params: Pa
   if (code === "finish-deploy-pending" && timing === "asap") {
     return lang === "en"
       ? 'A fully merged requirement or small fix is awaiting deployment. Call pg_deploy {action: "start"} first.'
-      : '有整条合完的需求或零碎修补还没上线。先调 pg_deploy {action: "start"}。';
+      : '有整条合完的需求或零碎修补还没部署。先调 pg_deploy {action: "start"}。';
   }
   return finishWords[lang][code](params);
 }
@@ -82,8 +82,8 @@ const autoDeployWords: Record<ProjectLang, Record<AutoDeployRefusal, string>> = 
     "autodeploy-exhausted": "The one repair round for this failure is used up, so automatic deployment stops. Finish once the running steps settle.",
   },
   zh: {
-    "autodeploy-not-ready": "现在没有可以上线的整条需求或零碎修补，或者已有上线在跑。",
-    "autodeploy-exhausted": "这次故障的 1 轮排修已经用完，不再自动上线；等在跑的步落定后收尾。",
+    "autodeploy-not-ready": "现在没有可以部署的整条需求或零碎修补，或者已有部署在跑。",
+    "autodeploy-exhausted": "这次故障的 1 轮排修已经用完，不再自动部署；等在跑的步落定后收尾。",
   },
 };
 

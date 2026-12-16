@@ -1,5 +1,5 @@
 // 三层分组不碰界面的算法：沉底那组开不开、项目列表的先后、桌面默认选哪个项目哪条需求、项目栏时间轴怎么分段、项目进度「53/66 需求 · 180 步」和悬停细账、
-// 需求层的步怎么分两段排、栏头三段条怎么筛、已暂停那行给不给「接手」、折叠栏上写什么、待上线清单只读 pg 给的那份、上线段入口卡第二行写什么、步骤详情那句「现在」。
+// 需求层的步怎么分两段排、栏头三段条怎么筛、已暂停那行给不给「接手」、折叠栏上写什么、待部署清单只读 pg 给的那份、部署段入口卡第二行写什么、步骤详情那句「现在」。
 // 不引 react、react-native，离线测试直接引。
 // 出字的收 i18n（第一个参数），按代号分支，不读 pg 的中文。
 import { type AfterParts, afterParts, detailedParts, overlapParts } from "../shared/after";
@@ -47,7 +47,7 @@ export function stepHome(data: StepHomes, project: string, step: string): string
 
 /**
  * 侧栏那行会话的「所属需求」写哪条：有步的照计划里步现在归哪（会话标签上的需求可能漏打、过时），
- * 查不到（刚登记没刷新、收口久了）照标签、没标签算零碎修补；只有需求的照标签；都没有（上线、配置）不画，给 null。
+ * 查不到（刚登记没刷新、收口久了）照标签、没标签算零碎修补；只有需求的照标签；都没有（部署、配置）不画，给 null。
  */
 export function needBadgeReq(
   data: StepHomes,
@@ -75,7 +75,7 @@ export function foldState(
   return { explicit: kept, open: kept ?? (now.auto || now.holds) };
 }
 
-/** 图标条小图标右下角的点：有步在做蓝（两步以上 deep），没步在做而项目在上线青，都没有不画。 */
+/** 图标条小图标右下角的点：有步在做蓝（两步以上 deep），没步在做而项目在部署青，都没有不画。 */
 export function nowCell(project: Pick<OverviewProject, "running_count" | "deploying">): "deep" | "light" | "deploying" | "idle" {
   const running = project.running_count ?? 0;
   if (running >= 2) return "deep";
@@ -85,7 +85,7 @@ export function nowCell(project: Pick<OverviewProject, "running_count" | "deploy
 
 /**
  * 项目列表的先后（桌面左栏、图标条、手机总览、桌面默认选中，以及照它排的各处共用）：已接入的平铺成一份，不论有没有事（等你处理、
- * 在跑、在上线、读不到）都不往前顶。saved（主机级设置里手拖出来的，shared/project-order.ts）里有的照它排在前；不在里面的
+ * 在跑、在部署、读不到）都不往前顶。saved（主机级设置里手拖出来的，shared/project-order.ts）里有的照它排在前；不在里面的
  * （新接入的、从没拖过时的全部）照 Paseo 登记先后（order：看板项目 id → projects.list() 里的位置）接在后面，Paseo 里已经没有的排最后、按名字。
  * 主机设置还没读到（saved 是 null）时拿上次排出来的 last 顶替它；候选也没到（order 是 null）时后面的照 last、再照 pg 的先后。
  * 刚打开、离线时不先按别的顺序画出来再跳。
@@ -126,7 +126,7 @@ export function rowReq(row: Pick<Row, "kind" | "req">): string {
   return row.kind === "fix" ? FIXES : (row.req ?? "");
 }
 
-/** 项目页列出来的需求行（需求和零碎修补，不含按项目算的上线、配置），按时间轴段从上到下，段内照 pg 给的先后。 */
+/** 项目页列出来的需求行（需求和零碎修补，不含按项目算的部署、配置），按时间轴段从上到下，段内照 pg 给的先后。 */
 export function listedRows(rows: Row[], project: string): Row[] {
   const own = rows.filter((r) => r.project === project && (r.kind === "requirement" || r.kind === "fix"));
   return ROW_STAGES.flatMap((stage) => own.filter((r) => r.stage === stage));
@@ -137,7 +137,7 @@ type PickData = {
   project_details: Pick<ProjectDetail, "id" | "requirements" | "fixes" | "candidates" | "nonurgent" | "resolved" | "deploy_list">[];
 };
 
-/** 存着的「上次看的」还在不在：需求还在计划里、零碎修补等还有东西、待上线清单还有步。 */
+/** 存着的「上次看的」还在不在：需求还在计划里、零碎修补等还有东西、待部署清单还有步。 */
 export function reqStillThere(data: PickData, project: string, req: string): boolean {
   const detail = data.project_details.find((p) => p.id === project);
   if (!detail) return false;
@@ -230,7 +230,7 @@ export type DesktopEvent = { kind: "go"; to: NavTarget } | { kind: "close"; grap
 
 /**
  * 桌面选中怎么变：
- * - 点到带步的（步骤列表、待上线清单、候选、依赖图节点、关联步、带步的搜索和外部入口）：左边跟过去，最右栏开这一步，
+ * - 点到带步的（步骤列表、待部署清单、候选、依赖图节点、关联步、带步的搜索和外部入口）：左边跟过去，最右栏开这一步，
  *   复位收起，scroll 加一（横着滚到最右）；
  * - 点到不带步的（切项目、再点当前项目、切需求、只带项目或需求的搜索和外部入口）：只换左边，清掉点到的步（照 resolvePane 选首个步骤），
  *   收没收起照旧，不滚；
@@ -319,7 +319,7 @@ export function withHome(data: StepHomes, to: NavTarget): NavTarget {
 
 /**
  * 需求栏这个视图从上到下列着的步（跟界面同一个先后）：需求、零碎修补照 stepSections，没做完的在前、做完的接后面；
- * 候选先待决策再待分流，点过修补、删除还在等的（hidden）不算；待上线清单照分组先后。待跟进、待消化、没拆步的需求给空。
+ * 候选先待决策再待分流，点过修补、删除还在等的（hidden）不算；待部署清单照分组先后。待跟进、待消化、没拆步的需求给空。
  */
 export function viewSteps(data: ViewData, project: string, req: string, hidden: ReadonlySet<HiddenSlot> = new Set()): string[] {
   const detail = data.project_details.find((p) => p.id === project);
@@ -340,7 +340,7 @@ export function firstStepForReq(data: ViewData, project: string, req: string, hi
   return viewSteps(data, project, req, hidden)[0] ?? null;
 }
 
-/** 这一步此刻还列在这个视图里没有（删了、上线离开待上线清单、候选点了修补删除就不在了）。 */
+/** 这一步此刻还列在这个视图里没有（删了、部署离开待部署清单、候选点了修补删除就不在了）。 */
 export function stepInView(data: ViewData, project: string, req: string, step: string, hidden?: ReadonlySet<HiddenSlot>): boolean {
   return viewSteps(data, project, req, hidden).includes(step);
 }
@@ -365,7 +365,7 @@ export function resolvePane(
   return first ? { project, step: first } : null;
 }
 
-/** 这条需求（零碎修补、候选）上等你的事：点到这条需求的，挡着、卡在它名下某一步的；上线、选上线方式那两种不算。 */
+/** 这条需求（零碎修补、候选）上等你的事：点到这条需求的，挡着、卡在它名下某一步的；部署、选部署方式那两种不算。 */
 export function waitingFor(all: Waiting[], project: string, req: string, steps: Pick<StepRow, "step">[]): Waiting[] {
   const names = new Set(steps.map((s) => s.step));
   return all.filter(
@@ -395,7 +395,7 @@ export interface StepCrumb {
 type CrumbData = StepHomes & { projects: { id: string; name: string }[] };
 
 /**
- * 最右栏这一步不归左边正看着的项目和需求时（左边在待上线清单、依赖图里点到的步），给面包屑的两级；
+ * 最右栏这一步不归左边正看着的项目和需求时（左边在待部署清单、依赖图里点到的步），给面包屑的两级；
  * 正好归左边这条（或查不到这一步）给 null，不画。
  */
 export function stepCrumb(
@@ -422,14 +422,14 @@ export function stepCrumb(
   };
 }
 
-/** 步骤列表、待上线清单里这一行亮不亮：最右栏开着的正是这个项目的这一步（别的项目同名的步不算）。 */
+/** 步骤列表、待部署清单里这一行亮不亮：最右栏开着的正是这个项目的这一步（别的项目同名的步不算）。 */
 export function paneHolds(selection: { stepProject?: string; step?: string }, project: string, step: string): boolean {
   return selection.stepProject === project && selection.step === step;
 }
 
 // ---------- 项目进度：按需求计数 ----------
 
-/** 一组的三段：做完（已上线，不上线的项目是已完成）、待上线（青）、总数。 */
+/** 一组的三段：做完（已部署，不部署的项目是已完成）、待部署（青）、总数。 */
 export interface Tally {
   done: number;
   merged: number;
@@ -442,9 +442,9 @@ export type ProjectProgress =
   | { kind: "reqs"; reqs: Tally; steps: Tally; noDeploy: boolean };
 
 /**
- * 项目进度：只算全部需求（含已上线归档的；零碎修补、候选、想法不算）。做完的需求是 live 的（不上线的项目做完也是 live）；
- * 待上线的需求是没上线、至少 1 步、名下的步都已合并或已上线的（照 query.py 时间轴上线段），不上线的项目没有。
- * 步照每条需求的 deployProgress 加起来，不上线的项目没有待上线。有需求但 0 步照样给需求三段。
+ * 项目进度：只算全部需求（含已部署归档的；零碎修补、候选、想法不算）。做完的需求是 live 的（不部署的项目做完也是 live）；
+ * 待部署的需求是没部署、至少 1 步、名下的步都已合并或已部署的（照 query.py 时间轴部署段），不部署的项目没有。
+ * 步照每条需求的 deployProgress 加起来，不部署的项目没有待部署。有需求但 0 步照样给需求三段。
  */
 export function projectProgress(detail: Pick<ProjectDetail, "requirements" | "no_deploy"> | undefined): ProjectProgress {
   const list = detail?.requirements ?? [];
@@ -478,14 +478,14 @@ export function projectProgressText(i18n: T, progress: ProjectProgress): { main:
   };
 }
 
-/** 悬停细账的一行：「需求」「步骤」、做完和待上线各一段（带色点）、末尾「共 66 条」（0 步写「还没拆步骤」）。 */
+/** 悬停细账的一行：「需求」「步骤」、做完和待部署各一段（带色点）、末尾「共 66 条」（0 步写「还没拆步骤」）。 */
 export interface ProgressTipLine {
   label: string;
   parts: { kind: "done" | "merged"; text: string }[];
   total: string;
 }
 
-/** 悬停细账两行：需求、步骤。不上线的项目写「已完成」、不列待上线；0 步的步骤行只写「还没拆步骤」。 */
+/** 悬停细账两行：需求、步骤。不部署的项目写「已完成」、不列待部署；0 步的步骤行只写「还没拆步骤」。 */
 export function projectProgressTip(i18n: T, progress: Extract<ProjectProgress, { kind: "reqs" }>): ProgressTipLine[] {
   const line = (label: string, tally: Tally, total: string): ProgressTipLine => ({
     label,
@@ -504,7 +504,7 @@ export function projectProgressTip(i18n: T, progress: Extract<ProjectProgress, {
   ];
 }
 
-/** 进度条的一段：做完（绿）、已合并待上线（青）、其余（灰）。 */
+/** 进度条的一段：做完（绿）、已合并待部署（青）、其余（灰）。 */
 export interface BarPart {
   kind: "done" | "merged" | "rest";
   count: number;
@@ -512,7 +512,7 @@ export interface BarPart {
   share: number;
 }
 
-/** 三段条从左到右的各段，0 步的段不出；做完、待上线超过总数时截到总数。 */
+/** 三段条从左到右的各段，0 步的段不出；做完、待部署超过总数时截到总数。 */
 export function barParts(done: number, merged: number, total: number): BarPart[] {
   if (total <= 0) return [];
   const d = Math.max(0, Math.min(total, done));
@@ -567,7 +567,7 @@ export function earlierShown(total: number, requested: number, selectedIndex = -
   return { shown, next: Math.min(EARLIER_BATCH, total - shown) };
 }
 
-/** 图标条名片上的一句状态：待你处理、进行中或上线中；都没有时待建初始提交、需求都已完成或空闲。 */
+/** 图标条名片上的一句状态：待你处理、进行中或部署中；都没有时待建初始提交、需求都已完成或空闲。 */
 export function projectSummary(
   i18n: T,
   project: Pick<OverviewProject, "waiting_count" | "running_count" | "deploying" | "error" | "zero_commit" | "requirements_count" | "progress">,
@@ -583,7 +583,7 @@ export function projectSummary(
   return allDone ? i18n.t("sections.head.allDone") : i18n.t("sections.summary.idle");
 }
 
-/** 项目行（左栏、手机总览）名字下面那一句：读不到、有步在跑、在上线、待建初始提交、有步待上线，只写最要紧的一样；都没有不写。 */
+/** 项目行（左栏、手机总览）名字下面那一句：读不到、有步在跑、在部署、待建初始提交、有步待部署，只写最要紧的一样；都没有不写。 */
 export type ProjectRowStatus = "unreadable" | "running" | "deploying" | "zeroCommit" | "toDeploy" | null;
 
 export function projectRowStatus(
@@ -599,7 +599,7 @@ export function projectRowStatus(
 
 // ---------- 需求栏：两段步骤、栏头三段条筛选 ----------
 
-/** 一步落在栏头三段条的哪一段：做完（已上线，不上线的项目合并就算完成）、已合并等上线（不上线的项目没有）、其余。 */
+/** 一步落在栏头三段条的哪一段：做完（已部署，不部署的项目合并就算完成）、已合并等部署（不部署的项目没有）、其余。 */
 export function stepPart(step: Pick<StepRow, "state" | "no_deploy">, noDeploy: boolean): BarPart["kind"] {
   if (isDone(step) || (noDeploy && step.state === "merged")) return "done";
   return step.state === "merged" ? "merged" : "rest";
@@ -608,7 +608,7 @@ export function stepPart(step: Pick<StepRow, "state" | "no_deploy">, noDeploy: b
 /**
  * 需求栏、零碎修补「步骤」页的两段：顶上一张卡（没做完的，不分组、不折）按推进先后排，底下沉底的做完那组（最近完成的在前）。
  * 顶上那张从上到下：等你处理（回话、重派）、在跑、本轮结束或空闲或可接手、受阻的已暂停、可开工、受阻的已细化、
- * 待细化（已登记）、已合并等上线，同级照原先后。auto：顶上一步都没有时做完那组自己展开（照 foldState）。
+ * 待细化（已登记）、已合并等部署，同级照原先后。auto：顶上一步都没有时做完那组自己展开（照 foldState）。
  */
 export function stepSections(
   steps: StepRow[],
@@ -678,14 +678,14 @@ export function pressPart(
   return now === kind ? null : kind;
 }
 
-/** 段名：已上线（不上线的项目叫已完成）、已合并、未合并（不上线的项目叫未完成）。 */
+/** 段名：已部署（不部署的项目叫已完成）、已合并、未合并（不部署的项目叫未完成）。 */
 export function partName(i18n: T, kind: BarPart["kind"], noDeploy: boolean): string {
   if (kind === "done") return stepState(i18n, noDeploy ? "done" : "live");
   if (kind === "merged") return stepState(i18n, "merged");
   return i18n.t(noDeploy ? "sections.bar.restNoDeploy" : "sections.bar.rest");
 }
 
-/** 条上一段悬浮、读屏念的那句：「已上线 6 步 · 最后 12-02」「未合并 6 步」；last 只跟在做完那段后面。 */
+/** 条上一段悬浮、读屏念的那句：「已部署 6 步 · 最后 12-02」「未合并 6 步」；last 只跟在做完那段后面。 */
 export function partText(
   i18n: Pick<I18n, "t" | "lang">,
   part: Pick<BarPart, "kind" | "count">,
@@ -711,7 +711,7 @@ export function partHint(
   return i18n.t(filter === kind ? "sections.bar.hint.clear" : "sections.bar.hint.switch");
 }
 
-/** 筛着时标签下吸顶那条的字：「仅看已上线 6/14 步」。 */
+/** 筛着时标签下吸顶那条的字：「仅看已部署 6/14 步」。 */
 export function filterLine(i18n: T, kind: BarPart["kind"], count: number, total: number, noDeploy: boolean): string {
   return i18n.t("sections.bar.only", { name: partName(i18n, kind, noDeploy), count, total });
 }
@@ -836,10 +836,10 @@ export function foldSummary(
   return last ? i18n.t("sections.fold.last", { what, day: day(i18n, last) }) : what;
 }
 
-// ---------- 等上线 ----------
+// ---------- 等部署 ----------
 
 /**
- * 项目页按项目算的行：等你配置（正文顶上的提示条），和「上线」段顶上的入口卡（等你上线、上线中、上线会话等你回话，pg 给的上线行）。
+ * 项目页按项目算的行：等你配置（正文顶上的提示条），和「部署」段顶上的入口卡（等你部署、部署中、部署会话等你回话，pg 给的部署行）。
  */
 export function projectRows(rows: Row[]): { configure: Row | undefined; deploy: Row | undefined } {
   return {
@@ -853,12 +853,12 @@ export function projectRows(rows: Row[]): { configure: Row | undefined; deploy: 
 /** 项目栏「需求」页时间轴的段，从上到下：想法段放想法区，其余放 pg 给的行（行上的 stage）。 */
 export type TimelineStage = "ideas" | RowStage;
 
-/** 时间轴有哪几段：不上线的项目没有「上线」段（这种项目步一合并就算上线，本来也没有上线段的行）。 */
+/** 时间轴有哪几段：不部署的项目没有「部署」段（这种项目步一合并就算部署，本来也没有部署段的行）。 */
 export function timelineStages(noDeploy: boolean): TimelineStage[] {
   return ["ideas", ...ROW_STAGES.filter((stage) => !(noDeploy && stage === "deploy"))];
 }
 
-/** 时间轴上一段的行：head 是按项目算的上线行（只在「上线」段，排第一行），rows 是需求行和零碎修补行，照 pg 给的先后。 */
+/** 时间轴上一段的行：head 是按项目算的部署行（只在「部署」段，排第一行），rows 是需求行和零碎修补行，照 pg 给的先后。 */
 export interface StageRows {
   head: Row | null;
   rows: Row[];
@@ -866,7 +866,7 @@ export interface StageRows {
 
 /**
  * 一个项目的行按段分（段由 pg 给，界面照原样放、不再排；细化中的需求实时叠加层已挪回立项段）：等你配置那行不在段里（stage 是 null，画成正文顶上的提示条），
- * 按项目算的上线行是「上线」段顶上的入口卡（自成一张卡）。
+ * 按项目算的部署行是「部署」段顶上的入口卡（自成一张卡）。
  */
 export function stageRows(rows: Row[], project: string): Record<RowStage, StageRows> {
   const out = Object.fromEntries(ROW_STAGES.map((stage) => [stage, { head: null, rows: [] }])) as unknown as Record<RowStage, StageRows>;
@@ -882,8 +882,8 @@ export function stageRows(rows: Row[], project: string): Record<RowStage, StageR
 export type StageDot = "hollow" | "orange" | "blue" | "teal" | "green";
 
 /**
- * 段头圆点：空段（一行都没有）是空心灰圈；「落地」是绿点；段里有等你处理的事（橙按钮：澄清、回话、去办、答复、重派、上线会话等你回话）是橙点；
- * 「上线」段有待上线、上线中的是青点；别的有条目的是蓝点，包括只有待细化需求的「立项」段。「等你上线」的按钮是青的，不算橙。rows 是叠过实时会话的行。
+ * 段头圆点：空段（一行都没有）是空心灰圈；「落地」是绿点；段里有等你处理的事（橙按钮：澄清、回话、去办、答复、重派、部署会话等你回话）是橙点；
+ * 「部署」段有待部署、部署中的是青点；别的有条目的是蓝点，包括只有待细化需求的「立项」段。「等你部署」的按钮是青的，不算橙。rows 是叠过实时会话的行。
  */
 export function stageDot(stage: TimelineStage, rows: Pick<Row, "status_code" | "action">[], count: number): StageDot {
   if (count <= 0) return "hollow";
@@ -896,7 +896,7 @@ export function stageDot(stage: TimelineStage, rows: Pick<Row, "status_code" | "
 export type RailSpin = "blue" | "teal" | null;
 
 /**
- * 项目栏时间轴段头转不转（working：段里有会话真在跑，不含空闲、本轮结束、等回话）：蓝点蓝转、青点（上线）青转；
+ * 项目栏时间轴段头转不转（working：段里有会话真在跑，不含空闲、本轮结束、等回话）：蓝点蓝转、青点（部署）青转；
  * 橙点（段里有事等你）也蓝转，画成橙心加运行蓝外环，两样一起看得见；「想法」是种子按钮、「落地」不转。
  */
 export function stageSpin(stage: TimelineStage, dot: StageDot, working: boolean): RailSpin {
@@ -910,8 +910,8 @@ const WORKING_CELLS = new Set(["needs-details", "ready", "in-progress"]);
 
 /**
  * 步骤栏「进展」一段转不转：只转当前段。「已登记」「已细化」「已开工」时这一步的会话在跑（已开工的看 running，没开工的看
- * live：单步细化会话在跑，都是叠过实时会话的）蓝转；停在「已合并」（要上线的步）时项目在上线（deploying）、上线会话在跑
- * （deploySpin，命令行上线也算）青转；别的不转。
+ * live：单步细化会话在跑，都是叠过实时会话的）蓝转；停在「已合并」（要部署的步）时项目在部署（deploying）、部署会话在跑
+ * （deploySpin，命令行部署也算）青转；别的不转。
  */
 export function stepStageSpin(
   stage: { state: string; place: string },
@@ -932,8 +932,8 @@ export function stageAuto(stage: TimelineStage, othersEmpty: boolean): boolean {
 }
 
 /**
- * 「上线中」能跳到哪：插件派的上线会话还在跑就开它，pg 给了会话号就照会话号找；
- * 都没有（命令行在跑上线命令）是 null，只显示状态不放按钮。
+ * 「部署中」能跳到哪：插件派的部署会话还在跑就开它，pg 给了会话号就照会话号找；
+ * 都没有（命令行在跑部署命令）是 null，只显示状态不放按钮。
  */
 export function deployJump(
   row: Pick<Row, "session_id"> | undefined,
@@ -944,12 +944,12 @@ export function deployJump(
   return null;
 }
 
-/** 按项目算的「等你回话」：上线会话停在等批准或提问上（不冲哪条需求、哪一步）。没挂需求的规划会话停在提问卡上的不算（带 ask）。 */
+/** 按项目算的「等你回话」：部署会话停在等批准或提问上（不冲哪条需求、哪一步）。没挂需求的规划会话停在提问卡上的不算（带 ask）。 */
 export function isProjectReply(waiting: Pick<StepWaiting, "req" | "step" | "blocking_steps" | "action" | "ask">): boolean {
   return !waiting.req && !waiting.step && !waiting.blocking_steps?.length && waiting.action?.id === "reply" && !waiting.ask;
 }
 
-/** 已合并步骤的「现在」：项目在上线写「正在上线」，不然写哪天合进主干、还没上线。 */
+/** 已合并步骤的「现在」：项目在部署写「正在部署」，不然写哪天合进主干、还没部署。 */
 export function mergedNow(
   i18n: Pick<I18n, "t" | "lang">,
   step: { merged_on: string | null; deploying: boolean },
@@ -1045,7 +1045,7 @@ export function stepNow(
       ? (step.merged_on ?? step.completed_on)
       : (step.deployed_on ?? step.completed_on);
     const at = when ? unbroken(day(i18n, when)) : null;
-    // 不上线的项目合并就是「已完成」；上线的照五格叫「已上线」
+    // 不部署的项目合并就是「已完成」；部署的照五格叫「已部署」
     if (step.no_deploy)
       return {
         lead: i18n.t("common.state.done"),
@@ -1120,24 +1120,24 @@ export function stepNow(
   return { lead: notStarted, tone: "plain", rest: i18n.t("sections.now.why", { why }) };
 }
 
-/** 步骤详情里挂的待办卡：项目在上线时不挂「等你上线」（旧版 pg 还会给）。 */
+/** 步骤详情里挂的待办卡：项目在部署时不挂「等你部署」（旧版 pg 还会给）。 */
 export function stepWaitingShown<T extends Pick<StepWaiting, "action">>(waiting: T[], deploying: boolean): T[] {
   return deploying ? waiting.filter((w) => w.action?.id !== "deploy") : waiting;
 }
 
-/** 合进了主干、项目要上线、还没上线的步。 */
+/** 合进了主干、项目要部署、还没部署的步。 */
 export function awaitsDeploy(step: Pick<StepRow, "state" | "no_deploy">): boolean {
   return step.state === "merged" && !step.no_deploy;
 }
 
-/** 待上线清单的一组：一条需求，或零碎修补（req 是 FIXES，title 是 null，界面写 common.noun.fixes）。 */
+/** 待部署清单的一组：一条需求，或零碎修补（req 是 FIXES，title 是 null，界面写 common.noun.fixes）。 */
 export type DeployGroup = Omit<DeployList["groups"][number], "req"> & { req: string };
 
-/** 看板读到的待上线清单：pg 给的 deploy_list，零碎修补那组的 req 是 FIXES。 */
+/** 看板读到的待部署清单：pg 给的 deploy_list，零碎修补那组的 req 是 FIXES。 */
 export type DeployListView = Omit<DeployList, "groups"> & { groups: DeployGroup[] };
 
 /**
- * 一个项目的待上线清单：原样取 pg 算好的 deploy_list，看板各处（左栏、时间轴、待上线清单、待你处理、上线弹框、步骤详情）
+ * 一个项目的待部署清单：原样取 pg 算好的 deploy_list，看板各处（左栏、时间轴、待部署清单、待你处理、部署弹框、步骤详情）
  * 只经这里读，不再自己数；零碎修补那组的 req 从 null 换成 FIXES（清单、弹框拿它当键、当跳转目标）。没有详情给空。
  */
 export function deployListIn(detail: Pick<ProjectDetail, "deploy_list"> | undefined): DeployListView {
@@ -1147,7 +1147,7 @@ export function deployListIn(detail: Pick<ProjectDetail, "deploy_list"> | undefi
 }
 
 /**
- * 上线段入口卡（等你上线、上线中）的第二行，两块：几步在哪段（末尾带「 ·」）、「待上线清单 ›」。有步留在上线段以外才写：
+ * 部署段入口卡（等你部署、部署中）的第二行，两块：几步在哪段（末尾带「 ·」）、「待部署清单 ›」。有步留在部署段以外才写：
  * 下方也有整条需求写「另有 N 步」，没有写「均在」；只在开发段写开发段，含立项、落地段写其他段。全在下方、一步都没有给 null。
  */
 export function deploySource(i18n: T, list: Pick<DeployList, "total" | "outside" | "outside_stages">): [string, string] | null {
@@ -1160,7 +1160,7 @@ export function deploySource(i18n: T, list: Pick<DeployList, "total" | "outside"
   return [`${where} ·`, `${i18n.t("common.noun.deployList")} ›`];
 }
 
-/** 需求行、零碎修补行的进度条分三段：做完的、已合并等上线的、其余。给了 base（pg 算好的做完数、总数）就照它，等上线的从步里数。 */
+/** 需求行、零碎修补行的进度条分三段：做完的、已合并等部署的、其余。给了 base（pg 算好的做完数、总数）就照它，等部署的从步里数。 */
 export function deployProgress(
   steps: StepRow[],
   base?: { done: number; total: number },
@@ -1172,7 +1172,7 @@ export function deployProgress(
   };
 }
 
-/** 点「等你上线」落到哪：开待上线清单，只有一步时桌面连那一步一起开，手机直接到那一步。 */
+/** 点「等你部署」落到哪：开待部署清单，只有一步时桌面连那一步一起开，手机直接到那一步。 */
 export function deployLanding(
   project: string,
   list: { total: number; groups: DeployGroup[] },

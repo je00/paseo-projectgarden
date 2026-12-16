@@ -130,10 +130,10 @@ describe("段名跟界面语言走", () => {
 describe("五格的格子名", () => {
   const FIVE = ["needs-details", "ready", "in-progress", "merged", "live"];
 
-  test("中文界面：上线的五格、不上线的四格（最后一格叫已完成）", () => {
+  test("中文界面：部署的五格、不部署的四格（最后一格叫已完成）", () => {
     assert.deepEqual(
       FIVE.map((s) => cellName(ZH, s, false)),
-      ["已登记", "已细化", "已开工", "已合并", "已上线"],
+      ["已登记", "已细化", "已开工", "已合并", "已部署"],
     );
     assert.deepEqual(
       FIVE.filter((s) => s !== "merged").map((s) => cellName(ZH, s, true)),
@@ -141,23 +141,23 @@ describe("五格的格子名", () => {
     );
   });
 
-  test("英文界面：格子名没有中文；不上线的最后一格是 Completed", () => {
+  test("英文界面：格子名没有中文；不部署的最后一格是 Completed", () => {
     for (const noDeploy of [false, true])
       for (const s of FIVE) assert.doesNotMatch(cellName(EN, s, noDeploy), CJK);
     assert.equal(cellName(EN, "live", true), "Completed");
-    assert.equal(cellName(EN, "live", false), "Live");
+    assert.equal(cellName(EN, "live", false), "Deployed");
   });
 
-  test("加载中照四层数据那一行推格子：上线的五格、不上线的四格，候选没有格子（跟 pg 的 track 一样）", () => {
+  test("加载中照四层数据那一行推格子：部署的五格、不部署的四格，候选没有格子（跟 pg 的 track 一样）", () => {
     assert.deepEqual(rowTrack({ state: "ready", no_deploy: false }).map((c) => c.state), FIVE);
     assert.deepEqual(rowTrack({ state: "ready", no_deploy: true }).map((c) => c.state), FIVE.filter((s) => s !== "merged"));
     assert.deepEqual(rowTrack({ state: "candidate", no_deploy: false }), []);
   });
 
-  test("一步此刻在哪格：不上线的合并就算已完成", () => {
+  test("一步此刻在哪格：不部署的合并就算已完成", () => {
     assert.equal(stepStateName(ZH, { state: "merged", no_deploy: true }), "已完成");
     assert.equal(stepStateName(ZH, { state: "merged", no_deploy: false }), "已合并");
-    assert.equal(stepStateName(EN, { state: "live", no_deploy: false }), "Live");
+    assert.equal(stepStateName(EN, { state: "live", no_deploy: false }), "Deployed");
   });
 });
 
@@ -225,10 +225,10 @@ describe("需求页步行右边的字", () => {
     assert.deepEqual(
       steps.map((s) => stepLook(ZH, s, waiting).text),
       [
-        "11-29 上线",
+        "11-29 部署",
         "11-28 完成",
-        "已上线",
-        "已合并，没上线",
+        "已部署",
+        "已合并，没部署",
         "进行中",
         "已暂停",
         "已开工，没有会话在跑",
@@ -287,7 +287,7 @@ describe("需求栏的名字", () => {
   test("几张单子按界面语言，需求照原文标题，找不到写短名", () => {
     assert.deepEqual(
       [":fixes", ":candidates", ":nonurgent", ":resolved", ":deploy"].map((req) => reqTitle(ZH, "p", req, data)),
-      ["零碎修补", "候选", "待跟进", "待消化", "待上线清单"],
+      ["零碎修补", "候选", "待跟进", "待消化", "待部署清单"],
     );
     assert.deepEqual(
       [":fixes", ":candidates", ":nonurgent", ":resolved", ":deploy"].map((req) => reqTitle(EN, "p", req, data)),

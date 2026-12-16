@@ -1,7 +1,7 @@
 // 步骤栏头「删除」的纯逻辑（界面在 client/step-rm-button.tsx）：哪些步给按钮，关联的会话此刻让不让删，删成后去哪。
 // 不引 react，离线测试直接引。会话的口径跟删需求（client/req-rm.ts）一样：只有在跑的禁用，等你回话、出错、空闲照样能删。
 import type { Requirement, StepRow } from "../shared/board";
-import { candidateLinked, type Live, stepLinked } from "./live";
+import { candidateLinked, type LiveView, stepLinked } from "./live";
 import { guardOf, type PlanGuard, planAgents } from "./req-rm";
 
 /** 没开工的步才给按钮：待细化、待开工、候选（待分流、待决策都是 candidate）。暂停的步是 in-progress，不给。 */
@@ -16,7 +16,7 @@ export function stepRemovable(step: Pick<StepRow, "state">): boolean {
  * 在跑也禁用，空闲不提（不看兄弟步的会话，免得别的步开工就删不了）。零碎修补、候选没有所属需求，parent 给 null。
  */
 export function stepGuard(
-  live: Live,
+  live: LiveView,
   project: string,
   step: Pick<StepRow, "step" | "sessions">,
   parent: Pick<Requirement, "req" | "state" | "from_idea" | "sessions"> | null,

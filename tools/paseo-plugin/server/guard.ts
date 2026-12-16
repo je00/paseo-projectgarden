@@ -326,7 +326,7 @@ export function findTarget(data: Layers, input: DispatchInput, held: readonly Se
   // 复盘随时能派（你点了就办），没有前提可认
   if (kind === "health" || kind === "review") return target;
 
-  // 上线、配置按项目：总览的等你的事里有，或者项目那层最上面那行有
+  // 部署、配置按项目：总览的等你的事里有，或者项目那层最上面那行有
   const has =
     waiting.some((w) => w.action?.id === kind) ||
     data.rows.some((r) => r.project === project && r.kind === kind && r.action?.id === kind);

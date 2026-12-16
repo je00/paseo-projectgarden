@@ -168,7 +168,7 @@ export interface Palette {
   infoBorder: string;
   infoHalo: string;
 
-  // ---- 成功：已上线、走过、健康 ----
+  // ---- 成功：已部署、走过、健康 ----
   success: string;
   successText: string;
   successTint: string;
@@ -176,10 +176,10 @@ export interface Palette {
   successLine: string;
   successHalo: string;
 
-  // ---- 已合并、等上线：浅一档的成功色 ----
+  // ---- 已合并、等部署：浅一档的成功色 ----
   /** 只给三段进度条中间那段和进度悬停图例：比 success 浅一档，跟满成功色和中性灰都分得开（对页面不到 4.5，单独画会发灰）。 */
   mergedBar: string;
-  /** 已合并、等上线的字，以及独立的图形件（时间轴嫩芽、圆点、方块、竖条）：对页面 ≥ 4.5。 */
+  /** 已合并、等部署的字，以及独立的图形件（时间轴嫩芽、圆点、方块、竖条）：对页面 ≥ 4.5。 */
   mergedText: string;
   mergedTint: string;
   mergedBorder: string;

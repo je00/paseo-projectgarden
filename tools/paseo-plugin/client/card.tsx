@@ -7,7 +7,7 @@ import type { Styles } from "./style";
 export type CardTone = "neutral" | "warn" | "merged";
 
 export type CardLook = {
-  /** 边的颜色：默认中性灰；警告色给要你做的事，浅成功色给要上线的。 */
+  /** 边的颜色：默认中性灰；警告色给要你做的事，浅成功色给要部署的。 */
   tone?: CardTone;
   /** 透明底只留细边，压低分量（「其他」那组）。 */
   quiet?: boolean;

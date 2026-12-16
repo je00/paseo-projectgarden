@@ -1,7 +1,7 @@
 // 需求：栏头固定（名字、标题下「[三段条] N/M」、两个标签）。「步骤」：先是要你做的那件事的原文（带按钮，写明挡的是哪一步），
-// 然后一张卡列没做完的步（不分组，按推进先后），最底下沉底、默认折着的已上线（已完成）。点条上一段原地只看这一段，标签下吸顶一条提示和「显示全部 ×」。
+// 然后一张卡列没做完的步（不分组，按推进先后），最底下沉底、默认折着的已部署（已完成）。点条上一段原地只看这一段，标签下吸顶一条提示和「显示全部 ×」。
 // 「需求说明」：需求目标和验收标准全文，别的节各折一行。
-// 零碎修补、候选、待跟进也在这一层，各是一张单子；待上线清单也在这一层：整个项目已合并没上线的步骤按需求分组，顶上带「上线」。
+// 零碎修补、候选、待跟进也在这一层，各是一张单子；待部署清单也在这一层：整个项目已合并没部署的步骤按需求分组，顶上带「部署」。
 import { type ReactNode, useEffect, useMemo } from "react";
 import { AttachmentSummary, attachmentCount, attachmentIndex, NO_ATTACHMENTS } from "./attachment-list";
 import { AttachmentScope } from "./attachment-preview";
@@ -85,7 +85,7 @@ import { DEPLOY, FIXES, CANDIDATE_STEPS, isDone, liveWord, modelText, NONURGENT,
 /** 需求栏的名字（client/detail.ts，离线测试在那里）。 */
 export { reqTitle } from "./detail";
 
-/** 步骤行状态字的语义色：待你处理警告色、可开工主题主色、已合并等上线浅成功色（都是够对比度的字色）。 */
+/** 步骤行状态字的语义色：待你处理警告色、可开工主题主色、已合并等部署浅成功色（都是够对比度的字色）。 */
 const TONE_TEXT = { orange: "warningText", blue: "accentText", teal: "mergedText" } as const;
 
 /**
@@ -273,7 +273,7 @@ function SuggestLine({ project, step, on }: { project: string; step: StepRow; on
   );
 }
 
-/** 这个项目上不上线：不上线的合并就算完成，没有已合并那段。 */
+/** 这个项目上不部署：不部署的合并就算完成，没有已合并那段。 */
 function useNoDeploy(project: string): boolean {
   const { data } = useBoardContext();
   return !!data.project_details.find((p) => p.id === project)?.no_deploy;
@@ -281,7 +281,7 @@ function useNoDeploy(project: string): boolean {
 
 /**
  * 「步骤」页的两段（需求、零碎修补共用，照 sections.ts stepSections）：lead（等你处理、待消化的卡）下面一张卡列没做完的步，
- * 不画组头、不折，按推进先后（等你处理、已开工、可开工、受阻、待细化、已合并）；底下沉底的已上线（不上线的项目叫已完成，最近完成的在前），
+ * 不画组头、不折，按推进先后（等你处理、已开工、可开工、受阻、待细化、已合并）；底下沉底的已部署（不部署的项目叫已完成，最近完成的在前），
  * 默认折着，上面一步都没有或选中项在里面时自己展开。
  */
 function StepList({
@@ -355,7 +355,7 @@ function PartList({
   );
 }
 
-/** 筛着时标签下吸顶的一条（Pane 的 top，不随正文滚）：左边同色粗竖条、淡底、圆点、「仅看已上线 6/14 步」，右边「显示全部 ×」。 */
+/** 筛着时标签下吸顶的一条（Pane 的 top，不随正文滚）：左边同色粗竖条、淡底、圆点、「仅看已部署 6/14 步」，右边「显示全部 ×」。 */
 function FilterStrip({ text, kind, onClear }: { text: string; kind: BarPart["kind"]; onClear(): void }) {
   const i18n = useI18n();
   const { styles } = useBoardContext();
@@ -479,11 +479,11 @@ function NonurgentList({ project }: { project: string }) {
   );
 }
 
-/** 待上线清单的栏头：「待上线清单」、几步几个需求、右边「上线」；正在上线时换成「进行中」（能跳到会话）或只读的「上线中」。 */
+/** 待部署清单的栏头：「待部署清单」、几步几个需求、右边「部署」；正在部署时换成「进行中」（能跳到会话）或只读的「部署中」。 */
 function DeployHead({ project }: { project: string }) {
   const i18n = useI18n();
   const { data, compact, styles } = useBoardContext();
-  // 自动推进接管上线：副标题末尾写它按什么时机上线（整句折行不截，最窄栏也看得到），按钮是「手动上线」（parts.tsx ActionButton）
+  // 自动推进接管部署：副标题末尾写它按什么时机部署（整句折行不截，最窄栏也看得到），按钮是「手动部署」（parts.tsx ActionButton）
   const auto = useLive((snapshot) => advanceAutoDeploy(snapshot, project));
   const list = deployListOf(data, project);
   const reqs = list.groups.filter((g) => g.req !== FIXES).length;
@@ -504,13 +504,13 @@ function DeployHead({ project }: { project: string }) {
   ) : list.total && deployRow?.action ? (
     <ActionButton action={deployRow.action} project={project} where={waitingLabel(i18n, deployRow.action.id)} />
   ) : null;
-  // 手机上页头已经写着「待上线清单」
+  // 手机上页头已经写着「待部署清单」
   const shown = auto ? <Text style={compact ? styles.muted : styles.small}>{sub}</Text> : sub;
   return <ColumnHead eyebrow={i18n.t("requirement.deploy.eyebrow")} title={compact ? null : i18n.t("common.noun.deployList")} right={button} sub={list.total ? shown : undefined} />;
 }
 
 /**
- * 待上线清单：一条需求一组（零碎修补排最后），组头点「需求页 ›」去那条需求，一步一行点了开那一步（桌面开在右边一栏，手机进下一页）。
+ * 待部署清单：一条需求一组（零碎修补排最后），组头点「需求页 ›」去那条需求，一步一行点了开那一步（桌面开在右边一栏，手机进下一页）。
  */
 function DeployList({ project }: { project: string }) {
   const i18n = useI18n();
@@ -574,7 +574,7 @@ export type ReqTab = "doc" | "steps";
  * 需求那一栏（手机上需求那一页）：固定的栏头（眉标、名字、汇总、标签），下面会滚的正文。
  * 需求有步骤时标签「需求说明 | 步骤 N」，头一回落在「步骤」，之后停在上回点的那个（换需求、换项目都不变）；两个标签各记各的滚动位置。
  * 还没拆步骤的需求不画标签，顶上留「等你澄清」卡或「还没拆步骤 · 细化」，下面直接是说明。
- * 零碎修补、候选、待跟进、待上线清单没有说明，不画标签。
+ * 零碎修补、候选、待跟进、待部署清单没有说明，不画标签。
  */
 /** 需求栏头显示这条需求关联的规划会话、状态和会话入口。 */
 function PlanLine({ project, requirement }: { project: string; requirement: Requirement }) {

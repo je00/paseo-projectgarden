@@ -67,7 +67,7 @@ export function stepDocParts<S extends Pick<DocSection, "title" | "text" | "sect
   return { shown: [{ title: i18n.t("step.summary"), text, section_id: null }, ...parts.shown], folded: parts.folded };
 }
 
-/** 一步走的格子，跟 pg 详情里的 track 一个排法（words.py STEP_CELLS）：不上线的步没有「已合并」那格。 */
+/** 一步走的格子，跟 pg 详情里的 track 一个排法（words.py STEP_CELLS）：不部署的步没有「已合并」那格。 */
 const STEP_CELLS = ["needs-details", "ready", "in-progress", "merged", "live"] as const;
 
 /** 详情还没到时，照四层数据那一行推出 track，栏头的格子先画上、不跳；候选不在格子上，没有 track。 */
@@ -76,18 +76,18 @@ export function rowTrack(row: Pick<StepRow, "state" | "no_deploy">): { state: st
   return STEP_CELLS.filter((state) => !(row.no_deploy && state === "merged")).map((state) => ({ state }));
 }
 
-/** 格子里一格的名字（track[].state）：不上线的步最后一格是「已完成」，不叫「已上线」。 */
+/** 格子里一格的名字（track[].state）：不部署的步最后一格是「已完成」，不叫「已部署」。 */
 export function cellName(i18n: T, state: string, noDeploy: boolean): string {
   return stepState(i18n, noDeploy && state === "live" ? "done" : state);
 }
 
-/** 一步此刻在哪格（StepRow.state 加 no_deploy）：不上线的步合并就是「已完成」。 */
+/** 一步此刻在哪格（StepRow.state 加 no_deploy）：不部署的步合并就是「已完成」。 */
 export function stepStateName(i18n: T, step: Pick<StepRow, "state" | "no_deploy">): string {
   if (isDone(step)) return stepState(i18n, step.no_deploy ? "done" : "live");
   return stepState(i18n, step.state);
 }
 
-/** 需求栏的名字：零碎修补、候选、待跟进、待上线清单按界面语言，需求照原文标题，找不到写短名。 */
+/** 需求栏的名字：零碎修补、候选、待跟进、待部署清单按界面语言，需求照原文标题，找不到写短名。 */
 export function reqTitle(i18n: T, project: string, req: string, data: Pick<Layers, "project_details">): string {
   if (req === FIXES) return i18n.t("common.noun.fixes");
   if (req === CANDIDATE_STEPS) return i18n.t("common.noun.candidates");
@@ -156,7 +156,7 @@ export type TrackCell = "passed" | "ahead" | "done" | "merged" | "blocked" | "cu
 
 type Tracked = Blockable & Pick<StepRow, "no_deploy"> & { track: { state: string }[] };
 
-/** 此刻在第几格：不上线的步合并了（state 还是 merged）算最后那格「已完成」；不在格子上（候选）是 -1。 */
+/** 此刻在第几格：不部署的步合并了（state 还是 merged）算最后那格「已完成」；不在格子上（候选）是 -1。 */
 export function trackIndex(step: Pick<Tracked, "state" | "no_deploy" | "track">): number {
   const state = step.no_deploy && step.state === "merged" ? "live" : step.state;
   return step.track.findIndex((cell) => cell.state === state);
@@ -230,14 +230,14 @@ export type StageFact =
 /** 走过的段收着时标题行右边那句：难度小标加类型、「3 个提交」、「后续 2 步」。 */
 export type StageSummary = { kind: "grade" } | { kind: "commits"; count: number } | { kind: "dependents"; count: number };
 
-/** 没到的段写还差什么：待开工列缺的几样，已开工「还没人领」，已合并「还没合并」，已上线「还没上线」（不上线的「已完成」写还没合并）。 */
+/** 没到的段写还差什么：待开工列缺的几样，已开工「还没人领」，已合并「还没合并」，已部署「还没部署」（不部署的「已完成」写还没合并）。 */
 export type StageGap =
   | { kind: "missing"; missing: ("scope" | "difficulty" | "types")[] }
   | { kind: "nobody" }
   | { kind: "not-merged" }
   | { kind: "not-deployed" };
 
-/** 标题行上到这一格的时刻：到秒的（at，Unix 秒），只有日期的（day，合并、上线没取到时刻），没留下记录的（none，写「无记录」）。 */
+/** 标题行上到这一格的时刻：到秒的（at，Unix 秒），只有日期的（day，合并、部署没取到时刻），没留下记录的（none，写「无记录」）。 */
 export type StageWhen = { kind: "at"; at: number } | { kind: "day"; day: string } | { kind: "none" };
 
 export interface Stage {
@@ -402,7 +402,7 @@ export function stageWhenText(i18n: Pick<I18n, "t" | "lang" | "tz">, when: Stage
   return i18n.t("step.stage.none");
 }
 
-/** 没到的段写的那句：「还差范围、难度」「还没人领」「还没合并」「还没上线」。 */
+/** 没到的段写的那句：「还差范围、难度」「还没人领」「还没合并」「还没部署」。 */
 export function stageGapText(i18n: T, gap: StageGap): string {
   if (gap.kind === "missing") return i18n.t("step.stage.missing", { list: list(i18n, gap.missing.map((key) => i18n.t(`step.stage.part.${key}`))) });
   if (gap.kind === "nobody") return i18n.t("step.who.nobody");

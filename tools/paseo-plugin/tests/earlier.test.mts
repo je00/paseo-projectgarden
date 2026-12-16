@@ -6,7 +6,7 @@ import { FIXES } from "../client/words.ts";
 import { step, req, row, full } from "./fixtures.mts";
 
 describe("最后完成那天", () => {
-  test("最后完成那天只看做完的步（不上线的合并也算做完）", () => {
+  test("最后完成那天只看做完的步（不部署的合并也算做完）", () => {
     const steps = [
       step("a", "live", { completed_on: "2026-11-20" }),
       step("b", "merged", { completed_on: "2026-11-30" }),

@@ -1,4 +1,4 @@
-// 起会话的按钮点了以后：十一种按钮（开工、接手、重派、澄清、细化、上线、配置、处理同步冲突、配测试健康、消化、复盘）都先弹确认框，不直发。
+// 起会话的按钮点了以后：十一种按钮（开工、接手、重派、澄清、细化、部署、配置、处理同步冲突、配测试健康、消化、复盘）都先弹确认框，不直发。
 // 点按钮同步开框（不阻塞界面）：命中缓存直接就绪，无缓存时框内先画骨架并在后台并发拉取模型表（重派顺带拉步详情），
 // 关框或切换目标用递增 ticket 作废旧回包；框的开关、加载、改选放在外部 store（client/dispatch-store.ts），不触发整张看板重渲染。
 // 框里一张卡片两行：模型（开工、接手照模型表，重派照上次会话，别的照模型表或兜底填好，写明从哪来）和权限（照设置里选的，没选过 Auto）。
@@ -10,7 +10,7 @@
 // 「回话」不起会话，找到那个会话跳过去。
 // 栏头「规划」的框顶上先写将起的会话名，再是三张场景卡片（当面规划、自动整理、自动推进），模型表还在取时也能选（PlanScenes）。
 // 「归类立项」的框顶上是两张澄清方式卡片（所有需求一个会话、每条需求一个会话），默认上次选的；点派出时记下这次选的（GROUP_CLARIFY）。
-// 派自动推进时按项目记住自动上线开关与时机（PLAN_AUTO_DEPLOY）。
+// 派自动推进时按项目记住自动部署开关与时机（PLAN_AUTO_DEPLOY）。
 // 立项、归类立项、澄清的框顶上有勾选框「自动立项」（澄清叫「自动澄清」）：每次打开都不勾、不记；归类立项勾上时「澄清方式」收起来。
 // 宿主没给这次派发要的看板工具时框里提醒（client/hosttools.tsx）；自动推进、自动整理、归类立项缺了不让派，派出按钮和 ⌘回车都挡。
 // 侧栏和命令面板的「想法」面板不在看板页里：派会话交给侧栏行、看板各页各挂一个的全局派发宿主（SidebarDispatchHost），只有排在最前的那个画框。
@@ -133,7 +133,7 @@ export function useDispatchBusy(store: DispatchStore, reservation: SessionReserv
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
 
-/** 上线弹框里「本次待上线」：按需求分组列步名，多了在框里滚。 */
+/** 部署弹框里「本次待部署」：按需求分组列步名，多了在框里滚。 */
 function DeployList({ groups, styles }: { groups: DeployGroup[]; styles: Styles }) {
   const i18n = useI18n();
   const total = groups.reduce((n, g) => n + g.steps.length, 0);
@@ -176,7 +176,7 @@ function DraftNote({ draft, styles }: { draft: string; styles: Styles }) {
   );
 }
 
-/** 弹框正文顶上跟着这次派的东西：上线列本次带的步，讨论写带过去的草稿。 */
+/** 弹框正文顶上跟着这次派的东西：部署列本次带的步，讨论写带过去的草稿。 */
 function AskExtras({ ask, styles }: { ask: DispatchAsk; styles: Styles }) {
   if (ask.kind === "deploy" && ask.deploy?.length) return <DeployList groups={ask.deploy} styles={styles} />;
   if (ask.kind === "discuss" && ask.draft) return <DraftNote draft={ask.draft} styles={styles} />;
@@ -369,7 +369,7 @@ function CheckOption({ label, hint, on, style, styles, onToggle }: {
 }
 
 /**
- * 规划框顶上：「会话名」跟着选的场景变；三张单选的场景卡片，选了自动推进、项目全自动上线时卡里展开「合并后自动上线」
+ * 规划框顶上：「会话名」跟着选的场景变；三张单选的场景卡片，选了自动推进、项目全自动部署时卡里展开「合并后自动部署」
  * （choice 是补上记下的值以后画的；onChange 只交框里点了的那一项，没点的照旧跟着记下的）。
  */
 function PlanScenes({
@@ -455,7 +455,7 @@ function reasonStyle(c: Pick<Confirm, "reason">, styles: Styles) {
   return { color, fontSize: 13, lineHeight: 19 };
 }
 
-/** 确认框的正文：原因、拿不到看板工具的提醒、上线清单、一张卡片（模型、权限两行，权限列表展开时接在那一行下面）。 */
+/** 确认框的正文：原因、拿不到看板工具的提醒、部署清单、一张卡片（模型、权限两行，权限列表展开时接在那一行下面）。 */
 function ConfirmBody({
   c,
   table,
@@ -799,8 +799,8 @@ export function useDispatchController(
   );
 
   /**
-   * 点了起会话的按钮：同步开框（自动推进接管上线时先提醒、有停着会话先问；命中缓存立刻 ready；无缓存先画骨架并在后台拉）。
-   * again：问过停着的会话、点了再派一个；forceDeploy：提醒框里点了「直接上线」（还照常查占着的、停着的上线会话）。
+   * 点了起会话的按钮：同步开框（自动推进接管部署时先提醒、有停着会话先问；命中缓存立刻 ready；无缓存先画骨架并在后台拉）。
+   * again：问过停着的会话、点了再派一个；forceDeploy：提醒框里点了「直接部署」（还照常查占着的、停着的部署会话）。
    */
   const dispatch = useCallback(
     (ask: DispatchAsk, { again = false, forceDeploy = false }: { again?: boolean; forceDeploy?: boolean } = {}) => {
@@ -948,7 +948,7 @@ export function DispatchModals({ controller, styles }: { controller: DispatchCon
   // 归类立项上次选的澄清方式：还没读到时当没选过（所有需求一个会话）
   const clarifySettings = useSettings(GROUP_CLARIFY);
   const savedClarify = clarifySettings.status === "ready" ? clarifySettings.values.mode : null;
-  // 主机记住各项目的自动上线开关与时机
+  // 主机记住各项目的自动部署开关与时机
   const deploySettings = useSettings(PLAN_AUTO_DEPLOY);
   const savedDeploy = deploySettings.status === "ready" ? deploySettings.values.projects : null;
   const windowHeight = useWindowDimensions().height;
@@ -992,7 +992,7 @@ export function DispatchModals({ controller, styles }: { controller: DispatchCon
     // 这次选的澄清方式记成下次的默认（各设备一样）；没记上不拦派发，下次照旧默认。勾了自动时那组收着，不记
     if (sent.clarifyMode && clarifySettings.status === "ready" && sent.clarifyMode !== savedClarify)
       void clarifySettings.save({ mode: sent.clarifyMode }, clarifySettings.revision);
-    // 派自动推进时也记下这个项目的自动上线选择
+    // 派自动推进时也记下这个项目的自动部署选择
     const projects = savedDeploy && rememberAutoDeploy(ready.c.ask, plan, savedDeploy);
     if (projects && deploySettings.status === "ready") void deploySettings.save({ projects }, deploySettings.revision);
     void controller.fire(

@@ -7,7 +7,7 @@
 // 自画（ROLE_TOOLS，Lucide 同款路径、描边 2.0），跟精简园艺图标粗细一致。
 // 这里只许放纯数据和纯函数。
 
-/** 种子（想法）、铲子培土（立项）、露滴润土（开发）、灵动嫩芽（上线）、一树双花（落地；上线、不上线的项目同用）。 */
+/** 种子（想法）、铲子培土（立项）、露滴润土（开发）、灵动嫩芽（部署）、一树双花（落地；部署、不部署的项目同用）。 */
 export const GARDEN_ICONS = ["seed", "tilling", "watering", "sprout", "garden"] as const;
 export type GardenIcon = (typeof GARDEN_ICONS)[number];
 

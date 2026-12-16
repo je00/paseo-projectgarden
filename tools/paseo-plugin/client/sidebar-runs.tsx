@@ -10,7 +10,7 @@
 // 宽屏没鼠标（平板触屏、原生宽屏）点图标弹贴侧栏的宿主弹层，限高 408，顶上能切阶段。三处各自只有一层滚动，正文是同一份 RunsGroups。
 // 菜单按项目分组（照项目先后），组头点了收起、展开（设备级记住，BOARD_LAYOUT.collapsedRunGroups），收起的组里有等回话的组头标警告橙，
 // 「打开 ›」开看板的项目页；组里等回话的置顶、警告橙底和状态签。点会话行跳进 Paseo 会话（client/jump.tsx；等回话的子会话等批准直达子会话），
-// 终端里跑的点了去看板上的步骤详情或待上线清单。
+// 终端里跑的点了去看板上的步骤详情或待部署清单。
 import type { PluginOpenScreenInput, PluginPopoverProps } from "@getpaseo/plugin/client";
 import { Icon, Modal, ScrollView } from "@getpaseo/plugin/client/ui";
 import type { PluginTheme } from "@getpaseo/plugin";
@@ -43,7 +43,7 @@ const hover = createRunsHover();
 /** 手机抽屉开没开、停在哪个阶段（整页一份）；宽屏触屏弹层也从这里读阶段。 */
 const runsDrawer = createRunsDrawer();
 
-/** 规划和开发是运行蓝，上线是清晰成功绿（跟时间轴一样）。 */
+/** 规划和开发是运行蓝，部署是清晰成功绿（跟时间轴一样）。 */
 function stageColors(styles: Styles, stage: RunStage) {
   const p = styles.p;
   return stage === "deploy" ? { ring: p.mergedText, text: p.mergedText } : { ring: p.info, text: p.infoText };

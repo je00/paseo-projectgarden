@@ -27,14 +27,14 @@ const en = {
   finished: "Turn finished: {{name}}",
   /** 底行灰点：会话还挂着、此刻没在跑（看过了，或终端里停着）。 */
   sessionIdle: "Session idle: {{name}}",
-  /** 浅成功色字待上线：一步写步名，几步写步数。 */
+  /** 浅成功色字待部署：一步写步名，几步写步数。 */
   deployOne: "To deploy: {{name}} ›",
   deploySteps_one: "{{count}} step to deploy ›",
   deploySteps_other: "{{count}} steps to deploy ›",
-  /** 上线段顶上入口卡的第一行：「等你上线：3 步」「上线中：3 步」（status 是这一行的状态）。 */
+  /** 部署段顶上入口卡的第一行：「等你部署：3 步」「部署中：3 步」（status 是这一行的状态）。 */
   deployHead_one: "{{status}}: {{count}} step",
   deployHead_other: "{{status}}: {{count}} steps",
-  /** 自动推进接管上线时入口卡第一行（没数到步时只写前半句）和第二行的上线时机（GLOSSARY.md Auto-deploy Queued）。 */
+  /** 自动推进接管部署时入口卡第一行（没数到步时只写前半句）和第二行的部署时机（GLOSSARY.md Auto-deploy Queued）。 */
   autoDeployQueued: "Auto-deploy queued",
   autoDeployQueuedCount_one: "Auto-deploy queued: {{count}} step",
   autoDeployQueuedCount_other: "Auto-deploy queued: {{count}} steps",
@@ -43,7 +43,7 @@ const en = {
     asap: "Auto-advance will deploy as items finish",
   },
   /**
-   * 上线段入口卡第二行的前一块（sections.ts deploySource）：有待上线的步留在上线段以外，下方也有整条需求写 more、没有写 all；
+   * 部署段入口卡第二行的前一块（sections.ts deploySource）：有待部署的步留在部署段以外，下方也有整条需求写 more、没有写 all；
    * 只在开发段写 Develop，含立项、落地段写 other stages。后一块是 common.noun.deployList 加「 ›」。
    */
   deployElsewhere: {
@@ -79,7 +79,7 @@ const zh: Mirror<En> = {
     ideas: "想法",
     promote: "立项",
     develop: "开发",
-    deploy: "上线",
+    deploy: "部署",
     deliver: "落地",
   },
   unavailableAgents: "读不到这些会话：{{names}}，哪些步骤进行中可能不准。",
@@ -88,17 +88,17 @@ const zh: Mirror<En> = {
   waitOne: "等你回话：{{name}}",
   finished: "本轮结束：{{name}}",
   sessionIdle: "会话空闲：{{name}}",
-  deployOne: "待上线：{{name}} ›",
-  deploySteps_one: "{{count}} 步待上线 ›",
-  deploySteps_other: "{{count}} 步待上线 ›",
+  deployOne: "待部署：{{name}} ›",
+  deploySteps_one: "{{count}} 步待部署 ›",
+  deploySteps_other: "{{count}} 步待部署 ›",
   deployHead_one: "{{status}}：{{count}} 步",
   deployHead_other: "{{status}}：{{count}} 步",
-  autoDeployQueued: "待自动上线",
-  autoDeployQueuedCount_one: "待自动上线：{{count}} 步",
-  autoDeployQueuedCount_other: "待自动上线：{{count}} 步",
+  autoDeployQueued: "待自动部署",
+  autoDeployQueuedCount_one: "待自动部署：{{count}} 步",
+  autoDeployQueuedCount_other: "待自动部署：{{count}} 步",
   autoDeployTiming: {
-    end: "自动推进将统一上线",
-    asap: "自动推进将尽快上线",
+    end: "自动推进将统一部署",
+    asap: "自动推进将尽快部署",
   },
   deployElsewhere: {
     moreDevelop_one: "另有 {{count}} 步在开发段",

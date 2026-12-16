@@ -1,6 +1,6 @@
 // 步骤详情两个标签。「进展」按阶段分段（client/stages.tsx），左边一条竖向时间线串起各段，节点和连线颜色看出走到哪；
 // 走过的段收成一行（点开看凭据），当前段先答「现在」（client/sections.ts stepNow，已暂停的写全暂停原因）、挡住的原因、有没有事等你，
-// 标题行右边唯一的下一步按钮；没到的段写还差什么。事实行（会话、模型、难度、范围、前置后续、提交、上线标签）按产生它的阶段归段（detail.ts stepStages）。
+// 标题行右边唯一的下一步按钮；没到的段写还差什么。事实行（会话、模型、难度、范围、前置后续、提交、部署标签）按产生它的阶段归段（detail.ts stepStages）。
 // 领之前要你先点头的前提算「有事等你」，不折。栏头标题行右端一枚此刻这格的色签，两个标签都看得到（候选不在格子上，不画，正文照平铺）。
 // 「步骤说明」是步文件：简介、验收标准、探路结论默认展开，别的几节默认折着，每节都能点开收起（detail.ts stepDocParts）。
 // 当前会话照 Paseo 实时（client/live.ts）：命中没归档的会话就画它，没命中照 pg 的。
@@ -545,7 +545,7 @@ function CloseButton({ onPress }: { onPress(): void }) {
 }
 
 /**
- * 最右栏这一步不归左边正看着的项目和需求时（左边在待上线清单、依赖图里点到的步），栏头标题下面一条淡底、左边竖条的两级路径：项目小图标、项目名 › 需求名。
+ * 最右栏这一步不归左边正看着的项目和需求时（左边在待部署清单、依赖图里点到的步），栏头标题下面一条淡底、左边竖条的两级路径：项目小图标、项目名 › 需求名。
  * 点项目名左边切到那个项目（回到它上次看的需求），点需求名左边对齐到这一步所属的需求（对齐了这条就收起）。
  */
 function CrumbBar({ crumb, step }: { crumb: StepCrumb; step: string }) {
@@ -832,8 +832,8 @@ function GradeSummary({ step }: { step: StepData }) {
 }
 
 /**
- * 「现在」那一块：一句现在（走完的不写）、领不了接手不了的原因、等你的事（cards，上线那件提到标题行时不在这里）、要你先点头的前提、
- * 上线那件的说明（deployNote，一行灰字）、都没有时一句「这一步现在没有要你做的事」（nothing；会话停在提问上时不写，等的就是你回话）、
+ * 「现在」那一块：一句现在（走完的不写）、领不了接手不了的原因、等你的事（cards，部署那件提到标题行时不在这里）、要你先点头的前提、
+ * 部署那件的说明（deployNote，一行灰字）、都没有时一句「这一步现在没有要你做的事」（nothing；会话停在提问上时不写，等的就是你回话）、
  * 已办还没消化的回复。
  */
 function NowBlock({
@@ -920,7 +920,7 @@ function NowBlock({
 
 /**
  * 「进展」：track 有几格分几段（detail.ts stepStages，client/stages.tsx StageSection），段里放归它的事实行；当前段先放「现在」那一块，
- * 标题行右边唯一的按钮：等你上线时是「上线」（那件的说明留在段里一行灰字，不再画卡片），别的等你的事照旧是段里的卡片、标题行不放按钮，
+ * 标题行右边唯一的按钮：等你部署时是「部署」（那件的说明留在段里一行灰字，不再画卡片），别的等你的事照旧是段里的卡片、标题行不放按钮，
  * 都没有时照需求页步骤行同一套判定给开工、接手或细化（sections.ts stepAction）。候选这类不在格子上的照原来平铺：「现在」一块、一道线、全部事实行。
  */
 function StepBody({ project, step }: { project: string; step: StepData & { live?: LiveState | null } }) {
@@ -929,14 +929,14 @@ function StepBody({ project, step }: { project: string; step: StepData & { live?
   const memoKey = `${project}/${step.step}`;
   const waiting = stepWaitingShown(step.waiting, step.deploying);
   const linked = useLive((snapshot) => stepLinked(snapshot, project, step));
-  // 项目在上线时上线会话真在跑没有（命令行在上线也算，照项目栏的「上线中」）：「已合并」段浅成功色转
+  // 项目在部署时部署会话真在跑没有（命令行在部署也算，照项目栏的「部署中」）：「已合并」段浅成功色转
   const deployLinks = data.project_details.find((p) => p.id === project)?.deploy_sessions ?? [];
   const deploySpin = useLive((snapshot) => step.deploying && lookOf(deployLinked(snapshot, project, deployLinks), true).spin);
-  // 自动推进接管上线时那行灰字改说待自动上线和上线时机
+  // 自动推进接管部署时那行灰字改说待自动部署和部署时机
   const auto = useLive((snapshot) => advanceAutoDeploy(snapshot, project));
   const [main, ...rest] = linked.agents;
   const live = { main, rest, archived: linked.gone > 0 };
-  // 不是只冲这一步来的事，写一句挂在哪：整条需求等你澄清，按项目算的上线、配置写等着的是什么
+  // 不是只冲这一步来的事，写一句挂在哪：整条需求等你澄清，按项目算的部署、配置写等着的是什么
   const whose = (w: StepWaiting) => {
     if (w.step || w.blocking_steps?.length) return undefined;
     if (w.req) return i18n.t("step.whose.req", { title: reqTitle(i18n, project, w.req, data) });

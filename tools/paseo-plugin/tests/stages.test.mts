@@ -1,6 +1,6 @@
 // 步骤页「进展」按阶段分段（需求「进度条与阶段条交互」第 5 条，client/detail.ts stepStages）：走过的收着带摘要，当前的展开，
 // 左边竖向时间线的连线绿灰分段（detail.ts stageRail）、节点和段名的颜色（style.ts stageLook，需求「步骤进展改左侧时间线并去顶栏阶段条」），
-// 没到的写还差什么；事实行按产生它的阶段归段；时刻没有就写「无记录」、合并上线只有日期的写日期；唯一的派活按钮跟需求页步骤行共用一个判定。
+// 没到的写还差什么；事实行按产生它的阶段归段；时刻没有就写「无记录」、合并部署只有日期的写日期；唯一的派活按钮跟需求页步骤行共用一个判定。
 // 跑法：npm test。
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
@@ -41,7 +41,7 @@ describe("分几段、哪段在哪", () => {
     ]);
   });
 
-  test("不上线的步四格；合并了（state 还是 merged）算最后那格「已完成」", () => {
+  test("不部署的步四格；合并了（state 还是 merged）算最后那格「已完成」", () => {
     const step = data("merged", { ...DETAILED, no_deploy: true }, [], FOUR);
     assert.equal(trackIndex(step), 3);
     assert.deepEqual(places(step), ["needs-details:passed", "ready:passed", "in-progress:passed", "live:current"]);
@@ -74,8 +74,8 @@ describe("左侧时间线", () => {
     ] as const)
       assert.equal(rails(step), want);
   });
-  test("转圈只在当前段：已登记、已细化、已开工会话在跑蓝转；已合并（要上线）项目在上线、上线会话在跑青转；别的不转", () => {
-    // [此刻的格, 会话在跑, 项目在上线, 上线会话在跑, 不上线, 每段转不转]
+  test("转圈只在当前段：已登记、已细化、已开工会话在跑蓝转；已合并（要部署）项目在部署、部署会话在跑青转；别的不转", () => {
+    // [此刻的格, 会话在跑, 项目在部署, 部署会话在跑, 不部署, 每段转不转]
     const cases: [string, boolean, boolean, boolean, boolean, string][] = [
       ["needs-details", true, false, false, false, "blue - - - -"],
       ["ready", true, false, false, false, "- blue - - -"],
@@ -101,7 +101,7 @@ describe("左侧时间线", () => {
   });
   for (const [name, theme] of Object.entries(PASEO_THEMES)) {
     const p = derivePalette(theme);
-    test(`${name}：此刻这格带光晕、段名在页面上 ≥ 4.5；已上线满成功色、已合并点用已合并字色（≥ 4.5）；走过、没到的不带光晕、用主题字色`, () => {
+    test(`${name}：此刻这格带光晕、段名在页面上 ≥ 4.5；已部署满成功色、已合并点用已合并字色（≥ 4.5）；走过、没到的不带光晕、用主题字色`, () => {
       for (const kind of ["current", "blocked", "merged", "done"] as const) {
         const look = stageLook(kind, p, theme);
         assert.ok(look.halo && contrast(look.name, theme.surface0)! >= 4.5, `${kind} 段名 ${look.name}`);
@@ -136,14 +136,14 @@ describe("标题行的时刻", () => {
     assert.equal(stageWhenText(EN, { kind: "none" }), "No record");
   });
 
-  test("已合并、已上线没有 at 但有日期：只写日期", () => {
+  test("已合并、已部署没有 at 但有日期：只写日期", () => {
     const stages = stepStages(data("live", { ...DETAILED, merged_on: "2026-11-12", deployed_on: "2026-11-13" }))!;
     assert.deepEqual(stages[3].when, { kind: "day", day: "2026-11-12" });
     assert.deepEqual(stages[4].when, { kind: "day", day: "2026-11-13" });
     assert.equal(stageWhenText(ZH, stages[4].when!), "11-13");
   });
 
-  test("已上线没有上线日期再看收口日期；不上线的「已完成」看合并日期", () => {
+  test("已部署没有部署日期再看收口日期；不部署的「已完成」看合并日期", () => {
     const live = stepStages(data("live", { ...DETAILED, completed_on: "2026-11-20" }))!;
     assert.deepEqual(live[4].when, { kind: "day", day: "2026-11-20" });
     const done = stepStages(data("live", { ...DETAILED, no_deploy: true, merged_on: "2026-11-18", completed_on: "2026-11-20" }, [], FOUR))!;
@@ -152,7 +152,7 @@ describe("标题行的时刻", () => {
 });
 
 describe("没到的段写还差什么", () => {
-  test("待细化：待开工只列缺的几样，已开工还没人领，已合并还没合并，已上线还没上线", () => {
+  test("待细化：待开工只列缺的几样，已开工还没人领，已合并还没合并，已部署还没部署", () => {
     const stages = stepStages(data("needs-details", { difficulty: "easy" }))!;
     assert.deepEqual(stages.map((s) => s.gap), [
       null,
@@ -163,11 +163,11 @@ describe("没到的段写还差什么", () => {
     ]);
     assert.deepEqual(
       stages.slice(1).map((s) => stageGapText(ZH, s.gap!)),
-      ["还差范围、类型", "还没人领", "还没合并", "还没上线"],
+      ["还差范围、类型", "还没人领", "还没合并", "还没部署"],
     );
   });
 
-  test("不上线的步最后一格「已完成」写还没合并", () => {
+  test("不部署的步最后一格「已完成」写还没合并", () => {
     const stages = stepStages(data("ready", { ...DETAILED, no_deploy: true }, [], FOUR))!;
     assert.deepEqual(stages[3].gap, { kind: "not-merged" });
   });
@@ -228,7 +228,7 @@ describe("事实行归哪一段", () => {
     assert.equal(facts(old).ready, "detailers");
   });
 
-  test("已上线：上线标签归已上线；不上线的步后续步骤归最后那格", () => {
+  test("已部署：部署标签归已部署；不部署的步后续步骤归最后那格", () => {
     const live = data("live", { ...DETAILED, commits: [COMMIT] });
     live.track[4].tag = "deploy/20261125-1020Z";
     assert.equal(facts(live).live, "tag");

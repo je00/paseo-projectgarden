@@ -128,7 +128,7 @@ describe("buildModels（不调 pg next，照四层步和模型表算出建议）
 });
 
 describe("服务端自己挑模型（自动推进的 pg_dispatch、没带模型的请求）", () => {
-  test("开工照步的建议，会话照种类那一格（上线先查上线与配置，没设、思考强度对不上落到兜底），权限链跟着模型的来历；重派只认步的格", () => {
+  test("开工照步的建议，会话照种类那一格（部署先查部署与发布，没设、思考强度对不上落到兜底），权限链跟着模型的来历；重派只认步的格", () => {
     const step = { step: "s1", difficulty: "hard", types: ["backend"] };
     const own = { fallback: false, gone: false, written: null };
     const atFallback = { row: "deploy", fallback: true, gone: false, written: null };
@@ -137,9 +137,9 @@ describe("服务端自己挑模型（自动推进的 pg_dispatch、没带模型�
       ["开工", "start", {}, { model: big, chain: ["backend/hard"] }],
       ["接手", "resume", {}, { model: big, chain: ["backend/hard"] }],
       ["重派", "reassign", {}, { model: big, chain: ["backend/hard"] }],
-      ["上线：上线与配置写了", "deploy", { sessions: { deploy: { pick: mid, origin: { row: "deploy", ...own } } } }, { model: mid, chain: ["deploy"] }],
-      ["上线：没设、跟兜底", "deploy", { sessions: { deploy: { pick: beta, origin: atFallback } } }, { model: beta, chain: ["deploy", "fallback"] }],
-      ["上线：思考强度对不上，用兜底", "deploy", { sessions: { deploy: { pick: { ...mid, effort: "turbo" }, origin: { row: "deploy", ...own } } } },
+      ["部署：部署与发布写了", "deploy", { sessions: { deploy: { pick: mid, origin: { row: "deploy", ...own } } } }, { model: mid, chain: ["deploy"] }],
+      ["部署：没设、跟兜底", "deploy", { sessions: { deploy: { pick: beta, origin: atFallback } } }, { model: beta, chain: ["deploy", "fallback"] }],
+      ["部署：思考强度对不上，用兜底", "deploy", { sessions: { deploy: { pick: { ...mid, effort: "turbo" }, origin: { row: "deploy", ...own } } } },
         { model: beta, chain: ["deploy"] }],
       ["澄清：跟规划", "clarify", { sessions: { promote: planning } }, { model: big, chain: ["promote", "dispatch"] }],
       ["复盘：格都没取到，用兜底", "review", { sessions: {} }, { model: beta, chain: ["retro"] }],
@@ -193,17 +193,17 @@ describe("readOffered 直接读快照，不等其他 loading 提供方", () => {
 });
 
 describe("createDispatchStore 非阻塞弹框与竞态保护", () => {
-  test("自动推进接管上线的提醒框：开了带上这次上线和推进会话，关了只清它、不动别的框，重复关不再通知", () => {
+  test("自动推进接管部署的提醒框：开了带上这次部署和推进会话，关了只清它、不动别的框，重复关不再通知", () => {
     const store = createDispatchStore();
     let hits = 0;
     store.subscribeModal(() => { hits += 1; });
-    const deploy = ask({ kind: "deploy", label: "手动上线", req: null, step: null, where: "P" });
+    const deploy = ask({ kind: "deploy", label: "手动部署", req: null, step: null, where: "P" });
     const advance = { agentId: "a1", title: "自动推进", timing: "asap" as const };
     store.openAsking(ask());
     store.openAdvanceDeploy(deploy, advance);
     assert.deepEqual(store.modalSnapshot().advanceDeploy, { ask: deploy, advance });
     assert.equal(EN.t(`dispatch.advanceDeploy.${advance.timing}`, { title: advance.title }).includes("“自动推进”"), true);
-    assert.equal(ZH.t("dispatch.title", { action: deploy.label, where: deploy.where }), "手动上线：P");
+    assert.equal(ZH.t("dispatch.title", { action: deploy.label, where: deploy.where }), "手动部署：P");
     store.closeAdvanceDeploy();
     store.closeAdvanceDeploy();
     assert.equal(store.modalSnapshot().advanceDeploy, null);

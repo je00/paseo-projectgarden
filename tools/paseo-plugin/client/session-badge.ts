@@ -25,7 +25,7 @@ type T = Pick<I18n, "t">;
 /** 官方徽标的五档语义色（跟宿主的 WorkspaceRowBadgeTone 一样；引宿主的 ui 类型会把 react-native 的全局类型带进离线测试）。 */
 export type WorkspaceRowBadgeTone = "danger" | "warning" | "info" | "success" | "muted";
 
-/** 五种角色：项目统筹、需求规划、开发步骤、上线、复盘与维护。 */
+/** 五种角色：项目统筹、需求规划、开发步骤、部署、复盘与维护。 */
 export type SessionRole = "projectPlan" | "reqPlan" | "step" | "deploy" | "maintenance";
 
 /** 交给宿主的图标：自画 SVG，颜色写 currentColor，跟徽标的语义色、顶栏的前景色走。 */
@@ -34,7 +34,7 @@ export interface RoleIcon {
 }
 
 /**
- * 角色的图标：需求规划、开发步骤、上线是时间轴同款园艺图标的小图精简版（铲子、空心双露滴、嫩芽），项目统筹、复盘与维护是
+ * 角色的图标：需求规划、开发步骤、部署是时间轴同款园艺图标的小图精简版（铲子、空心双露滴、嫩芽），项目统筹、复盘与维护是
  * 指南针、扳手（同样自画，粗细跟园艺图标一致；shared/garden-icons.ts）。
  */
 export const SESSION_ROLE_ICONS: Readonly<Record<SessionRole, RoleIcon>> = {
@@ -108,7 +108,7 @@ function pluginKind(agent: LiveAgent): string | null {
   return agent.labels["pg.plugin"] === PLUGIN_LABEL ? (agent.labels["pg.kind"] ?? null) : null;
 }
 
-/** 插件派的照 pg.kind，手动开的照 pg 对上的是步还是上线。 */
+/** 插件派的照 pg.kind，手动开的照 pg 对上的是步还是部署。 */
 function roleOf(agent: LiveAgent, target: Target): SessionRole {
   const kind = pluginKind(agent);
   if (kind && ROLE_OF_KIND[kind]) return ROLE_OF_KIND[kind];
@@ -130,7 +130,7 @@ function reqIn(data: Layers, project: string, req: string | undefined): Requirem
   return req ? data.project_details.find((p) => p.id === project)?.requirements.find((r) => r.req === req) : undefined;
 }
 
-/** 需求已敲定并拆出步骤（或已上线）：澄清、立项落地了。 */
+/** 需求已敲定并拆出步骤（或已部署）：澄清、立项落地了。 */
 function settled(req: Requirement | undefined): boolean {
   return !!req && req.state !== "to-clarify" && (req.steps.length > 0 || req.state === "live");
 }
@@ -216,7 +216,7 @@ function landed(agent: LiveAgent, target: Target, role: SessionRole, row: StepRo
 }
 
 /**
- * 五档按优先级：出错、等你处理、进行中、已落地，其余灰。开发步骤合并失败、停了没合并、被收件箱挡着只在还没合并、上线时算
+ * 五档按优先级：出错、等你处理、进行中、已落地，其余灰。开发步骤合并失败、停了没合并、被收件箱挡着只在还没合并、部署时算
  * （stepNeedsYou）。看板给了本地运行时还忙的按在跑算（withRuntimeBusy）。
  */
 function toneOf(agent: LiveAgent, target: Target, role: SessionRole, data: Layers, all: readonly LiveAgent[]): WorkspaceRowBadgeTone {
@@ -251,7 +251,7 @@ function projectName(data: Layers, project: string): string {
   return data.projects.find((p) => p.id === project)?.name ?? project;
 }
 
-/** 徽标上写的字：步和需求写需求标题（零碎修补、候选、待消化），上线写「待上线清单」，项目页写任务名。 */
+/** 徽标上写的字：步和需求写需求标题（零碎修补、候选、待消化），部署写「待部署清单」，项目页写任务名。 */
 export function badgeLabel(i18n: T, badge: SessionBadge, data: Layers): string {
   const target = badge.target;
   if (target.kind === "deploy") return i18n.t("common.noun.deployList");
@@ -281,7 +281,7 @@ export interface HeaderLook {
   title: string;
 }
 
-/** 顶栏按钮：图标跟侧栏徽标一个，label 按落点写「步骤 / 需求 / 待上线 / 项目」，title 说清去哪（窄屏只显示它）。 */
+/** 顶栏按钮：图标跟侧栏徽标一个，label 按落点写「步骤 / 需求 / 待部署 / 项目」，title 说清去哪（窄屏只显示它）。 */
 export function headerLook(i18n: T, badge: SessionBadge, data: Layers): HeaderLook {
   const target = badge.target;
   const name =

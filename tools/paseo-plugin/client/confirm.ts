@@ -2,8 +2,8 @@
 // 那一屏、权限的「换」原地展开，一次只开一样；这一次改的模型、权限模式默认只交给这一次，勾了「同时应用到配置」
 // 才在派出前写回模型表和设置（写什么见 client/apply.ts）。
 // 两行下面是「补充要求」框（字存在 client/dispatch-store.ts，这里只管框多高、哪个键派出）。界面在 client/dispatch.tsx。
-// 规划（种类 plan）的框顶上多三个场景单选和自动推进卡里的「合并后自动上线」，框头写将起的会话名；「合并后自动上线」
-// 开关和上线时机没在框里点过时，沿用该项目记住的选择（主机级设置 PLAN_AUTO_DEPLOY）。
+// 规划（种类 plan）的框顶上多三个场景单选和自动推进卡里的「合并后自动部署」，框头写将起的会话名；「合并后自动部署」
+// 开关和部署时机没在框里点过时，沿用该项目记住的选择（主机级设置 PLAN_AUTO_DEPLOY）。
 // 归类立项（种类 group）的框顶上多两选一的澄清方式，没在框里点过时用上次选的（主机级设置 GROUP_CLARIFY）。
 // 不引 react、react-native，离线测试直接引（tests/confirm.test.mts）。
 import {
@@ -46,7 +46,7 @@ import { presetNoteText, providerIssueText, reasonText, rowName, valueIssueText,
 
 type T = Pick<I18n, "t">;
 
-/** 点了一个起会话的按钮。where 是按钮挂在哪（步名、需求名、「等你上线」），弹框里写。 */
+/** 点了一个起会话的按钮。where 是按钮挂在哪（步名、需求名、「等你部署」），弹框里写。 */
 export interface DispatchAsk extends DispatchSubject {
   label: string;
   where: string;
@@ -54,13 +54,13 @@ export interface DispatchAsk extends DispatchSubject {
   reservation?: SessionReservation;
   /** 同一件事派过、这会儿停着的会话：先问是去看它还是再派一个。 */
   idle?: { title: string; agentId: string } | null;
-  /** 上线：本次带上线的步，按需求分组，弹框里列出来。 */
+  /** 部署：本次带部署的步，按需求分组，弹框里列出来。 */
   deploy?: DeployGroup[];
   /** 开工、接手：这一步中了哪几个困难判定项（StepRow.hits），模型来源下面写「困难原因：…」。 */
   hits?: number[] | null;
   /** 派出去了（服务端回了成）以后要做的：选择模式里立项完退出选择模式。 */
   onDispatched?: () => void;
-  /** 规划：出会话名用的项目语言，项目是不是全自动上线（项目详情 deploy_auto，决定画不画「合并后自动上线」）。 */
+  /** 规划：出会话名用的项目语言，项目是不是全自动部署（项目详情 deploy_auto，决定画不画「合并后自动部署」）。 */
   planning?: { lang: PgLang; deployAuto: boolean };
   /** 讨论：从答复、办完、修改弹窗带过来的没交的草稿，服务端写进开场白当负责人的初步想法。 */
   draft?: string | null;
@@ -69,7 +69,7 @@ export interface DispatchAsk extends DispatchSubject {
 }
 
 /**
- * 规划框里选的场景和本次点过的自动上线开关、时机。没点过是 null，由 planShown 补上。
+ * 规划框里选的场景和本次点过的自动部署开关、时机。没点过是 null，由 planShown 补上。
  * 跟补充要求一样存在 client/dispatch-store.ts，模型表还在取时也能选，取回来不重置。
  */
 export interface PlanChoice {
@@ -99,7 +99,7 @@ export function planShown(choice: PlanChoice, saved: AutoDeployPreference = defa
   };
 }
 
-/** 「合并后自动上线」只在选了自动推进、项目全自动上线时画（不上线、没配、手工上线的不画）。 */
+/** 「合并后自动部署」只在选了自动推进、项目全自动部署时画（不部署、没配、手工部署的不画）。 */
 export function showsAutoDeploy(ask: DispatchAsk, choice: Pick<PlanChoice, "mode">): boolean {
   return choice.mode === "advance" && ask.planning?.deployAuto === true;
 }
@@ -115,7 +115,7 @@ export interface PlanRequest {
   autoDeployTiming?: AutoDeployTiming;
 }
 
-/** 交给服务端的场景；「合并后自动上线」画着又勾了才带。不是规划的给 null。 */
+/** 交给服务端的场景；「合并后自动部署」画着又勾了才带。不是规划的给 null。 */
 export function planRequest(ask: DispatchAsk, choice: ShownPlan | null): PlanRequest | null {
   if (ask.kind !== "plan" || !choice) return null;
   return showsAutoDeploy(ask, choice) && choice.autoDeploy
@@ -124,8 +124,8 @@ export function planRequest(ask: DispatchAsk, choice: ShownPlan | null): PlanReq
 }
 
 /**
- * 派出去时要记下的各项目「合并后自动上线」（整份交给设置）：只在派自动推进、框里画着这一项、跟记下的不一样时给，
- * 别的（当面规划、自动整理、不是全自动上线的项目）给 null，不改记下的。
+ * 派出去时要记下的各项目「合并后自动部署」（整份交给设置）：只在派自动推进、框里画着这一项、跟记下的不一样时给，
+ * 别的（当面规划、自动整理、不是全自动部署的项目）给 null，不改记下的。
  */
 export function rememberAutoDeploy(
   ask: DispatchAsk,
@@ -323,7 +323,7 @@ function fromFallback(table: Models, origin: Origin): Filled {
 }
 
 /**
- * 点了按钮先打开确认框。开工、接手照模型表给这一步的建议，别的会话照种类对的那一格（规划、立项与澄清、步骤细化、复盘、上线与配置，
+ * 点了按钮先打开确认框。开工、接手照模型表给这一步的建议，别的会话照种类对的那一格（规划、立项与澄清、步骤细化、复盘、部署与发布，
  * 没设的跟上级），重派照上一个会话（last）。查到就用的停在确认页；对不上的直接进「选择模型」那一屏、写原因。
  */
 export function openConfirm(

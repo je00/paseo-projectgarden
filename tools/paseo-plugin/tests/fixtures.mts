@@ -1,7 +1,7 @@
 // 测试共用的看板数据：一步、一条需求、需求页的一行、一个项目的详情、交给 layersSchema 的整份四层数据。
 // 字段给齐（跟 layersSchema 解析完一样），各测试只写跟默认不同的那几项。
 import { type ProjectDetail, type Requirement, type Row, type SessionLink, type StepData, stepDataSchema, type StepRow } from "../shared/board.ts";
-import type { Live, LiveAgent } from "../client/live.ts";
+import type { LiveView, LiveAgent } from "../client/live.ts";
 
 export const questionInput = {
   title: "Next release",
@@ -139,7 +139,7 @@ export const plugin = (project: string, kind: string, extra: Record<string, stri
 });
 
 /** 快照已到、只有这几个会话。 */
-export function live(...agents: LiveAgent[]): Live {
+export function live(...agents: LiveAgent[]): LiveView {
   return { ready: true, agents: new Map(agents.map((a) => [a.id, a])) };
 }
 

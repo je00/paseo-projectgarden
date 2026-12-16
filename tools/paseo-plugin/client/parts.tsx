@@ -71,7 +71,7 @@ import {
   sessionSubLine,
 } from "./words";
 
-/** 选中了哪一层的哪一个。req 也可以是 FIXES、CANDIDATE_STEPS、NONURGENT、DEPLOY（待上线清单）。 */
+/** 选中了哪一层的哪一个。req 也可以是 FIXES、CANDIDATE_STEPS、NONURGENT、DEPLOY（待部署清单）。 */
 export interface Selection {
   project?: string;
   req?: string;
@@ -94,7 +94,7 @@ export interface Board {
   askInbox(ask: InboxAsk): void;
   /** 收件箱：撤回待消化的事，先确认。 */
   askReopen(ask: InboxAsk): void;
-  /** 起会话：开工、接手、重派、澄清、细化、上线、配置。 */
+  /** 起会话：开工、接手、重派、澄清、细化、部署、配置。 */
   dispatch(ask: DispatchAsk): void;
   /** 悬停/聚焦/按下按钮时的意图预热（模型表、重派的步详情）。 */
   prefetch(project: string, kind: DispatchKind, step?: string | null): void;
@@ -169,12 +169,12 @@ export function actionLabel(i18n: Pick<I18n, "t">, id: string): string {
   return Object.hasOwn(en.common.action, id) ? i18n.t(`common.action.${id}` as Key, {} as never) : id;
 }
 
-/** 一个项目的待上线清单：看板各处只经这里读 pg 给的那份（照 sections.ts deployListIn）。 */
+/** 一个项目的待部署清单：看板各处只经这里读 pg 给的那份（照 sections.ts deployListIn）。 */
 export function deployListOf(data: Layers, project: string) {
   return deployListIn(data.project_details.find((p) => p.id === project));
 }
 
-/** 按项目算的事等着的是什么：「3 步待上线」「还没选上线方式」。步数照已拿到的数据数已合并没上线的。 */
+/** 按项目算的事等着的是什么：「3 步待部署」「还没选部署方式」。步数照已拿到的数据数已合并没部署的。 */
 export function projectWaitingWhat(
   i18n: Pick<I18n, "t">,
   data: Layers,
@@ -196,7 +196,7 @@ export function stepReq(
   return home === FIXES || home === CANDIDATE_STEPS ? null : home;
 }
 
-/** 项目行「上线中」那行：点了开这个项目的待上线清单（不连带点开整行）。 */
+/** 项目行「部署中」那行：点了开这个项目的待部署清单（不连带点开整行）。 */
 export function DeployingPress({
   project,
   compact,
@@ -229,7 +229,7 @@ export function DeployingPress({
 // ---------- 进展 ----------
 
 /**
- * 三段条本身（不带数）：做完（满成功色）、已合并待上线（浅一档成功色，跟做完那段隔 1px）、其余（灰），各段是独立的块（照 sections.ts barParts），0 步的段不画。
+ * 三段条本身（不带数）：做完（满成功色）、已合并待部署（浅一档成功色，跟做完那段隔 1px）、其余（灰），各段是独立的块（照 sections.ts barParts），0 步的段不画。
  * fill：铺满这一行剩下的宽，不然固定 width。
  */
 export function ProgressBar({
@@ -522,7 +522,7 @@ export function ProjectHeadProgress({ project }: { project: string }) {
 }
 
 /**
- * 图标条名片上的进度：三段需求条（满成功色已上线或已完成、浅成功色待上线、灰其余）铺满行宽，右端「53/66 需求 · 180 步」（0 步不写步数）。
+ * 图标条名片上的进度：三段需求条（满成功色已部署或已完成、浅成功色待部署、灰其余）铺满行宽，右端「53/66 需求 · 180 步」（0 步不写步数）。
  * 0 需求只写「还没有需求」。
  */
 export function ProjectProgressRow({ project }: { project: string }) {
@@ -548,8 +548,8 @@ export function ProjectProgressRow({ project }: { project: string }) {
 
 /**
  * 项目行下面的活跃底行（照项目栏需求行的 RunningLine）：有步在跑，运行蓝转圈「进行中 N 步」，点了只有一步到那一步、几步到项目，
- * 桌面指针停上来列出在跑的步；在上线，浅成功色转圈「上线中」，点了开待上线清单（DeployingPress）。都没有不画、不占行。small：桌面左栏的小一号；
- * single：项目行只写一句，有步在跑时不再写「上线中」。
+ * 桌面指针停上来列出在跑的步；在部署，浅成功色转圈「部署中」，点了开待部署清单（DeployingPress）。都没有不画、不占行。small：桌面左栏的小一号；
+ * single：项目行只写一句，有步在跑时不再写「部署中」。
  */
 export function ProjectActiveLines({ project, small = false, single = false }: { project: OverviewProject; small?: boolean; single?: boolean }) {
   const i18n = useI18n();
@@ -629,7 +629,7 @@ export function Square({ kind }: { kind: SquareKind }) {
         style={[base, { borderWidth: 1.5, borderColor: styles.muted.color }]}
       />
     );
-  // 已合并等上线：实心清晰成功色（mergedText）；满成功色只给做完的
+  // 已合并等部署：实心清晰成功色（mergedText）；满成功色只给做完的
   if (kind === "merged")
     return <View style={[base, { backgroundColor: p.mergedText }]} />;
   if (kind === "done")
@@ -639,7 +639,7 @@ export function Square({ kind }: { kind: SquareKind }) {
 
 /**
  * 转圈，跟 Paseo 侧栏的一个样（探路时量的）：14 像素的盒，12 像素 1 像素边的底环（透明度 0.3）和只着色上边的弧（0.9），
- * 900 毫秒一圈，中间 6 像素实心点。进行中（tone blue）运行蓝（跟 Paseo 侧栏同色）、上线中（tone teal）成功色字色。
+ * 900 毫秒一圈，中间 6 像素实心点。进行中（tone blue）运行蓝（跟 Paseo 侧栏同色）、部署中（tone teal）成功色字色。
  * 全插件的转圈跟 Paseo 原生运行环同频同相（SpinRing 的共享时钟），系统开了「减弱动态效果」不转。占原来小方块的位置。
  * 时间轴节点（client/stages.tsx Rail）另给盒 size、外环 ring、圆点 core 的大小（style.ts RAIL_NODE）和圆点色 coreColor，
  * 环、点按整数坐标摆在盒正中（尺寸同奇偶）。项目栏时间轴的园艺图标节点给 children（中间画它、不画圆点）和外环边宽 ringW（GARDEN_NODE）。
@@ -733,7 +733,7 @@ export function liveColor(styles: Styles, state: LiveState): string {
 }
 
 /**
- * 时间轴行底下的一行子行（开发段的进行中、本轮结束、会话空闲、待上线，想法段的立项会话，立项段的澄清、细化会话都用它）：
+ * 时间轴行底下的一行子行（开发段的进行中、本轮结束、会话空闲、待部署，想法段的立项会话，立项段的澄清、细化会话都用它）：
  * 左边 14 × 18 的图标槽（styles.subSlot，转圈、圆点在里面居中），字 13 号 18 行高、窄栏里最多折两行；顶齐排，
  * 图标对着第一行字的中线，几行子行的图标竖着一列、字左缘齐平。
  */
@@ -982,7 +982,7 @@ function inboxAskOf(data: Layers, action: Action, project: string, where: string
  * 行上、卡上的按钮。「答复」开答复弹窗，「办完」开办完确认框（都只写计划仓）；「回话」跳到那个会话；别的起会话。
  * 同一件事有会话进行中时，按钮换成灰框的「澄清中」「重派中」这类（照 words.ts busyActionLabel），点了跳到那个会话；正在派时变灰点不了。
  * label 换掉按钮上的字（确认框标题跟着换），比如候选页只剩待决策时的「重新分流」；进行中的字不换。
- * 自动推进接管上线时（client/live.ts advanceAutoDeploy），「上线」换成次要描边的「手动上线」，点了先弹提醒框。
+ * 自动推进接管部署时（client/live.ts advanceAutoDeploy），「部署」换成次要描边的「手动部署」，点了先弹提醒框。
  */
 export function ActionButton({
   action,
@@ -1009,11 +1009,11 @@ export function ActionButton({
     : undefined;
   const reservation = kind ? sessionReservation({ kind, project, req: reqId, step: action.step }, req) : null;
   const holder = useLive((snapshot) => (reservation ? heldBy(snapshot, reservation).holder : null));
-  // 自动推进接管上线时，上线降成次要描边的「手动上线」，点了先提醒（dispatch.tsx 的提醒框）
+  // 自动推进接管部署时，部署降成次要描边的「手动部署」，点了先提醒（dispatch.tsx 的提醒框）
   const manual = useLive((snapshot) => kind === "deploy" && Boolean(advanceAutoDeploy(snapshot, project)));
   const pending = useDispatchBusy(board.dispatchStore, holder ? null : reservation);
   const intent = useActionPrefetch(holder ? null : kind, project, action.step, board.prefetch);
-  // 开工、接手、上线是主操作（主题主色实底）；别的是等你处理的事（警告色淡底细边）
+  // 开工、接手、部署是主操作（主题主色实底）；别的是等你处理的事（警告色淡底细边）
   const primary = (kind === "start" || kind === "resume" || kind === "deploy");
   const tone = manual ? styles.buttonPlain : primary ? styles.buttonPrimary : styles.buttonWarn;
   const toneText = manual ? styles.buttonPlainText : primary ? styles.buttonPrimaryText : styles.buttonWarnText;
@@ -1067,7 +1067,7 @@ export function ActionButton({
             req: action.req ?? null,
             step: action.step ?? null,
             reservation,
-            // 弹框标题写冲哪儿去的：冲一步的写步名（需求卡上的「重派」写卡住的那一步），上线、配置按项目算，写项目名
+            // 弹框标题写冲哪儿去的：冲一步的写步名（需求卡上的「重派」写卡住的那一步），部署、配置按项目算，写项目名
             where: action.step
               ? stepName(board.data, project, action.step)
               : kind === "deploy" || kind === "configure"
@@ -1075,7 +1075,7 @@ export function ActionButton({
                 : where,
             // 开工、接手的弹框里写这一步的困难原因
             hits: byStepTable(kind) && action.step ? (stepRowOf(board.data, project, action.step)?.hits ?? null) : null,
-            // 上线的弹框里列本次上线带哪些步
+            // 部署的弹框里列本次部署带哪些步
             deploy: kind === "deploy" ? deployListOf(board.data, project).groups : undefined,
           });
         }
@@ -1158,8 +1158,8 @@ export function discussFrom(board: Pick<Board, "dispatch">, i18n: Pick<I18n, "t"
 }
 
 /**
- * 项目正在上线时的「进行中」（busyActionLabel(i18n, null)）：插件派的上线会话还在跑就开它，pg 给了会话号走「回话」那条路找会话；
- * 都没有（命令行在跑上线命令）且 readonly 时画一块只读的成功色字「上线中」，不然什么都不画。
+ * 项目正在部署时的「进行中」（busyActionLabel(i18n, null)）：插件派的部署会话还在跑就开它，pg 给了会话号走「回话」那条路找会话；
+ * 都没有（命令行在跑部署命令）且 readonly 时画一块只读的成功色字「部署中」，不然什么都不画。
  */
 export function DeployingButton({
   project,
@@ -1204,7 +1204,7 @@ export function DeployingButton({
 }
 
 /**
- * 一件要你做的事：警告色细边框（等你上线是浅成功色细边框，待跟进传 tone 中性灰细边），上面行上的四个字（按 waiting.code，给了 title 写 title）、
+ * 一件要你做的事：警告色细边框（等你部署是浅成功色细边框，待跟进传 tone 中性灰细边），上面行上的四个字（按 waiting.code，给了 title 写 title）、
  * 灰字 meta（登记日期）和右上的按钮（窄了整组挪到下一行、靠右），下面原文 detail（长的先露几行），再写它挡着哪几步、挂在哪些需求或步上。
  * 等你答复的不露原文：卡头加草稿进度签，下面是提问卡的紧凑摘要（client/question-summary.tsx；文字版摆成一题开放卡）。
  */
@@ -1236,7 +1236,7 @@ export function WaitingCard({
   /** 卡在哪一步（等你回话、等你重派）：需求层里写出来，点了到那一步。 */
   at?: StepRef;
   extra?: ReactNode;
-  /** 不给时照 action 挑（等你上线浅成功色，别的警告色）。 */
+  /** 不给时照 action 挑（等你部署浅成功色，别的警告色）。 */
   tone?: CardTone;
   /** 卡头类型后面的灰字（登记日期）。 */
   meta?: string;
@@ -1522,7 +1522,7 @@ export function Group({
 }
 
 /**
- * 能折成一条的组：需求栏和零碎修补沉底的已上线（已完成）（sink：上面有未完成的时候前面放一块弹性留白，没超屏时压到栏底）。
+ * 能折成一条的组：需求栏和零碎修补沉底的已部署（已完成）（sink：上面有未完成的时候前面放一块弹性留白，没超屏时压到栏底）。
  * 照 foldState 三态：auto 为真（上面没有未完工的）、或选中项在里面时自己展开，用户点过的展开、收起记住；
  * 手动收起了还藏着选中项，折叠栏上标出来。
  */

@@ -1,11 +1,11 @@
 // 词典：命名空间 dispatch（client/dispatch.tsx：派会话的确认框、问停着的会话、读回对不上，和派出去前后的提示）。
-// 英文是母版，中文同键（见 mirror.ts）。按钮上的动作名（开工、上线…）在 common.action，由调用方放进 DispatchAsk.label。
+// 英文是母版，中文同键（见 mirror.ts）。按钮上的动作名（开工、部署…）在 common.action，由调用方放进 DispatchAsk.label。
 import type { Mirror } from "./mirror";
 
 const en = {
   /** 弹框标题：动作加挂在哪（步名、需求名）。 */
   title: "{{action}}: {{where}}",
-  /** 上线弹框里「本次待上线」。 */
+  /** 部署弹框里「本次待部署」。 */
   deployCount_one: "{{count}} step to deploy",
   deployCount_other: "{{count}} steps to deploy",
   /** 讨论弹框里：从答复、办完、修改弹窗带过来的没交的草稿。 */
@@ -15,7 +15,7 @@ const en = {
     model: "Model",
     mode: "Mode",
   },
-  /** 规划确认框顶上：会话名、三个场景（名字、小签、一句说明），自动推进卡里「合并后自动上线」。 */
+  /** 规划确认框顶上：会话名、三个场景（名字、小签、一句说明），自动推进卡里「合并后自动部署」。 */
   plan: {
     session: "Session",
     scenes: "Planning mode",
@@ -95,7 +95,7 @@ const en = {
     another: "Dispatch another",
     open: "Open session",
   },
-  /** 自动推进接管上线时点了「手动上线」先弹的提醒：会话名、上线时机；「前往会话」是主按钮。 */
+  /** 自动推进接管部署时点了「手动部署」先弹的提醒：会话名、部署时机；「前往会话」是主按钮。 */
   advanceDeploy: {
     end: "Auto-advance session “{{title}}” will deploy everything together at the end. Open it, or deploy now?",
     asap: "Auto-advance session “{{title}}” will deploy each item as it finishes. Open it, or deploy now?",
@@ -123,8 +123,8 @@ type En = typeof en;
 
 const zh: Mirror<En> = {
   title: "{{action}}：{{where}}",
-  deployCount_one: "本次待上线 {{count}} 步",
-  deployCount_other: "本次待上线 {{count}} 步",
+  deployCount_one: "本次待部署 {{count}} 步",
+  deployCount_other: "本次待部署 {{count}} 步",
   draft: "没交的草稿会带进会话，当作你的初步想法",
   row: {
     model: "模型",
@@ -136,12 +136,12 @@ const zh: Mirror<En> = {
     interactive: { name: "当面规划", badge: "互动", desc: "摸底汇报现状，等你指示再调计划或提需求" },
     organize: { name: "自动整理", badge: "无人值守", desc: "不等你，立即消化、补拆步骤、分流候选" },
     advance: { name: "自动推进", badge: "无人值守", desc: "不等你，立即理顺队列并按上限自动派步开工" },
-    autoDeploy: "合并后自动上线",
-    autoDeployHint: "首次不勾选，之后按项目记住开关和上线时机",
-    deployTiming: "上线时机",
+    autoDeploy: "合并后自动部署",
+    autoDeployHint: "首次不勾选，之后按项目记住开关和部署时机",
+    deployTiming: "部署时机",
     timing: {
-      end: { name: "统一上线", desc: "本轮全部落定后统一上线一次" },
-      asap: { name: "尽快上线", desc: "每合完一条需求或零碎修补即上线" },
+      end: { name: "统一部署", desc: "本轮全部落定后统一部署一次" },
+      asap: { name: "尽快部署", desc: "每合完一条需求或零碎修补即部署" },
     },
   },
   clarify: {
@@ -201,9 +201,9 @@ const zh: Mirror<En> = {
     open: "去看它",
   },
   advanceDeploy: {
-    end: "自动推进会话「{{title}}」会在收尾时统一上线。前往会话，还是直接上线？",
-    asap: "自动推进会话「{{title}}」会在每项做完后尽快上线。前往会话，还是直接上线？",
-    now: "直接上线",
+    end: "自动推进会话「{{title}}」会在收尾时统一部署。前往会话，还是直接部署？",
+    asap: "自动推进会话「{{title}}」会在每项做完后尽快部署。前往会话，还是直接部署？",
+    now: "直接部署",
     open: "前往会话",
   },
   mismatch: {

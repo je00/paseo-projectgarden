@@ -1,6 +1,6 @@
 // 项目数据：顶上一行「最近复盘 11-28」和「复盘」按钮（派复盘会话，走确认框；只陈述日期，不变色、不催），
-// 下面一个项目的六块，从上到下：代码量、测试时长、每天合并、上线记录、代码健康、对账提醒（按 reminder_details 一类一句，client/reminders.ts）。
-// 不上线的项目没有上线记录；测试健康没配或关着（test_duration 是 null）没有测试时长。
+// 下面一个项目的六块，从上到下：代码量、测试时长、每天合并、部署记录、代码健康、对账提醒（按 reminder_details 一类一句，client/reminders.ts）。
+// 不部署的项目没有部署记录；测试健康没配或关着（test_duration 是 null）没有测试时长。
 // 测试健康一个仓库都没配过的项目，对账提醒里提示一次（client/health.tsx）；提醒红了的指标后面带它的候选步。
 // 图只用 View 拼：代码量、测试时长共用一个折线图（TrendChartBlock），相邻两个拐点之间一根转了角度的细 View；每天合并一天一根柱，柱顶写数。
 // 数旧了（shared/fresh.ts）在那一块的标题后面标「停在 几点」，新的不占地方。
@@ -625,7 +625,7 @@ function MergesBlock({ days, stale, narrow }: { days: ProjectData["days"]; stale
   );
 }
 
-// ---------- 上线记录 ----------
+// ---------- 部署记录 ----------
 
 function DeploysBlock({
   project,
@@ -660,7 +660,7 @@ function DeploysBlock({
   );
 }
 
-/** 一次上线：时间、提交号、说明（先露一行，点开全文）。窄栏排两行：时间和提交号一行，说明另起一行。 */
+/** 一次部署：时间、提交号、说明（先露一行，点开全文）。窄栏排两行：时间和提交号一行，说明另起一行。 */
 function DeployRow({ deploy, first, narrow }: { deploy: ProjectData["deploys"][number]; first: boolean; narrow: boolean }) {
   const i18n = useI18n();
   const { styles } = useBoardContext();
@@ -706,7 +706,7 @@ function DeployRow({ deploy, first, narrow }: { deploy: ProjectData["deploys"][n
   );
 }
 
-/** 列表露几条之后的「还有 3 次 ›」；unit 选数的是上线（次）还是提醒（条）。 */
+/** 列表露几条之后的「还有 3 次 ›」；unit 选数的是部署（次）还是提醒（条）。 */
 function More({
   hidden,
   open,

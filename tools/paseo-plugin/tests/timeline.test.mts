@@ -1,4 +1,4 @@
-// 项目栏「需求」页左边的时间轴（client/sections.ts）：有哪几段、行按 pg 给的段放、段内先后、段头圆点的颜色、哪段默认折着、上线段入口卡第二行写什么。
+// 项目栏「需求」页左边的时间轴（client/sections.ts）：有哪几段、行按 pg 给的段放、段内先后、段头圆点的颜色、哪段默认折着、部署段入口卡第二行写什么。
 // 等你配置那行成提示条（projectRows）在 deploying.test。侧栏「项目」行尾按这几段数进行中、等你回话的会话（client/live.ts stageTallies）、
 // 悬浮菜单列的那几条（runningStageItems）也在这里。
 import assert from "node:assert/strict";
@@ -21,13 +21,13 @@ const unsplitRow = (req: string): Row =>
 const deployRow = (over: Partial<Row> = {}): Row =>
   row("", "deploy", { kind: "deploy", req: undefined, status_code: "waiting", action: { id: "deploy" }, ...over });
 
-test("时间轴从上到下想法、立项、开发、上线、落地，中英文对应；不上线的项目没有上线段", () => {
+test("时间轴从上到下想法、立项、开发、部署、落地，中英文对应；不部署的项目没有部署段", () => {
   const names = timelineStages(false).map((s) => `${ZH.t(`project.stage.${s}`)}/${EN.t(`project.stage.${s}`)}`);
-  assert.deepEqual(names, ["想法/Ideas", "立项/Promote", "开发/Develop", "上线/Deploy", "落地/Deliver"]);
+  assert.deepEqual(names, ["想法/Ideas", "立项/Promote", "开发/Develop", "部署/Deploy", "落地/Deliver"]);
   assert.deepEqual(timelineStages(true), ["ideas", "promote", "develop", "deliver"]);
 });
 
-test("行照 pg 给的 stage 放、段内照 pg 的先后；上线行是上线段首行；等你配置、别的项目的行不在段里；没行也给空段", () => {
+test("行照 pg 给的 stage 放、段内照 pg 的先后；部署行是部署段首行；等你配置、别的项目的行不在段里；没行也给空段", () => {
   const rows = [
     deployRow(),
     row("", null, { kind: "configure", req: undefined }),
@@ -52,7 +52,7 @@ test("行照 pg 给的 stage 放、段内照 pg 的先后；上线行是上线�
   assert.ok(shape([]).every(([, head, list]) => head === null && !(list as string[]).length));
 });
 
-test("段头圆点：空段空心灰圈；有等你处理的事橙点（等你上线的青按钮不算）；上线段青点；别的有条目蓝点；落地绿点", () => {
+test("段头圆点：空段空心灰圈；有等你处理的事橙点（等你部署的青按钮不算）；部署段青点；别的有条目蓝点；落地绿点", () => {
   const cases: [TimelineStage, Row[], number, StageDot][] = [
     ["ideas", [], 0, "hollow"],
     ["deliver", [], 0, "hollow"],
@@ -63,7 +63,7 @@ test("段头圆点：空段空心灰圈；有等你处理的事橙点（等你�
     ["develop", [waitingRow("c", "develop", "inbox-respond")], 1, "orange"],
     ["develop", [waitingRow("d", "develop", "reassign")], 1, "orange"],
     ["develop", [row("x", "develop", { status_code: "ready" })], 1, "blue"],
-    ["deploy", [deployRow({ action: { id: "reply", session: "上线", session_id: "s" } })], 1, "orange"],
+    ["deploy", [deployRow({ action: { id: "reply", session: "部署", session_id: "s" } })], 1, "orange"],
     ["deploy", [deployRow(), row("m", "deploy", { status_code: "merged" })], 2, "teal"],
     ["deploy", [deployRow({ status_code: "deploying", action: null })], 1, "teal"],
     ["deploy", [], 0, "hollow"],
@@ -72,7 +72,7 @@ test("段头圆点：空段空心灰圈；有等你处理的事橙点（等你�
   assert.deepEqual(cases.map(([stage, rows, count]) => stageDot(stage, rows, count)), cases.map((c) => c[3]));
 });
 
-test("段头转圈：有会话在跑时立项、开发蓝转，上线青转；橙点也蓝转（橙心蓝环）；想法、落地、空段、没在跑不转", () => {
+test("段头转圈：有会话在跑时立项、开发蓝转，部署青转；橙点也蓝转（橙心蓝环）；想法、落地、空段、没在跑不转", () => {
   const cases: [TimelineStage, StageDot, boolean, ReturnType<typeof stageSpin>][] = [
     ["promote", "blue", true, "blue"],
     ["develop", "blue", true, "blue"],
@@ -89,7 +89,7 @@ test("段头转圈：有会话在跑时立项、开发蓝转，上线青转；�
   assert.deepEqual(cases.map(([stage, dot, working]) => stageSpin(stage, dot, working)), cases.map((c) => c[3]));
 });
 
-test("段头节点：五段园艺图标，有上线、不上线的落地都是一树双花", () => {
+test("段头节点：五段园艺图标，有部署、不部署的落地都是一树双花", () => {
   const p = derivePalette(Object.values(PASEO_THEMES)[0]!);
   const glyphs = (noDeploy: boolean) => timelineStages(noDeploy).map((stage) => stageNode(stage, "blue", null, p).garden);
   assert.deepEqual(glyphs(false), ["seed", "tilling", "watering", "sprout", "garden"]);
@@ -97,7 +97,7 @@ test("段头节点：五段园艺图标，有上线、不上线的落地都是�
   assert.deepEqual(stageNode("deliver", "green", null, p), { garden: "garden", color: p.success, spin: null });
 });
 
-test("段头节点配色：空段柔化灰、想法主题主色、等你橙（在跑加运行蓝外环）、开发中主题主色（在跑图标也换运行蓝）、待上线清晰成功色、落地成功绿；上线嫩芽对页面 ≥ 4.5，空段比灰点和已合并字都淡", () => {
+test("段头节点配色：空段柔化灰、想法主题主色、等你橙（在跑加运行蓝外环）、开发中主题主色（在跑图标也换运行蓝）、待部署清晰成功色、落地成功绿；部署嫩芽对页面 ≥ 4.5，空段比灰点和已合并字都淡", () => {
   for (const [name, theme] of Object.entries(PASEO_THEMES)) {
     const p = derivePalette(theme);
     const node = ([stage, dot, working]: [TimelineStage, StageDot, boolean]) => {
@@ -130,7 +130,7 @@ test("段头节点配色：空段柔化灰、想法主题主色、等你橙（�
     ];
     assert.deepEqual(cases.map((c) => node([...c])), want.map(([color, spin]) => ({ color, spin })), name);
     const ratio = (color: string) => contrast(color, theme.surface0)!;
-    assert.ok(ratio(node(["deploy", "teal", false]).color) >= 4.5, `${name} 上线嫩芽 ${ratio(p.mergedText).toFixed(2)}`);
+    assert.ok(ratio(node(["deploy", "teal", false]).color) >= 4.5, `${name} 部署嫩芽 ${ratio(p.mergedText).toFixed(2)}`);
     assert.ok(ratio(p.stageMuted) < Math.min(ratio(p.dotMuted), ratio(p.mergedText)), `${name} 空段 ${ratio(p.stageMuted).toFixed(2)}`);
   }
 });
@@ -196,12 +196,12 @@ test("刚打开只有落地折着；上面各段都空、选中项在落地里�
   assert.deepEqual([open("deliver", true), open("deliver", false, true), open("develop", false, false, false), open("deliver", false, false, true)], [true, true, false, true]);
 });
 
-test("上线段入口卡第二行：有步留在上线段以外才写几步、在哪段（只在开发段写开发段，含立项、落地段写其他段），后一块是待上线清单；全在下方或一步都没有不写", () => {
+test("部署段入口卡第二行：有步留在部署段以外才写几步、在哪段（只在开发段写开发段，含立项、落地段写其他段），后一块是待部署清单；全在下方或一步都没有不写", () => {
   const cases: [string, number, number, RowStage[], string | null, string | null][] = [
-    ["下方有整条需求、开发段另有步", 7, 3, ["develop"], "另有 3 步在开发段 · 待上线清单 ›", "3 more in Develop · Deploy list ›"],
-    ["下方没有、全在开发段", 3, 3, ["develop"], "均在开发段 · 待上线清单 ›", "All in Develop · Deploy list ›"],
-    ["含立项段", 4, 2, ["promote", "develop"], "另有 2 步在其他段 · 待上线清单 ›", "2 more in other stages · Deploy list ›"],
-    ["全在落地段（需求页已归档）", 1, 1, ["deliver"], "均在其他段 · 待上线清单 ›", "All in other stages · Deploy list ›"],
+    ["下方有整条需求、开发段另有步", 7, 3, ["develop"], "另有 3 步在开发段 · 待部署清单 ›", "3 more in Develop · Deploy list ›"],
+    ["下方没有、全在开发段", 3, 3, ["develop"], "均在开发段 · 待部署清单 ›", "All in Develop · Deploy list ›"],
+    ["含立项段", 4, 2, ["promote", "develop"], "另有 2 步在其他段 · 待部署清单 ›", "2 more in other stages · Deploy list ›"],
+    ["全在落地段（需求页已归档）", 1, 1, ["deliver"], "均在其他段 · 待部署清单 ›", "All in other stages · Deploy list ›"],
     ["全在下方", 4, 0, [], null, null],
     ["多仓只合了部分分支", 0, 0, [], null, null],
   ];
@@ -215,7 +215,7 @@ test("上线段入口卡第二行：有步留在上线段以外才写几步、�
 });
 
 
-test("侧栏「项目」行尾按阶段数进行中、等回话：本轮结束和空闲不数，子会话不重算，开发、上线算过的不再算进规划，终端步、命令行上线照 pg", () => {
+test("侧栏「项目」行尾按阶段数进行中、等回话：本轮结束和空闲不数，子会话不重算，开发、部署算过的不再算进规划，终端步、命令行部署照 pg", () => {
   const run = { status: "running" } as const;
   const board = (detail: object = {}, deploying = false): Layers =>
     layersSchema.parse({
@@ -237,7 +237,7 @@ test("侧栏「项目」行尾按阶段数进行中、等回话：本轮结束�
   const advance = plugin("p", "plan", { "pg.mode": "advance" });
   const cases: [string, ReturnType<typeof live> | typeof NOT_READY, Layers, Want][] = [
     ["没有会话、没在跑的", live(), board(), zero],
-    ["快照没到：规划不数，开发、上线照 pg", NOT_READY, running(), { develop: [1, 0] }],
+    ["快照没到：规划不数，开发、部署照 pg", NOT_READY, running(), { develop: [1, 0] }],
     ["规划几类在跑都算（立项、澄清、细化、复盘、维护）", live(
       agent("a", { ...run, labels: plugin("p", "promote") }),
       agent("b", { ...run, labels: plugin("p", "clarify", { "pg.req": "r" }) }),
@@ -278,13 +278,13 @@ test("侧栏「项目」行尾按阶段数进行中、等回话：本轮结束�
       agent("t1", { ...run, labels: plugin("p", "start", { "pg.step": "other" }) }),
       agent("t2", { ...run, pending: 1, labels: plugin("p", "reassign", { "pg.step": "other" }) }),
     ), board(), { develop: [1, 1] }],
-    ["独立上线会话在跑：上线一个，不算进规划", live(agent("d", { ...run, labels: plugin("p", "deploy") })), board(), { deploy: [1, 0] }],
-    ["顺手上线的推进会话算上线、不算规划", live(agent("a", { ...run, labels: advance, metadata: inline })), board(), { deploy: [1, 0] }],
-    ["上线会话等批准：算上线等回话，不算规划", live(agent("d", { ...run, pending: 1, labels: plugin("p", "deploy") })), board({}, true), { deploy: [0, 1] }],
-    ["顺手上线的推进会话等批准：算上线等回话", live(agent("a", { ...run, pending: 1, labels: advance, metadata: inline })), board(), { deploy: [0, 1] }],
-    ["命令行上线（没对上 Paseo 上线会话）照 pg 的 deploying", live(), board({}, true), { deploy: [1, 0] }],
-    ["对上过、已结束的上线会话：不再照 pg 转", live(), board({ deploy_sessions: [paseo("gone")] }, true), zero],
-    ["不上线的项目不数上线", live(agent("d", { ...run, pending: 1, labels: plugin("p", "deploy") })), board({ no_deploy: true }, true), zero],
+    ["独立部署会话在跑：部署一个，不算进规划", live(agent("d", { ...run, labels: plugin("p", "deploy") })), board(), { deploy: [1, 0] }],
+    ["顺手部署的推进会话算部署、不算规划", live(agent("a", { ...run, labels: advance, metadata: inline })), board(), { deploy: [1, 0] }],
+    ["部署会话等批准：算部署等回话，不算规划", live(agent("d", { ...run, pending: 1, labels: plugin("p", "deploy") })), board({}, true), { deploy: [0, 1] }],
+    ["顺手部署的推进会话等批准：算部署等回话", live(agent("a", { ...run, pending: 1, labels: advance, metadata: inline })), board(), { deploy: [0, 1] }],
+    ["命令行部署（没对上 Paseo 部署会话）照 pg 的 deploying", live(), board({}, true), { deploy: [1, 0] }],
+    ["对上过、已结束的部署会话：不再照 pg 转", live(), board({ deploy_sessions: [paseo("gone")] }, true), zero],
+    ["不部署的项目不数部署", live(agent("d", { ...run, pending: 1, labels: plugin("p", "deploy") })), board({ no_deploy: true }, true), zero],
   ];
   for (const [name, now, data, want] of cases) assert.deepEqual(tallies(now, data), want, name);
   assert.deepEqual(tallies(live(agent("a", { ...run, labels: plugin("p", "plan") })), undefined), zero, "看板数据还没到");
@@ -303,7 +303,7 @@ test("侧栏「项目」行尾按阶段数进行中、等回话：本轮结束�
     assert.deepEqual({ agentId: item?.agentId, waiting: item?.waiting, askCount: item?.askCount, jumpAgentId: item?.jumpAgentId }, want, name);
   }
 
-  // 菜单里每条：跳哪个会话（终端运行没有），点了去看板哪，规划的任务类型、上线的顺手上线
+  // 菜单里每条：跳哪个会话（终端运行没有），点了去看板哪，规划的任务类型、部署的顺手部署
   const pick = (now: ReturnType<typeof live>, data: Layers) =>
     RUN_STAGES.flatMap((stage): RunItem[] => runningStageItems(now, data)[stage]).map((item) => {
       const { stage, agentId, terminal, target } = item;
@@ -319,8 +319,8 @@ test("侧栏「项目」行尾按阶段数进行中、等回话：本轮结束�
     ["pg 还没认成开工的步归零碎修补", live(agent("s1", { ...run, labels: plugin("p", "start", { "pg.step": "next" }) })), board(), [
       { stage: "develop", agentId: "s1", terminal: false, target: { ...going, step: "next", req: FIXES }, step: "next", req: FIXES },
     ]],
-    ["命令行上线：没有会话，去待上线清单", live(), board({}, true), [{ stage: "deploy", agentId: null, terminal: true, target: { kind: "deploy", project: "p" }, inline: false }]],
-    ["顺手上线", live(agent("a", { ...run, labels: advance, metadata: inline })), board(), [
+    ["命令行部署：没有会话，去待部署清单", live(), board({}, true), [{ stage: "deploy", agentId: null, terminal: true, target: { kind: "deploy", project: "p" }, inline: false }]],
+    ["顺手部署", live(agent("a", { ...run, labels: advance, metadata: inline })), board(), [
       { stage: "deploy", agentId: "a", terminal: false, target: { kind: "deploy", project: "p" }, inline: true },
     ]],
     ["规划会话照场景、标签认任务和去处；手动的去 pg 记的需求", live(

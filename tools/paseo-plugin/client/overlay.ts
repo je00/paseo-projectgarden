@@ -30,7 +30,7 @@ import {
   clarifyHolder,
   deployLinked,
   detailingAgent,
-  type Live,
+  type LiveView,
   type LiveAgent,
   type LiveState,
   linkFrom,
@@ -69,7 +69,7 @@ export interface LiveIndex {
   readonly asking: readonly Asking[];
   readonly replies: readonly Waiting[];
   readonly deploying: Readonly<Record<ProjectId, string>>;
-  /** 自动推进接管上线的项目（advanceAutoDeploy）：待上线不进「待你处理」。上线中、上线会话等你回话的项目不收。 */
+  /** 自动推进接管部署的项目（advanceAutoDeploy）：待部署不进「待你处理」。部署中、部署会话等你回话的项目不收。 */
   readonly autoDeploy: Readonly<Record<ProjectId, AdvanceAutoDeploy>>;
 }
 
@@ -91,7 +91,7 @@ function reqKey(project: string, req: string): ReqKey {
   return `${project}/${req}`;
 }
 
-function liveOf(live: Live, found: readonly LiveAgent[], step: Pick<StepRow, "sessions">): StepLive | null {
+function liveOf(live: LiveView, found: readonly LiveAgent[], step: Pick<StepRow, "sessions">): StepLive | null {
   const linked = linkFrom(live, found, step.sessions);
   const main = linked.agents[0];
   if (!main && !linked.gone) return null;
@@ -101,7 +101,7 @@ function liveOf(live: Live, found: readonly LiveAgent[], step: Pick<StepRow, "se
   return { state, agent: main?.id ?? null, gone: linked.gone, ...(reply && { reply }), ...(quiet && { activeAt: main.activeAt }) };
 }
 
-function childReply(live: Live, main: LiveAgent): Action | undefined {
+function childReply(live: LiveView, main: LiveAgent): Action | undefined {
   const id = replyTarget(live, main.id);
   if (id === main.id) return;
   return { id: "reply", session_id: id, session_parent_id: main.id, session: live.allAgents?.get(id)?.title ?? main.title };
@@ -113,7 +113,7 @@ function replyWaiting(project: string, req: string | null, step: string | null, 
 }
 
 /** 插件派的、点名了某一步的会话（pg.step），按「项目/步」分好。 */
-function byStepLabel(live: Live): Map<string, LiveAgent[]> {
+function byStepLabel(live: LiveView): Map<string, LiveAgent[]> {
   const out = new Map<string, LiveAgent[]>();
   for (const agent of live.agents.values()) {
     const l = agent.labels;
@@ -131,7 +131,7 @@ function byStepLabel(live: Live): Map<string, LiveAgent[]> {
  * 步的认法跟 client/live.ts stepLinked 一样：标签 pg.step 是它的，加 pg 对上的 Paseo 会话；细化中照 detailingAgent。
  * 快照没到时是空的（全照 pg）。
  */
-export function liveIndex(live: Live, data: Pick<Layers, "project_details"> | null | undefined): LiveIndex {
+export function liveIndex(live: LiveView, data: Pick<Layers, "project_details"> | null | undefined): LiveIndex {
   if (!live.ready || !data) return NO_LIVE;
   const labeled = byStepLabel(live);
   const steps: Record<string, StepLive> = {};
@@ -185,7 +185,7 @@ export function liveIndex(live: Live, data: Pick<Layers, "project_details"> | nu
 }
 
 /** 有待答提问卡的会话（只收看板上有的项目）。看板上的 N 一律用轮次的题数：别的设备看不到本机草稿。 */
-function askingOf(live: Live, details: readonly Pick<ProjectDetail, "id">[]): Asking[] {
+function askingOf(live: LiveView, details: readonly Pick<ProjectDetail, "id">[]): Asking[] {
   const out: Asking[] = [];
   for (const agent of live.agents.values()) {
     const ask = askOf(agent);
@@ -196,7 +196,7 @@ function askingOf(live: Live, details: readonly Pick<ProjectDetail, "id">[]): As
 }
 
 /** 一步（步的详情）对上的 Paseo 会话；没对上是 null。 */
-export function stepLive(live: Live, project: string, step: Pick<StepRow, "step" | "sessions">): StepLive | null {
+export function stepLive(live: LiveView, project: string, step: Pick<StepRow, "step" | "sessions">): StepLive | null {
   if (!live.ready) return null;
   return liveOf(live, byStepLabel(live).get(stepKey(project, step.step)) ?? [], step);
 }
@@ -482,7 +482,7 @@ function overlayOverview(project: OverviewProject, detail: ProjectDetail | undef
  * 分会话归类的需求已有澄清会话时，总览收起那条「等你澄清」，需求行仍可点进该会话；澄清会话在跑（没停在提问卡、待批准上）时，
  * 总览和需求行都收起「等你澄清」（clarifyingRow），停下、等回话时照 pg 回来。
  * 需求行照叠过的步重算，细化中的挪回立项段；停在提问卡上的规划会话加一件「等你回话」（askingWaiting）、冲的需求行改等你（askingRow）；
- * 总览的在跑步、在跑数按叠过的重数。自动推进接管上线的项目，「等你上线」不进待你处理（上线行照留，按钮弱化见 parts.tsx ActionButton）。
+ * 总览的在跑步、在跑数按叠过的重数。自动推进接管部署的项目，「等你部署」不进待你处理（部署行照留，按钮弱化见 parts.tsx ActionButton）。
  * index 是空的时原样返回。
  */
 export function overlayLayers(data: Layers, index: LiveIndex): Layers {
@@ -538,7 +538,7 @@ export interface QuietStep {
  * 需求行没有步在跑时底行写哪一步：已开工的步里第一条本轮结束的，没有再第一条会话空闲的（Paseo 主会话空闲、出错，或没对上 Paseo 主会话、
  * pg 记号是会话空闲的，比如终端里停着）；都没有是 null。steps 是叠过的步。
  */
-export function quietStep(live: Live, project: string, steps: readonly StepRow[]): QuietStep | null {
+export function quietStep(live: LiveView, project: string, steps: readonly StepRow[]): QuietStep | null {
   let idle: QuietStep | null = null;
   for (const step of steps) {
     if (step.state !== "in-progress" || step.running) continue;
@@ -566,7 +566,7 @@ export interface StepSession {
 
 /** 一步没开工、命中没归档的 Paseo 主会话时，那个会话此刻怎样；已开工、已合并、已完成或没命中是 null。 */
 export function stepSession(
-  live: Live,
+  live: LiveView,
   project: string,
   step: Pick<StepRow, "step" | "name" | "state" | "sessions" | "no_deploy">,
 ): StepSession | null {
@@ -585,7 +585,7 @@ export function stepSession(
 }
 
 /** 项目栏一行名下没开工的步上要画子行的会话：在跑、等你（等批准或停在提问卡上）、本轮结束的，按步的先后；空闲、出错的不画（进步骤看）。 */
-export function stepSessions(live: Live, project: string, steps: readonly StepRow[]): StepSession[] {
+export function stepSessions(live: LiveView, project: string, steps: readonly StepRow[]): StepSession[] {
   return steps.flatMap((step) => {
     const s = stepSession(live, project, step);
     return s && (s.state === "run" || s.state === "wait" || s.state === "finished" || s.ask !== null) ? [s] : [];
@@ -594,11 +594,11 @@ export function stepSessions(live: Live, project: string, steps: readonly StepRo
 
 /**
  * 时间轴各段有没有会话真在跑（liveState 是 run，不含空闲、本轮结束、等回话，停在提问卡上的也不算）：「立项」「开发」看段里需求的规划会话
- * （澄清、细化）、名下在跑的步（叠过实时会话的）和名下没开工的步上在跑的单步细化会话，「上线」看项目在上线、上线会话在跑
- * （命令行在上线也算，照 DeployingRow）。
+ * （澄清、细化）、名下在跑的步（叠过实时会话的）和名下没开工的步上在跑的单步细化会话，「部署」看项目在部署、部署会话在跑
+ * （命令行在部署也算，照 DeployingRow）。
  */
 export function stagesWorking(
-  live: Live,
+  live: LiveView,
   project: string,
   byStage: Readonly<Record<RowStage, StageRows>>,
   detail: ProjectDetail | undefined,

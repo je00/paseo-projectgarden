@@ -14,8 +14,8 @@ const en = {
     ready: "Detailed",
     "in-progress": "Started",
     merged: "Merged",
-    live: "Live",
-    /** 不上线的步合并后、需求做完。 */
+    live: "Deployed",
+    /** 不部署的步合并后、需求做完。 */
     done: "Completed",
   },
   /** 已开工、没有会话在做时，行上写的记号（StepRow.mark）。 */
@@ -90,7 +90,7 @@ const en = {
     reassign: "Reassign",
     "stopped-unmerged": "Open session",
     deploy: "Deploy",
-    /** 自动推进接管上线时「上线」按钮换成这个（次要描边，点了先提醒）。 */
+    /** 自动推进接管部署时「部署」按钮换成这个（次要描边，点了先提醒）。 */
     manualDeploy: "Manual deploy",
     configure: "Configure",
     sync: "Fix",
@@ -229,7 +229,7 @@ const zh: Mirror<En> = {
     ready: "已细化",
     "in-progress": "已开工",
     merged: "已合并",
-    live: "已上线",
+    live: "已部署",
     done: "已完成",
   },
   mark: {
@@ -271,7 +271,7 @@ const zh: Mirror<En> = {
     detailed: "已细化",
     merged: "已合并",
     completed: "已完成",
-    deploying: "上线中",
+    deploying: "部署中",
   },
   waiting: {
     clarify: "等你澄清",
@@ -280,7 +280,7 @@ const zh: Mirror<En> = {
     "inbox-done": "等你去办",
     reassign: "等你重派",
     "stopped-unmerged": "停了没合并",
-    deploy: "等你上线",
+    deploy: "等你部署",
     configure: "等你配置",
   },
   action: {
@@ -294,8 +294,8 @@ const zh: Mirror<En> = {
     "inbox-done": "办完",
     reassign: "重派",
     "stopped-unmerged": "打开会话",
-    deploy: "上线",
-    manualDeploy: "手动上线",
+    deploy: "部署",
+    manualDeploy: "手动部署",
     configure: "配置",
     sync: "处理",
     health: "配置",
@@ -314,7 +314,7 @@ const zh: Mirror<En> = {
     reassign: "重派中",
     clarify: "澄清中",
     detail: "细化中",
-    deploy: "上线中",
+    deploy: "部署中",
     configure: "配置中",
     sync: "处理中",
     health: "配置中",
@@ -356,7 +356,7 @@ const zh: Mirror<En> = {
     candidates: "候选",
     nonurgent: "待跟进",
     resolved: "待消化",
-    deployList: "待上线清单",
+    deployList: "待部署清单",
     noStepsYet: "还没拆步骤",
   },
   count: {

@@ -270,7 +270,7 @@ function Marked({ marks, styles }: { marks: Mark[]; styles: Styles }) {
 
 const KIND_STYLE = { idea: "searchKindIdea", req: "searchKindReq", step: "searchKindStep" } as const;
 
-/** 状态那几个字：需求照 search.reqState（不上线的项目做完写「已完成」），步照步的五格；想法没有。 */
+/** 状态那几个字：需求照 search.reqState（不部署的项目做完写「已完成」），步照步的五格；想法没有。 */
 function stateWord(i18n: Pick<I18n, "t">, entry: SearchEntry, noDeploy: boolean): string | null {
   if (!entry.state) return null;
   if (entry.kind === "step") return stepState(i18n, entry.state);

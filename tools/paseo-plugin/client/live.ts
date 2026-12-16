@@ -1,5 +1,5 @@
 // Paseo 本机会话的实时状态对到看板上：订阅推来的原始会话收成 LiveAgent，一个会话判成六种状态里的哪种、转不转；
-// 一步、一条需求的规划、一个项目的上线挂着哪些没归档的会话、主会话是哪个；一个会话跳到看板哪一页（徽标的角色、颜色在 session-badge.ts）。
+// 一步、一条需求的规划、一个项目的部署挂着哪些没归档的会话、主会话是哪个；一个会话跳到看板哪一页（徽标的角色、颜色在 session-badge.ts）。
 // 插件派的看标签（pg.step、pg.req、pg.kind），手动开的看 pg 给的 Paseo 会话号（步和需求的 sessions、项目的 deploy_sessions）。
 // 命中没归档的会话就用实时合成态，空闲时也认 pg 给的本地运行时忙态。
 // 没命中的（命令行会话、没会话、快照还没到）照 pg。pg 对上过、快照里却没有的当它归档了：不转，不给入口。
@@ -74,7 +74,7 @@ export interface LiveAgent extends SessionActivity {
 }
 
 /** 本机会话的实时快照：ready 是订阅的第一份到了没有，没到时一律照 pg。 */
-export interface Live {
+export interface LiveView {
   readonly ready: boolean;
   readonly agents: ReadonlyMap<string, LiveAgent>;
   /** 会话列表拉全了：分页补完、订阅没出错（出错到下一份快照之间不算）。没给的当没拉全：列表里没有的会话说不准是不是没了。 */
@@ -83,7 +83,7 @@ export interface Live {
   readonly allAgents?: ReadonlyMap<string, LiveAgent>;
 }
 
-export const NOT_READY: Live = { ready: false, agents: new Map() };
+export const NOT_READY: LiveView = { ready: false, agents: new Map() };
 
 type Raw = Record<string, unknown>;
 const obj = (v: unknown): Raw | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Raw) : null);
@@ -175,7 +175,7 @@ export function liveSnapshot(
   providers?: ProviderSubagents,
   runtimeBusy?: ReadonlySet<AgentId>,
   complete = true,
-): Live {
+): LiveView {
   const { roots } = foldSessions(allAgents.values(), providers);
   for (const [id, agent] of roots) {
     if (agent.hidden) roots.delete(id);
@@ -185,7 +185,7 @@ export function liveSnapshot(
 }
 
 /** 只有本地运行时的忙态时，宿主不一定会推下一条更新。 */
-export function needsRuntimeRefresh(live: Live): boolean {
+export function needsRuntimeRefresh(live: LiveView): boolean {
   for (const agent of live.agents.values()) {
     if (!agent.runtimeBusy || liveState(agent) !== "run") continue;
     if (liveState({ ...agent, runtimeBusy: false }) !== "run") return true;
@@ -212,7 +212,7 @@ export function byPriority(agents: readonly LiveAgent[]): LiveAgent[] {
 
 // ---------- 一件事挂着哪些会话 ----------
 
-/** 一件事（一步、一条需求的规划、一个项目的上线）挂着的会话。 */
+/** 一件事（一步、一条需求的规划、一个项目的部署）挂着的会话。 */
 export interface Linked {
   /** 对上的、快照里还在的 Paseo 会话，主会话在头一个。 */
   agents: LiveAgent[];
@@ -230,7 +230,7 @@ function ours(agent: LiveAgent, project: string): boolean {
  * 收成一件事挂着的会话：found 是按标签认出来的，links 是 pg 对上的（只看 Paseo 的）。快照里没有的、已关闭（会话退出、没归档）的
  * 都当它已结束，算进 gone，不当主会话。
  */
-export function linkFrom(live: Live, found: readonly LiveAgent[], links: readonly SessionLink[]): Linked {
+export function linkFrom(live: LiveView, found: readonly LiveAgent[], links: readonly SessionLink[]): Linked {
   if (!live.ready) return NONE;
   const agents: LiveAgent[] = [];
   const seen = new Set<SessionLink["id"]>();
@@ -256,18 +256,18 @@ export function linkFrom(live: Live, found: readonly LiveAgent[], links: readonl
   return { agents: byPriority(agents), gone };
 }
 
-function link(live: Live, labeled: (agent: LiveAgent) => boolean, links: readonly SessionLink[]): Linked {
+function link(live: LiveView, labeled: (agent: LiveAgent) => boolean, links: readonly SessionLink[]): Linked {
   if (!live.ready) return NONE;
   return linkFrom(live, [...live.agents.values()].filter(labeled), links);
 }
 
 /** 一步：标签 pg.step 是它的（开工、接手、重派、细化这一步），加 pg 对上的 Paseo 会话（手动开的、审查子会话）。 */
-export function stepLinked(live: Live, project: string, step: Pick<StepRow, "step" | "sessions">): Linked {
+export function stepLinked(live: LiveView, project: string, step: Pick<StepRow, "step" | "sessions">): Linked {
   return link(live, (a) => ours(a, project) && a.labels["pg.step"] === step.step, step.sessions);
 }
 
 /** 候选的立项会话：标签是 pg.kind=promote 加 pg.candidate=<候选短名>，不带 pg.step（stepLinked 认不到）；删候选时一起看。 */
-export function candidateLinked(live: Live, project: string, candidate: string): Linked {
+export function candidateLinked(live: LiveView, project: string, candidate: string): Linked {
   return link(live, (a) => ours(a, project) && a.labels["pg.kind"] === "promote" && a.labels["pg.candidate"] === candidate, []);
 }
 
@@ -286,7 +286,7 @@ function promotes(labels: Readonly<Record<string, string>>, ideas: readonly stri
  * 跟需求的 from_idea 有交集，或候选的短名对上需求的短名（会话照开场白用候选的短名建需求），也算这条需求的。
  */
 export function planLinked(
-  live: Live,
+  live: LiveView,
   project: string,
   req: string,
   fromIdeas: readonly string[] = [],
@@ -308,7 +308,7 @@ export function planLinked(
  * （pg 的 clarified，0 步也算），pg 记下的会话里有一个没归档、没关闭、正在一轮里，并且它最后一次写这条需求不早于这一轮的起点。
  * 等批准、等提问框回话还在同一轮里。子 Agent 还在做时沿用上一轮起点，一轮结束后只挂后台命令的不算。
  */
-export function detailingAgent(live: Live, req: Pick<Requirement, "state" | "sessions">): string | null {
+export function detailingAgent(live: LiveView, req: Pick<Requirement, "state" | "sessions">): string | null {
   if (!live.ready || req.state !== "clarified") return null;
   for (const l of req.sessions) {
     if (l.source !== "paseo" || l.match !== "record" || l.at === null) continue;
@@ -322,7 +322,7 @@ export function detailingAgent(live: Live, req: Pick<Requirement, "state" | "ses
 
 /** 一条需求此刻的主规划会话：待澄清的是占着澄清的会话（含一轮已经结束的），别的是 planLinked 的主会话；没有是 null。 */
 export function planAgent(
-  live: Live,
+  live: LiveView,
   project: string,
   req: Pick<Requirement, "req" | "state" | "from_idea" | "sessions">,
 ): LiveAgent | null {
@@ -330,8 +330,8 @@ export function planAgent(
   return planLinked(live, project, req.req, req.from_idea, req.sessions).agents[0] ?? null;
 }
 
-/** 一个项目的上线会话：独立上线、正在顺手上线的推进会话，加 pg 按上线会话名对上的。 */
-export function deployLinked(live: Live, project: string, links: readonly SessionLink[]): Linked {
+/** 一个项目的部署会话：独立部署、正在顺手部署的推进会话，加 pg 按部署会话名对上的。 */
+export function deployLinked(live: LiveView, project: string, links: readonly SessionLink[]): Linked {
   return link(live, (a) => ours(a, project) && (a.labels["pg.kind"] === "deploy" || inlineDeployActive(a)), links);
 }
 
@@ -342,7 +342,7 @@ export interface Look {
   spin: boolean;
 }
 
-/** pgSpin 是 pg 那边算的在跑（步行的 running、项目在上线）：只在没命中、也没有归档了的 Paseo 会话时用。 */
+/** pgSpin 是 pg 那边算的在跑（步行的 running、项目在部署）：只在没命中、也没有归档了的 Paseo 会话时用。 */
 export function lookOf(linked: Linked, pgSpin: boolean): Look {
   const main = linked.agents[0] ?? null;
   if (main) {
@@ -354,7 +354,7 @@ export function lookOf(linked: Linked, pgSpin: boolean): Look {
 
 // ---------- 侧栏「项目」行尾：按阶段数进行中、等回话的会话 ----------
 
-/** 侧栏「项目」行尾三类的数：立项与规划（含复盘与维护）、步骤开发、上线中（client/sidebar-runs.tsx 画成园艺图标加转圈）。 */
+/** 侧栏「项目」行尾三类的数：立项与规划（含复盘与维护）、步骤开发、部署中（client/sidebar-runs.tsx 画成园艺图标加转圈）。 */
 export interface StageCounts {
   promote: number;
   develop: number;
@@ -365,8 +365,8 @@ export type RunStage = keyof StageCounts;
 export const RUN_STAGES: readonly RunStage[] = ["promote", "develop", "deploy"];
 
 /**
- * 一条进行中或等回话（悬浮菜单、底部抽屉里的一行）：agentId 是这条的会话；终端里直接跑的步、命令行上线没有，terminal 为真，
- * 点了去看板 target（步骤详情、待上线清单）。规划会话的 target 是它在看板上的去处（徽标点了去的那里）。
+ * 一条进行中或等回话（悬浮菜单、底部抽屉里的一行）：agentId 是这条的会话；终端里直接跑的步、命令行部署没有，terminal 为真，
+ * 点了去看板 target（步骤详情、待部署清单）。规划会话的 target 是它在看板上的去处（徽标点了去的那里）。
  * waiting 是停在提问卡上或等批准（跟看板「等你回话」一个口径），askCount 是提问卡待答几题（没有提问卡是 null），
  * jumpAgentId 是点了跳进去的会话（等回话时照 replyTarget，子会话等批准直达子会话；没有会话是 null）。
  */
@@ -397,7 +397,7 @@ export interface DevelopRun extends RunBase {
   req: string;
 }
 
-/** 上线中：title 是上线会话标题，inline 是自动推进顺手上线，pending 是待上线的步数。 */
+/** 部署中：title 是部署会话标题，inline 是自动推进顺手部署，pending 是待部署的步数。 */
 export interface DeployRun extends RunBase {
   stage: "deploy";
   title: string | null;
@@ -427,7 +427,7 @@ function waitingOn(agent: LiveAgent): boolean {
 }
 
 /** 一条里跟会话有关的几样：没有会话（终端运行）时都空。 */
-function sessionPart(live: Live, agent: LiveAgent | null) {
+function sessionPart(live: LiveView, agent: LiveAgent | null) {
   if (!agent) return { agentId: null, terminal: true, waiting: false, askCount: null, jumpAgentId: null };
   const waiting = waitingOn(agent);
   const jumpAgentId = waiting ? replyTarget(live, agent.id) : agent.id;
@@ -438,14 +438,14 @@ function sessionPart(live: Live, agent: LiveAgent | null) {
  * 全部已接入项目此刻进行中、等你回话的看板会话，按时间轴三类活跃阶段列出来（data 是叠过实时会话的那份，client/overlay.ts）：
  * - develop：叠过以后还在跑的步（主会话在跑的，加没对上 Paseo 会话、pg 报在跑的终端步）、主会话等回话的已开工步，
  *   加插件派的开工、接手、重派会话在跑或等回话、pg 还没认成开工的步，一步一条；有会话等回话的那步算等回话；
- * - deploy：上线的主会话（独立上线、顺手上线、pg 对上的）在跑或等回话的项目，没对上 Paseo 上线会话时照 pg 的 deploying（命令行上线），
+ * - deploy：部署的主会话（独立部署、顺手部署、pg 对上的）在跑或等回话的项目，没对上 Paseo 部署会话时照 pg 的 deploying（命令行部署），
  *   一个项目一条；
  * - promote：别的在跑或等回话的插件规划会话（PROMOTE_KINDS）、pg 记在需求上的手动规划会话，加手动开、停在提问卡上、
  *   问的项目在看板上的会话，一个会话一条。
  * 只认在跑（run）和等回话（waitingOn）的：本轮结束、空闲、出错的不算，自动推进空闲着等回调的也不算；子会话已折进父会话（live.agents 只有顶层）。
- * 已经算进开发、上线的会话不再算进规划。顺序：项目照看板数据的先后，同一项目里照步、会话出现的先后（菜单再按用户的项目顺序分组、等回话置顶）。
+ * 已经算进开发、部署的会话不再算进规划。顺序：项目照看板数据的先后，同一项目里照步、会话出现的先后（菜单再按用户的项目顺序分组、等回话置顶）。
  */
-export function runningStageItems(live: Live, data: Layers | null | undefined): StageItems {
+export function runningStageItems(live: LiveView, data: Layers | null | undefined): StageItems {
   const out: StageItems = { promote: [], develop: [], deploy: [] };
   if (!data) return out;
   const counted = new Set<AgentId>();
@@ -540,8 +540,8 @@ export function stageTallies(items: StageItems): Record<RunStage, StageTally> {
 
 // ---------- pg 认得的会话换没换状态 ----------
 
-/** pg 认得的会话（插件派的，或 pg 对到了某一步、某个项目的上线）各自判成哪种。 */
-function coarse(snapshot: Live, data: Layers | null): Map<string, string> {
+/** pg 认得的会话（插件派的，或 pg 对到了某一步、某个项目的部署）各自判成哪种。 */
+function coarse(snapshot: LiveView, data: Layers | null): Map<string, string> {
   const out = new Map<string, string>();
   for (const agent of snapshot.agents.values()) {
     if (agent.labels["pg.plugin"] !== PLUGIN_LABEL && (!data || !agentTarget(agent, data))) continue;
@@ -552,7 +552,7 @@ function coarse(snapshot: Live, data: Layers | null): Map<string, string> {
 }
 
 /** pg 认得的会话有没有换状态（含关闭）：快照第一份到之前不算。 */
-export function coarseChanged(before: Live, after: Live, data: Layers | null): boolean {
+export function coarseChanged(before: LiveView, after: LiveView, data: Layers | null): boolean {
   if (!before.ready) return false;
   const a = coarse(before, data);
   const b = coarse(after, data);
@@ -590,7 +590,7 @@ export interface SessionLook {
   auto: boolean;
 }
 
-export function sessionLook(live: Live, agentId: string | null | undefined): SessionLook | null {
+export function sessionLook(live: LiveView, agentId: string | null | undefined): SessionLook | null {
   const agent = agentId ? live.agents.get(agentId) : undefined;
   return agent
     ? { id: agent.id, title: agent.title, state: askOf(agent) ? "wait" : liveState(agent), auto: isAutoSession(agent.labels) }
@@ -598,7 +598,7 @@ export function sessionLook(live: Live, agentId: string | null | undefined): Ses
 }
 
 /** 在点击时再确认等批的子会话还在，消失后回到主会话。 */
-export function replyTarget(live: Live, agentId: string): string {
+export function replyTarget(live: LiveView, agentId: string): string {
   const agent = live.agents.get(agentId);
   if (!agent || askOf(agent)) return agentId;
   const replyId = sessionReplyId(agent);
@@ -614,18 +614,18 @@ export function askOf(agent: Pick<LiveAgent, "metadata">): PendingQuestion | nul
 }
 
 /** 收提问卡草稿用：这个会话此刻待答的那一轮（没有是 null）；列表里没有它、列表又没拉全（分页没补完、断线）时说不准，给 undefined。 */
-export function pendingAsk(live: Live, agentId: string): PendingQuestion | null | undefined {
+export function pendingAsk(live: LiveView, agentId: string): PendingQuestion | null | undefined {
   const agent = live.agents.get(agentId);
   return agent ? askOf(agent) : live.complete ? null : undefined;
 }
 
 /** 澄清优先回到关联这条需求的会话，包括一轮已经结束的。 */
-export function clarifyHolder(live: Live, project: string, req?: Pick<Requirement, "req" | "from_idea" | "sessions">): Holder | null {
+export function clarifyHolder(live: LiveView, project: string, req?: Pick<Requirement, "req" | "from_idea" | "sessions">): Holder | null {
   return req ? heldBy(live, sessionReservation({ kind: "clarify", project, req: req.req }, req)).holder : null;
 }
 
 /** 在做：在跑、等批准，或没关、停在提问卡上等回话（服务端 server/guard.ts occupant 同口径）；自动推进会话看推进还有没有活在做。 */
-function isDoing(agent: LiveAgent, live: Live): boolean {
+function isDoing(agent: LiveAgent, live: LiveView): boolean {
   if (agent.status !== "closed" && askOf(agent)) return true;
   if (plannerMode(agent.labels) === "advance") return advanceInProgress(agent, live.agents.values());
   const state = liveState(agent);
@@ -633,7 +633,7 @@ function isDoing(agent: LiveAgent, live: Live): boolean {
 }
 
 /** 只找同一对象的会话。处理同步冲突跟其他规划会话的互斥由 planningBlocker 提示。 */
-export function heldBy(live: Live, reservation: SessionReservation): Held {
+export function heldBy(live: LiveView, reservation: SessionReservation): Held {
   if (!live.ready) return NOT_HELD;
   if (reservation.kind === "clarify") {
     const agent = clarificationHolder(live.agents.values(), reservation);
@@ -655,7 +655,7 @@ export function heldBy(live: Live, reservation: SessionReservation): Held {
 }
 
 /** 只对规划动作查正在整仓互斥的会话。 */
-export function planningBlocker(live: Live, reservation: SessionReservation): Problem | null {
+export function planningBlocker(live: LiveView, reservation: SessionReservation): Problem | null {
   if (!live.ready || !isPlanKind(reservation.kind)) return null;
   for (const agent of live.agents.values()) {
     if (!isDoing(agent, live)) continue;
@@ -666,7 +666,7 @@ export function planningBlocker(live: Live, reservation: SessionReservation): Pr
 }
 
 /** 当前快照里还在立项的会话，归类立项时排除它们手上的想法。 */
-export function livePromotions(live: Live): SessionReservation[] {
+export function livePromotions(live: LiveView): SessionReservation[] {
   if (!live.ready) return [];
   return [...live.agents.values()].flatMap((agent) => {
     if (agent.labels["pg.kind"] !== "promote" || agent.status === "closed" || !isDoing(agent, live)) return [];
@@ -676,7 +676,7 @@ export function livePromotions(live: Live): SessionReservation[] {
 }
 
 /** 立项 ideas 里任一条的会话（立项会话的 pg.idea 拆开按成员比）：一条想法「立项中」、几条想法派之前问一句都用它。 */
-export function ideaHeld(live: Live, project: string, ideas: readonly string[]): Held {
+export function ideaHeld(live: LiveView, project: string, ideas: readonly string[]): Held {
   return heldBy(live, sessionReservation({ kind: "promote", project, ideas }));
 }
 
@@ -684,14 +684,14 @@ export function ideaHeld(live: Live, project: string, ideas: readonly string[]):
  * 这个项目在做的项目级规划会话（三个场景互斥，自动推进派出的会话还在做也算）和它的场景：栏头「规划」换成
  * 「规划中」「自动整理中」「自动推进中」，点了进去；没有在做的是 null。
  */
-export function planRunning(live: Live, project: string): (Holder & { mode: PlanMode | null; waiting: boolean }) | null {
+export function planRunning(live: LiveView, project: string): (Holder & { mode: PlanMode | null; waiting: boolean }) | null {
   const holder = heldBy(live, sessionReservation({ kind: "plan", project })).holder;
   if (!holder) return null;
   const agent = live.agents.get(holder.agentId);
   return { ...holder, mode: (agent && plannerMode(agent.labels)) ?? null, waiting: sessionLook(live, holder.agentId)?.state === "wait" };
 }
 
-/** 自动推进接管了这个项目的上线：哪个推进会话、它的上线时机（统一上线 end、尽快上线 asap）。 */
+/** 自动推进接管了这个项目的部署：哪个推进会话、它的部署时机（统一部署 end、尽快部署 asap）。 */
 export interface AdvanceAutoDeploy {
   agentId: string;
   title: string | null;
@@ -699,10 +699,10 @@ export interface AdvanceAutoDeploy {
 }
 
 /**
- * 这个项目有没有自动推进接管上线：推进没收尾、还有活在做、勾了合并后自动上线、自动重试没用完的推进会话（几条按 byPriority 取头一条）；
- * 没有是 null。尽快上线下待上线的只是没做完需求的部分步骤也算。上线入口照它弱化成「手动上线」、点了先提醒（GLOSSARY.md Auto-deploy Queued）。
+ * 这个项目有没有自动推进接管部署：推进没收尾、还有活在做、勾了合并后自动部署、自动重试没用完的推进会话（几条按 byPriority 取头一条）；
+ * 没有是 null。尽快部署下待部署的只是没做完需求的部分步骤也算。部署入口照它弱化成「手动部署」、点了先提醒（GLOSSARY.md Auto-deploy Queued）。
  */
-export function advanceAutoDeploy(live: Live, project: string): AdvanceAutoDeploy | null {
+export function advanceAutoDeploy(live: LiveView, project: string): AdvanceAutoDeploy | null {
   if (!live.ready) return null;
   const found = [...live.agents.values()].filter((agent) => advanceForProject(agent, project) && openAdvance(agent)
     && autoDeployTiming(agent.labels) !== null && !autoDeployExhausted(agent) && advanceInProgress(agent, live.agents.values()));
@@ -712,7 +712,7 @@ export function advanceAutoDeploy(live: Live, project: string): AdvanceAutoDeplo
 }
 
 /** 单独找最近活跃的已收尾会话，后开的其他规划会话和运行时回收都不影响入口。 */
-export function reopenableAdvance(live: Live, project: string): string | null {
+export function reopenableAdvance(live: LiveView, project: string): string | null {
   if (!live.ready) return null;
   const [latest] = [...live.agents.values()]
     .filter((agent) => advanceForProject(agent, project) && agent.metadata?.[ADVANCE_DONE] === true)
@@ -724,7 +724,7 @@ export function reopenableAdvance(live: Live, project: string): string | null {
  * 收件箱一件事的讨论会话（没归档、没关的都算，空闲、本轮结束、出错的也是）和它此刻的样子：「讨论」按钮原地换成
  * 「讨论中」「回话」「前往会话」；没有是 null。
  */
-export function discussEntry(live: Live, project: string, inbox: string): SessionLook | null {
+export function discussEntry(live: LiveView, project: string, inbox: string): SessionLook | null {
   const { holder, idle } = heldBy(live, sessionReservation({ kind: "discuss", project, inbox }));
   return sessionLook(live, (holder ?? idle)?.agentId);
 }
@@ -739,7 +739,7 @@ export interface Discussion {
  * 时间轴一行名下正被讨论的收件箱事项（行上等你的事、待跟进、需求的待消化里的短名）挑一个讨论会话：停在提问卡上的在前，
  * 再照会话优先级（等批准、在跑、其余，同档最近活跃）；一行只画一个，没有是 null。
  */
-export function rowDiscussion(live: Live, project: string, inboxes: readonly string[]): Discussion | null {
+export function rowDiscussion(live: LiveView, project: string, inboxes: readonly string[]): Discussion | null {
   if (!live.ready || !inboxes.length) return null;
   const mine = [...live.agents.values()].filter(
     (agent) => discussionOpen(agent) && agent.labels["pg.project"] === project && inboxes.includes(agent.labels["pg.inbox"] ?? ""),
@@ -750,13 +750,13 @@ export function rowDiscussion(live: Live, project: string, inboxes: readonly str
 }
 
 /** 这个项目的归类立项会话（标签 pg.kind 是 group）：段头按钮在跑、等回话时写「归类立项中」，点了进去。 */
-export function groupHeld(live: Live, project: string): Held {
+export function groupHeld(live: LiveView, project: string): Held {
   return heldBy(live, sessionReservation({ kind: "group", project }));
 }
 
 // ---------- 从会话跳到看板 ----------
 
-/** 一个会话在看板上的去处：步骤详情、需求页（含候选页、待消化页）、待上线清单、项目页。 */
+/** 一个会话在看板上的去处：步骤详情、需求页（含候选页、待消化页）、待部署清单、项目页。 */
 export type Target =
   | { kind: "step"; project: string; req: string; step: string }
   | { kind: "req"; project: string; req: string }
@@ -801,7 +801,7 @@ export function promotedReq(agent: Pick<LiveAgent, "labels">, data: Layers): Req
 
 /**
  * 一个会话跳到哪：插件派的看标签（做一步的、细化某一步的去步骤详情，澄清、细化需求的去需求页，分流去候选页，消化去待消化页，
- * 上线去待上线清单，立项立成需求后去那条需求，项目级的去项目页），手动开的看 pg 有没有把它对到某一步、某个项目的上线。
+ * 部署去待部署清单，立项立成需求后去那条需求，项目级的去项目页），手动开的看 pg 有没有把它对到某一步、某个项目的部署。
  * 步所属的需求照最新的计划反查（sections.ts needBadgeReq）。项目不在看板上、认不得的 pg.kind 不跳。
  */
 export function agentTarget(agent: LiveAgent, data: Layers): Target | null {
@@ -862,7 +862,7 @@ export function inboxPlace(data: Layers, project: string, inbox: string | undefi
 }
 
 /** 按工作区分组（没有工作区的不算）。 */
-export function byWorkspace(live: Live): Map<string, LiveAgent[]> {
+export function byWorkspace(live: LiveView): Map<string, LiveAgent[]> {
   const out = new Map<string, LiveAgent[]>();
   for (const agent of live.agents.values()) {
     if (!agent.workspaceId) continue;
@@ -873,7 +873,7 @@ export function byWorkspace(live: Live): Map<string, LiveAgent[]> {
   return out;
 }
 
-/** 去处在看板上选中哪：步骤详情带它所属的需求，待上线清单是 DEPLOY 那一栏，项目页只选项目（不带 req 键）。 */
+/** 去处在看板上选中哪：步骤详情带它所属的需求，待部署清单是 DEPLOY 那一栏，项目页只选项目（不带 req 键）。 */
 export function targetSelection(target: Target): { project: string; req?: string; step?: string } {
   if (target.kind === "step") return { project: target.project, req: target.req, step: target.step };
   if (target.kind === "req") return { project: target.project, req: target.req };

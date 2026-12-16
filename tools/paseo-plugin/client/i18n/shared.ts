@@ -63,7 +63,7 @@ const en = {
       promote: "Promote & clarify",
       detail: "Step detailing",
       retro: "Retrospective",
-      deploy: "Deploy & setup",
+      deploy: "Deploy & release",
       fallback: "Fallback",
     },
     /** 多类型时标主类型。 */
@@ -191,7 +191,7 @@ const zh: Mirror<En> = {
       promote: "立项与澄清",
       detail: "步骤细化",
       retro: "复盘",
-      deploy: "上线与配置",
+      deploy: "部署与发布",
       fallback: "兜底",
     },
     primary: "{{type}}（主）",
