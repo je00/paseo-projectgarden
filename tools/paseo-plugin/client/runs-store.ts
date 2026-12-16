@@ -262,7 +262,7 @@ function taskKey(task: string): string {
 type TaskKey = string;
 const TASKS: ReadonlySet<TaskKey> = new Set([
   "interactive", "organize", "advance", "group", "promote", "clarify", "detail", "triage", "digest", "discuss",
-  "review", "sync", "configure", "configureRelease", "health", "initialCommit",
+  "review", "sync", "configure", "configureRelease", "release", "health", "initialCommit",
 ]);
 
 function taskName(i18n: T, task: string | null): string | null {

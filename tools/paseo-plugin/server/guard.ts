@@ -94,6 +94,8 @@ export interface Target {
   inbox: DiscussItem | null;
   /** 消化：正被单独讨论、这次跳过的待消化事项短名，照看板上的先后；别的是空的。 */
   discussing: string[];
+  /** 发布：项目的发布方式（每个要发布的仓库都配了自动才是 auto，开场白照它指到技能的哪一节）；别的是 null。 */
+  release: "auto" | "manual" | null;
 }
 
 /** 分流会话这次过哪些：待分流全过，待决策跳过正在立项的。 */
@@ -197,6 +199,7 @@ export function findTarget(data: Layers, input: DispatchInput, held: readonly Se
     auto: input.auto ? ("dialog" as const) : null,
     inbox: null,
     discussing: [],
+    release: null,
   };
   const auto = Boolean(input.auto);
   const waiting = data.overview.waiting.filter((w) => w.project === project);
@@ -325,6 +328,13 @@ export function findTarget(data: Layers, input: DispatchInput, held: readonly Se
   // 配测试健康按项目：按钮只在没开的项目上出（pg project-data 的 test_health），四层数据里没有这一项，这里不再认一遍；
   // 复盘随时能派（你点了就办），没有前提可认；配发布方式是项目数据页发布记录处的常驻入口，开没开发布都能派
   if (kind === "health" || kind === "review" || kind === "configure-release") return target;
+
+  // 发布按项目：开了发布、待发布清单有步才派；它不进「等你处理」，没有等待行可认
+  if (kind === "release") {
+    const detail = data.project_details.find((p) => p.id === project);
+    if (!detail || detail.no_release || detail.release_list.total <= 0) return problem("release-not-needed");
+    return { ...target, release: detail.release_auto ? "auto" : "manual" };
+  }
 
   // 部署、配置按项目：总览的等你的事里有，或者项目那层最上面那行有
   const has =
@@ -664,7 +674,11 @@ export function promptFor(kind: DispatchKind, t: Target, pick: ModelPick, place:
 function basePrompt(kind: DispatchKind, t: Target, pick: ModelPick, place: Place): string {
   const w = SESSION_WORDS[t.lang];
   const P = t.projectName;
-  const readingKind = isStepKind(kind) ? "step" : kind === "deploy" || kind === "configure" || kind === "configure-release" ? "deploy" : "plan";
+  const readingKind = isStepKind(kind)
+    ? "step"
+    : kind === "release"
+      ? "release"
+      : kind === "deploy" || kind === "configure" || kind === "configure-release" ? "deploy" : "plan";
   const paths = place.readFirst?.[readingKind];
   const reading = Array.isArray(paths) && paths.length && paths.every((path) => typeof path === "string")
     ? w.readFirst(w.list(paths.map((path) => path.replaceAll("{plan_dir}", () => place.plan))))
@@ -806,6 +820,11 @@ function basePrompt(kind: DispatchKind, t: Target, pick: ModelPick, place: Place
   if (kind === "configure-release") {
     const r = w.configureRelease;
     return [r.intro(P), rules, r.next, done(r.end)].join("\n");
+  }
+  if (kind === "release") {
+    const r = w.release;
+    const mode = t.release ?? "manual";
+    return [r.intro(P, mode), rules, r.next[mode], done(r.end)].join("\n");
   }
   if (kind === "initial-commit") return [w.initialCommit.intro(P), rules, done(w.initialCommit.next)].join("\n");
   if (kind === "review") return [w.review.intro(P), rules, w.review.next, done(w.review.end)].join("\n");

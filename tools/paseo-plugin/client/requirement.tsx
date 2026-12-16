@@ -704,7 +704,7 @@ export function RequirementPane({
       </Pane>
     );
   }
-  // 待发布清单（client/release-list-page.tsx，第 1 期只浏览）
+  // 待发布清单（client/release-list-page.tsx，栏头能派发布会话）
   if (req === RELEASE) return <ReleaseListPane project={project} scrollId={scrollId} />;
   if (req === FIXES || req === CANDIDATE_STEPS) {
     const candidates = req === CANDIDATE_STEPS;

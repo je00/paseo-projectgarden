@@ -17,6 +17,7 @@ import { reqTitle } from "./detail";
 import type { I18n } from "./i18n";
 import { agentTarget, askOf, inboxOnBoard, type LiveAgent, type LiveState, liveState, promotedReq, type Target } from "./live";
 import { inboxHeldSteps, stepKey } from "./overlay";
+import { RELEASE } from "./release-list";
 import { deployListIn } from "./sections";
 import { isMerged } from "./stage-plan";
 
@@ -63,6 +64,7 @@ const ROLE_OF_KIND: Readonly<Record<string, SessionRole>> = {
   sync: "maintenance",
   configure: "maintenance",
   "configure-release": "release",
+  release: "release",
   health: "maintenance",
   "initial-commit": "maintenance",
 };
@@ -81,6 +83,7 @@ export type BadgeTask =
   | "sync"
   | "configure"
   | "configureRelease"
+  | "release"
   | "health"
   | "initialCommit";
 
@@ -94,6 +97,7 @@ const TASK_OF_KIND: Readonly<Record<string, BadgeTask>> = {
   sync: "sync",
   configure: "configure",
   "configure-release": "configureRelease",
+  release: "release",
   health: "health",
   "initial-commit": "initialCommit",
 };
@@ -295,5 +299,7 @@ export function headerLook(i18n: T, badge: SessionBadge, data: Layers): HeaderLo
       : target.kind === "project" && badge.task
         ? i18n.t("nav.header.projectTask", { project: projectName(data, target.project), task: badgeLabel(i18n, badge, data) })
         : badgeLabel(i18n, badge, data);
-  return { icon: badge.icon, label: i18n.t(`nav.header.${target.kind}`), title: i18n.t("nav.header.title", { name }) };
+  // 发布会话去待发布清单：按钮写「待发布」，不写「需求」
+  const kind = target.kind === "req" && target.req === RELEASE ? "release" : target.kind;
+  return { icon: badge.icon, label: i18n.t(`nav.header.${kind}`), title: i18n.t("nav.header.title", { name }) };
 }

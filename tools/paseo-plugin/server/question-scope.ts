@@ -7,7 +7,7 @@ import { governedLookup, remoteKey, type Governed } from "./discover";
 import { projectLang } from "./i18n/lang";
 import { portfolio } from "./projects";
 
-const interactiveKinds = new Set(["clarify", "promote", "group", "digest", "discuss", "configure", "configure-release", "detail"]);
+const interactiveKinds = new Set(["clarify", "promote", "group", "digest", "discuss", "configure", "configure-release", "release", "detail"]);
 const askName = "pg_ask";
 const resolveName = "pg_ask_resolve";
 export { askName, resolveName };

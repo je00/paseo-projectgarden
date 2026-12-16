@@ -1,4 +1,4 @@
-// 配发布方式会话（configure-release）各处都认、项目数据页两块交付记录的显示条件、自动推进从不发布。跑法：npm test。
+// 配发布方式会话（configure-release）、发布会话（release）各处都认、项目数据页两块交付记录的显示条件、自动推进从不发布。跑法：npm test。
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { layersSchema } from "../shared/board.ts";
@@ -8,8 +8,9 @@ import { cellOf } from "../shared/modes.ts";
 import { deliveryRecords, releaseChip } from "../client/delivery-records.ts";
 import { runningStageItems } from "../client/live.ts";
 import { liveIndex, overlayLayers } from "../client/overlay.ts";
+import { RELEASE } from "../client/release-list.ts";
 import { runRow } from "../client/runs-store.ts";
-import { sessionBadge } from "../client/session-badge.ts";
+import { headerLook, sessionBadge } from "../client/session-badge.ts";
 import { findTarget, promptFor, type Target } from "../server/guard.ts";
 import { canAsk } from "../server/question-scope.ts";
 import { agent, layersInput, live, plugin, step } from "./fixtures.mts";
@@ -21,7 +22,7 @@ const releasing = { no_release: false, release_auto: true, release_list: { total
 const board = (detail: object = {}) => layersSchema.parse(layersInput({ ...releasing, ...detail }));
 const kind = plugin("p", "configure-release");
 const pick = { provider: "claude", model: "haiku", effort: "low" };
-const place = { plan: "/plan", root: "/p", readFirst: { deploy: ["RELEASE.md"], plan: ["planning.md"] } };
+const place = { plan: "/plan", root: "/p", readFirst: { deploy: ["RELEASE.md"], plan: ["planning.md"], release: ["docs/ship.md"] } };
 
 test("配发布方式：模型表格、提问卡、标题跟 pgtool 认的一致、没等你配置也能派、开场白；配部署方式补本机和共享", () => {
   const data = board();
@@ -33,6 +34,22 @@ test("配发布方式：模型表格、提问卡、标题跟 pgtool 认的一致
   for (const want of [/“Setting the release method”/, /`pg release mode show`/, /`pg release target set`/, /never publishes/, /RELEASE\.md/]) assert.match(text, want);
   const banner = layersSchema.parse({ ...data, rows: [{ stage: null, status_code: "waiting", action: { id: "configure" }, project: "p", kind: "configure" }] });
   assert.match(promptFor("configure", target(banner, "configure"), pick, place), /`pg deploy mode set … --local`.*`--shared`/);
+});
+
+test("发布：落部署与发布格、能提问卡、标题「P 发布」；没开发布或清单空不派；开场白照方式指到 release.md 那一节、读 read_first.release", () => {
+  const data = board();
+  const zh = { ...data, projects: [{ ...data.projects[0]!, language: "zh" as const }] };
+  const target = (d: typeof data) => findTarget(d, { kind: "release", project: "p" });
+  assert.deepEqual([cellOf("release"), toolNeed("release", null, false)?.tools, canAsk({ labels: plugin("p", "release"), background: false, purpose: "interactive" }),
+    (target(zh) as Target).title, (target(data) as Target).title], ["deploy", ["pg_ask", "pg_ask_resolve"], true, "P 发布", "P release"]);
+  for (const over of [{ no_release: true }, { release_list: { total: 0, outside: 0, outside_stages: [], groups: [] } }])
+    assert.equal((target(board(over)) as { code?: string }).code, "release-not-needed");
+  for (const [auto, want, not] of [[true, /“Automatic release session”.*`pg release --dry-run`/, /status/], [false, /“Manual release session”.*`pg release status`/, /dry-run/]] as const) {
+    const text = promptFor("release", target(board({ release_auto: auto })) as Target, pick, place);
+    for (const re of [want, /references\/release\.md/, /docs\/ship\.md/]) assert.match(text, re);
+    assert.doesNotMatch(text, not);
+    assert.doesNotMatch(text, /RELEASE\.md|planning\.md/);
+  }
 });
 
 test("徽标是精简五瓣花、落到项目页，侧栏进行中算发布一类；已部署的步算已合并之后，不再报橙", () => {
@@ -48,6 +65,13 @@ test("徽标是精简五瓣花、落到项目页，侧栏进行中算发布一�
     const s = agent("s", { labels: plugin("p", "start", { "pg.step": "s" }) });
     assert.equal(sessionBadge(s, stepped, [s])?.tone, tone, state);
   }
+  // 发布会话：同一朵花，去待发布清单，侧栏一行写「待发布清单」；发完清单空了去项目页
+  const r = agent("rel", { labels: plugin("p", "release"), status: "running" });
+  const shipping = runningStageItems(live(r), data).release[0]!;
+  assert.deepEqual([sessionBadge(r, data, [r])?.role, shipping.target, runRow(ZH, shipping, data, "P").title, headerLook(ZH, sessionBadge(r, data, [r])!, data).label],
+    ["release", { kind: "req", project: "p", req: RELEASE }, "待发布清单", "待发布"]);
+  const empty = board({ release_list: { total: 0, outside: 0, outside_stages: [], groups: [] } });
+  assert.deepEqual([sessionBadge(r, empty, [r])?.target, sessionBadge(r, empty, [r])?.task], [{ kind: "project", project: "p" }, "release"]);
 });
 
 test("项目数据页：部署记录照项目开没开部署，发布记录不发布时只留入口不列记录", () => {
@@ -57,7 +81,7 @@ test("项目数据页：部署记录照项目开没开部署，发布记录不�
   assert.deepEqual([releaseChip(rel), releaseChip({ ...rel, target: "sdk" })], ["v1.2", "sdk v1.2"]);
 });
 
-test("发布设为自动、又有待发布：不进等你处理，pg_deploy 照样拒、只部署待部署的步；派出的会话打 pg.kind", async () => {
+test("发布设为自动、又有待发布：不进等你处理，pg_deploy 照样拒、只部署待部署的步，从不派发布会话；点了才派，打 pg.kind", async () => {
   const data = board();
   assert.equal(overlayLayers(data, liveIndex(live(), data)).overview.waiting_count, 0);
   const advance = (timing: string, over: object) => {
@@ -73,7 +97,10 @@ test("发布设为自动、又有待发布：不进等你处理，pg_deploy 照�
   }
   const f = advance("end", { board: "deploy", groups: [{ req: null, title: null, stage: "deploy", steps: [{ req: null, step: "dep", name: "dep" }] }] });
   assert.deepEqual((await f.run("pg_deploy", { action: "start" })).deploy?.pending, ["dep"]);
-  assert.equal((await f.click({ kind: "configure-release" })).ok, true);
-  const { labels, prompt } = f.creates.at(-1)!.input;
-  assert.deepEqual([labels?.["pg.kind"], labels?.["pg.key"], /references\/deploy\.md/.test(prompt ?? "")], ["configure-release", "configure-release:p", true]);
+  assert.deepEqual(f.creates.map((c) => c.input.labels?.["pg.kind"]).filter((k) => k === "release"), []);
+  for (const kind of ["configure-release", "release"] as const) {
+    assert.equal((await f.click({ kind })).ok, true);
+    const { labels, prompt } = f.creates.at(-1)!.input;
+    assert.deepEqual([labels?.["pg.kind"], labels?.["pg.key"], prompt?.includes("references/release.md")], [kind, `${kind}:p`, true]);
+  }
 });

@@ -1,10 +1,11 @@
 // 待发布清单那一栏（需求栏的位置，req 是 release-list.ts RELEASE）：栏头「待发布清单」、几步、受影响的发布目标；
 // 正文照待部署清单（client/requirement.tsx DeployList）一条需求一组（零碎修补排最后），组头「需求页 ›」去那条需求，
-// 一步一行（步名、下面碰到的发布目标），点了开那一步。第 1 期只浏览：没有「发版」按钮，不派会话。
+// 一步一行（步名、下面碰到的发布目标），点了开那一步。栏头右边是「发布」（client/release-button.tsx），跟入口卡上的同一个动作。
 import { Pressable, Text, View } from "react-native";
 import { Card } from "./card";
 import { useI18n } from "./i18n";
 import { ColumnHead, OnBar, Pane, useBoardContext } from "./parts";
+import { ReleaseButton } from "./release-button";
 import { multiRepoList, RELEASE, releaseListIn, releaseTargets, stepTargets } from "./release-list";
 import { paneHolds } from "./sections";
 import { FIXES } from "./words";
@@ -34,6 +35,7 @@ export function ReleaseListPane({ project, scrollId }: { project: string; scroll
     <ColumnHead
       eyebrow={i18n.t("project.release.eyebrow")}
       title={compact ? null : i18n.t("project.release.list")}
+      right={list.total ? <ReleaseButton project={project} /> : undefined}
       sub={list.total ? <Text style={compact ? styles.muted : styles.small}>{sub}</Text> : undefined}
     />
   );

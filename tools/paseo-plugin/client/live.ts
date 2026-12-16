@@ -41,6 +41,7 @@ import {
 import { type Problem, problem } from "../shared/problem";
 import { type PendingQuestion, pendingQuestionFrom } from "../shared/questions";
 import { foldSessions, type ProviderSubagents } from "../shared/subagents";
+import { RELEASE, releaseListIn } from "./release-list";
 import { deployListIn, needBadgeReq } from "./sections";
 import { CANDIDATE_STEPS, DEPLOY, FIXES, NONURGENT, RESOLVED } from "./words";
 
@@ -425,8 +426,8 @@ const PROMOTE_KINDS: ReadonlySet<LabelValue> = new Set([
   "plan", "promote", "group", "clarify", "detail", "triage", "digest", "discuss", "review", "sync", "configure", "health", "initial-commit",
 ]);
 
-/** 算进「发布」的插件会话（pg.kind）：配发布方式。 */
-const RELEASE_KINDS: ReadonlySet<LabelValue> = new Set(["configure-release"]);
+/** 算进「发布」的插件会话（pg.kind）：配发布方式、发布。 */
+const RELEASE_KINDS: ReadonlySet<LabelValue> = new Set(["configure-release", "release"]);
 
 /** 「项目 id/步短名」，同一步只算一次。 */
 type StepKey = string;
@@ -795,8 +796,8 @@ function pgTargets(data: Layers): Map<string, Target> {
   return out;
 }
 
-/** 落到项目页的插件会话：项目级规划、归类立项、复盘与维护几类（立项还没立成需求时也是）。 */
-const PROJECT_KINDS: ReadonlySet<LabelValue> = new Set(["plan", "group", "review", "sync", "configure", "configure-release", "health", "initial-commit"]);
+/** 落到项目页的插件会话：项目级规划、归类立项、复盘与维护几类（立项还没立成需求时也是），待发布清单空了的发布会话。 */
+const PROJECT_KINDS: ReadonlySet<LabelValue> = new Set(["plan", "group", "review", "sync", "configure", "configure-release", "release", "health", "initial-commit"]);
 
 /** 看板上还有这个项目（已取消接入的项目留下的会话不给去处）。 */
 function onBoard(data: Layers, project: string): boolean {
@@ -814,7 +815,7 @@ export function promotedReq(agent: Pick<LiveAgent, "labels">, data: Layers): Req
 
 /**
  * 一个会话跳到哪：插件派的看标签（做一步的、细化某一步的去步骤详情，澄清、细化需求的去需求页，分流去候选页，消化去待消化页，
- * 部署去待部署清单，立项立成需求后去那条需求，项目级的去项目页），手动开的看 pg 有没有把它对到某一步、某个项目的部署。
+ * 部署去待部署清单，发布去待发布清单，立项立成需求后去那条需求，项目级的去项目页），手动开的看 pg 有没有把它对到某一步、某个项目的部署。
  * 步所属的需求照最新的计划反查（sections.ts needBadgeReq）。项目不在看板上、认不得的 pg.kind 不跳。
  */
 export function agentTarget(agent: LiveAgent, data: Layers): Target | null {
@@ -830,6 +831,8 @@ function labeledTarget(agent: LiveAgent, project: string, data: Layers): Target 
   const step = l["pg.step"];
   if (step) return { kind: "step", project, step, req: needBadgeReq(data, { project, req: l["pg.req"] ?? null, step }) ?? FIXES };
   if (kind === "deploy") return { kind: "deploy", project };
+  // 发布会话去待发布清单；发完清单空了去项目页
+  if (kind === "release" && releaseListIn(data.project_details.find((p) => p.id === project)).total > 0) return { kind: "req", project, req: RELEASE };
   if (PLAN_KINDS.has(kind)) return l["pg.req"] ? { kind: "req", project, req: l["pg.req"] } : { kind: "project", project };
   if (kind === "triage") return { kind: "req", project, req: CANDIDATE_STEPS };
   if (kind === "digest") return { kind: "req", project, req: RESOLVED };

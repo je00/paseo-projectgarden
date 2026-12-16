@@ -35,7 +35,7 @@ const en = {
     release: {
       name: "Release",
       you: "You publish",
-      what: "You publish a version the way the project's release method says (set it on the Project data page). A step is released once every release target it affects has a formal version tag. The card at the top of the Release stage opens the Release list. Waiting for a version adds nothing to Needs you, and auto-advance never publishes. Projects that don't release skip this stage; projects with neither stage finish at merge",
+      what: "You publish a version the way the project's release method says (set it on the Project data page). A step is released once every release target it affects has a formal version tag. The card at the top of the Release stage opens the Release list; its Release button starts a release session, which confirms versions with you on a question card. Waiting for a version adds nothing to Needs you, and auto-advance never publishes. Projects that don't release skip this stage; projects with neither stage finish at merge",
     },
   },
   /** 部署、发布两站站名旁的小标记。 */
@@ -115,7 +115,7 @@ const zh: Mirror<En> = {
     release: {
       name: "发布",
       you: "你发版",
-      what: "照项目的发布方式发版（在「项目数据」页配置）。一步碰到的每个发布目标都打上正式版本号，这一步才算发布完。项目页「发布」段顶上的卡点开是待发布清单。等发布不算进待你处理，自动推进也不会替你发布。不发布的项目没有这一站，部署、发布都不做的项目合并就算完",
+      what: "照项目的发布方式发版（在「项目数据」页配置）。一步碰到的每个发布目标都打上正式版本号，这一步才算发布完。项目页「发布」段顶上的卡点开是待发布清单，卡上的「发布」派一个发布会话，它先用提问卡跟你确认版本号。等发布不算进待你处理，自动推进也不会替你发布。不发布的项目没有这一站，部署、发布都不做的项目合并就算完",
     },
   },
   optional: "可选",

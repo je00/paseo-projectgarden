@@ -60,8 +60,9 @@ const en = {
    * 需求行右边的状态字、清单页（眉标、空、组头的去处、步名下面的目标）、目标之间的分隔、版本胶囊悬停里还没发的目标。不进「等你处理」。
    */
   release: {
-    head_one: "To release: {{count}} step",
-    head_other: "To release: {{count}} steps",
+    /** 数和 step(s) 之间是不断行空格：入口卡窄时只在冒号后折行。 */
+    head_one: "To release: {{count}}\u00a0step",
+    head_other: "To release: {{count}}\u00a0steps",
     targets: "Targets: {{names}}",
     list: "Release list",
     row: "To release",

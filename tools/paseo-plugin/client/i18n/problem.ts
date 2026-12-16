@@ -49,6 +49,7 @@ const en = {
   "inbox-response-empty": "Write a response first",
   "deploy-not-needed": "This project has nothing to deploy now",
   "deploy-configured": "This project already has a deploy method",
+  "release-not-needed": "This project has nothing to release now",
 
   // 领不了、接手不了
   "blocked-after": "Can't start this step yet: waiting for “{{name}}” to merge",
@@ -211,6 +212,7 @@ const zh: Mirror<En> = {
   "inbox-response-empty": "先写答复",
   "deploy-not-needed": "这个项目现在没有要部署的",
   "deploy-configured": "这个项目已经配了部署方式",
+  "release-not-needed": "这个项目现在没有要发布的",
 
   "blocked-after": "这一步现在开不了工：等「{{name}}」合并",
   "blocked-after-more": "这一步现在开不了工：等「{{name}}」等 {{count}} 步合并",

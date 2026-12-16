@@ -21,7 +21,7 @@ Start immediately. If `pg_sessions` is unavailable, record a todo with `pg inbox
 Before changing each item, call `pg_sessions`. Skip it if a specialist session is running or waiting for approval on the same requirement, step, or project-wide task. A `pg_sessions.planning` entry with `inbox` set is a discuss session and holds only that inbox item, not the project. During an open advance, skip inbox items marked `held: true` in `pg_sessions.resolved`; this covers items with an unarchived discuss session, idle ones included. Report what you changed, skipped, and added to Needs you.
 
 ## Auto-advance
-Start immediately. This scenario needs `pg_sessions`, `pg_dispatch`, `pg_archive`, and `pg_finish`. Automatic deployment also needs `pg_deploy`. Auto-advance handles only the **Deploy** stage (never publishing a **Release** to external users). If a required tool is unavailable, record the Enable tools todo from “Auto-organize” and end the run.
+Start immediately. This scenario needs `pg_sessions`, `pg_dispatch`, `pg_archive`, and `pg_finish`. Automatic deployment also needs `pg_deploy`. Auto-advance handles only the **Deploy** stage (never publishing a **Release** to external users). Planning sessions never run `pg release` or `pg release --mark`; releases happen in a release session the Owner starts (`release.md`). If a required tool is unavailable, record the Enable tools todo from “Auto-organize” and end the run.
 
 At the start of each turn, call `pg_sessions`. If `deploy.inProgress` is true, call `pg_deploy {action: "finish"}` before any other work. Retry finish when the board becomes readable if it cannot check the result.
 

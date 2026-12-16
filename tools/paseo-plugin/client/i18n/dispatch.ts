@@ -8,6 +8,9 @@ const en = {
   /** 部署弹框里「本次待部署」。 */
   deployCount_one: "{{count}} step to deploy",
   deployCount_other: "{{count}} steps to deploy",
+  /** 发布弹框里：待发布清单的步数（下面一行写受影响的发布目标）。 */
+  releaseCount_one: "{{count}} step to release",
+  releaseCount_other: "{{count}} steps to release",
   /** 讨论弹框里：从答复、办完、修改弹窗带过来的没交的草稿。 */
   draft: "Your unsent draft goes into the session as first thoughts",
   /** 卡片的两行。 */
@@ -125,6 +128,8 @@ const zh: Mirror<En> = {
   title: "{{action}}：{{where}}",
   deployCount_one: "本次待部署 {{count}} 步",
   deployCount_other: "本次待部署 {{count}} 步",
+  releaseCount_one: "本次待发布 {{count}} 步",
+  releaseCount_other: "本次待发布 {{count}} 步",
   draft: "没交的草稿会带进会话，当作你的初步想法",
   row: {
     model: "模型",
