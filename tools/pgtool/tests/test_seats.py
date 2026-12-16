@@ -12,7 +12,7 @@ class Commands(unittest.TestCase):
     def test_status_brief_复盘按步出_老线会话不列(self):
         p = Project()
         self.addCleanup(p.close)
-        p.init_layout(PLAN, read_first={'plan': ['业务规矩.md'], 'step': ['工作/通用.md']})
+        p.init_layout(PLAN, read_first={'plan': ['业务规矩.md'], 'step': ['工作/通用.md'], 'release': ['RELEASE.md']})
         p.pg('take', '10', check=True)
         tree = wt_of(p, 'login-ui')
         p.fake_claude([{'sessionId': 's1', 'name': '刚开工的会话', 'status': 'busy', 'cwd': tree},
@@ -20,7 +20,8 @@ class Commands(unittest.TestCase):
                        {'sessionId': 's3', 'name': '测试项目 支付线', 'status': 'idle', 'cwd': p.root},
                        {'sessionId': 's4', 'name': '测试项目 规划', 'status': 'idle', 'cwd': p.root},
                        {'sessionId': 's5', 'name': '测试项目 复盘', 'status': 'idle', 'cwd': p.root},
-                       {'sessionId': 's6', 'name': '测试项目 review', 'status': 'idle', 'cwd': p.root}])
+                       {'sessionId': 's6', 'name': '测试项目 review', 'status': 'idle', 'cwd': p.root},
+                       {'sessionId': 's7', 'name': '测试项目 发布', 'status': 'idle', 'cwd': p.root}])
         p.config(agents=['claude'])
 
         js = p.status()
@@ -53,6 +54,9 @@ class Commands(unittest.TestCase):
                 b = p.pg('brief', '--session', session, check=True).stdout
                 self.assertIn(f'这是「{role}」会话', b)
                 self.assertIn('开工先读：业务规矩.md', b)
+        release = p.pg('brief', '--session', 's7', check=True).stdout
+        self.assertIn('这是「发布」会话', release)
+        self.assertIn('开工先读：RELEASE.md', release)
         self.assertIn('还没对上哪一步', p.pg('brief', '--session', 's2', check=True).stdout)
 
         rv = p.pg('review', '--no-fetch', check=True).stdout

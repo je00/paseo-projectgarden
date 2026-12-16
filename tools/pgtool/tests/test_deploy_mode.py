@@ -54,6 +54,9 @@ class DeployModeCommand(unittest.TestCase):
         self.assertEqual(p.pg('deploy', 'mode', 'template', check=True).stdout, fixture['template'])
         self.assertEqual(p.pg('deploy', 'mode', 'template', env={'PG_LANG': 'en'}, check=True).stdout,
                          fixture['template_en'])
+        for lang, key in [('en', 'release_template_en'), ('zh', 'release_template')]:
+            result = p.pg('release', 'mode', 'template', env={'PG_LANG': lang}, check=True)
+            self.assertEqual(result.stdout, fixture[key])
         self.assertFalse(Path(p.env['PASEO_HOME']).exists())
         p.pg('init', '--language', 'en', check=True)
         template = p.pg('deploy', 'mode', 'template', check=True).stdout
@@ -103,16 +106,30 @@ class DeployModeCommand(unittest.TestCase):
         config.write_text(json.dumps(dict(json.loads(before), release={'mode': 'manual'})))
         self.assertNotEqual(p.pg('plan', 'push', 'config.json').returncode, 0)
         config.write_text(before)
+        self.assertEqual(p.pg('release', 'mode', 'set', 'manual').returncode, 2)
+        p.write('RELEASE.md', load('release-guide.json')[0]['text'])
         run('release', 'mode', 'set', 'manual')
+        p.write('RELEASE.md', '## Preparation')
+        self.assertIn('发布前查什么', run('release', 'mode', 'show'))
+        self.assertEqual(p.pg('release').returncode, 2)
         run('release', 'target', 'set', 'api', '--prefix', 'api-v', '--path', 'cart/')
         run('release', 'target', 'set', 'ui', '--prefix', 'ui-v', '--path', '**/*.js', '--primary')
         self.assertIn('ui-v', run('release', 'mode', 'show'))
         self.assertEqual(p.pg('release', 'target', 'set', 'bad', '--prefix', 'ui-v1').returncode, 2)
         p.git(p.root, 'checkout', '-qb', 'cart')
-        p.commit(p.root, 'cart/index.js', 'export default 1', 'feat: cart')
+        p.commit(p.root, 'cart/index.js', 'export default 1', 'feat: cart\n\nStep: cart')
         p.git(p.root, 'checkout', '-q', 'main')
         p.git(p.root, 'merge', '-q', '--no-ff', 'cart')
         p.git(p.root, 'push', '-q', 'origin', 'main')
+        inventory = lambda: json.loads(run('release', 'status', '--json'))['repos'][0]
+        info = inventory()
+        self.assertEqual(len(info['guide_problems']), 4)
+        self.assertFalse(info['stale'])
+        self.assertEqual([r['target'] for r in info['targets']], ['api', 'ui'])
+        api = info['targets'][0]
+        self.assertEqual(api['steps'], [dict(step='cart', name='Cart', req='shop', req_name='Shop', awaiting='deploy')])
+        self.assertEqual((api['draft'][0]['req'], api['bump']), ('shop', 'minor'))
+        self.assertIn('还没部署验证', run('release', 'status'))
         run('deploy', 'mode', 'set', 'auto', '--command', 'true', '--local')
         run('deploy')
         self.assertTrue(Path(p.state_path('deploys.json')).is_file())
@@ -130,6 +147,7 @@ class DeployModeCommand(unittest.TestCase):
         self.assertEqual(details['deploy_list']['total'], 0)
         self.assertEqual(details['release_list']['total'], 1)
         self.assertEqual(details['requirements'][0]['steps'][0]['state'], 'deployed')
+        self.assertEqual(inventory()['targets'][0]['steps'][0]['awaiting'], 'release')
         for tag in ('api-v1', 'ui-v2-rc.1'):
             p.git(p.root, 'tag', tag)
         run('plan', 'tidy')
@@ -141,6 +159,13 @@ class DeployModeCommand(unittest.TestCase):
         self.assertTrue(Path(p.plan_path('steps/cart.md')).is_file())
         self.assertFalse(p.git(p.root, 'tag', '--list', 'ui-v2').stdout)
         self.assertEqual({r['tag'] for r in json.loads(run('project-data'))['releases']}, {'api-v1', 'ui-v2'})
+        run('release', '--mark', 'ui-v2')
+        self.assertTrue(Path(p.plan_path('steps/cart.md')).is_file())
+        api, ui = inventory()['targets']
+        self.assertTrue(api['changed'])
+        self.assertFalse(ui['changed'])
+        self.assertEqual(ui['base'], p.head())
+        p.git(p.root, 'push', '-q', 'origin', 'api-v1')
         run('plan', 'tidy')
         self.assertTrue(Path(p.plan_path('steps/done/cart.md')).is_file())
         info = board()
@@ -157,3 +182,24 @@ class DeployModeCommand(unittest.TestCase):
         run('deploy')
         self.assertIn('refs/pg/deploy/', p.git(p.root, 'ls-remote', 'origin', 'refs/pg/deploy/*').stdout)
         self.assertFalse(p.git(p.root, 'ls-remote', '--tags', 'origin', 'deploy/*').stdout)
+
+
+    def test_automatic_release_checks_remote_tags(self):
+        p = self.project
+        command = ('test "$(git rev-parse HEAD)" = {commit} && cd {root} && '
+                   'if git tag -l v1.0.0 | grep -q .; then git push origin v1.0.0; else git tag v1.0.0; fi')
+        p.init_layout(repos=[{'name': 'app', 'path': '.'}], deploy=True, release={'mode': 'auto', 'command': command})
+        p.git(p.root, 'checkout', '-qb', 'feat-x')
+        p.commit(p.root, 'x/item', 'x', 'fix: item\n\nStep: A1')
+        p.git(p.root, 'checkout', '-q', 'main')
+        p.git(p.root, 'merge', '-q', '--no-ff', 'feat-x')
+        p.git(p.root, 'push', '-q', 'origin', 'main')
+        logs = Path(p.state_path('release-logs'))
+        for case in load('deploy-mode-commands.json')['release_cases']:
+            with self.subTest(case=case):
+                r = p.pg('release', *case['args'])
+                self.assertEqual(r.returncode, case['code'], r.stdout + r.stderr)
+                for word in case['output']:
+                    self.assertIn(word, r.stdout + r.stderr)
+                self.assertEqual(len(list(logs.glob('app-*.log'))), case['logs'])
+                self.assertEqual(Path(p.plan_path('steps/done/feat-x.md')).is_file(), case.get('archived', False))

@@ -1,0 +1,32 @@
+{
+  "steps": [
+    {"step": "pay", "name": "Payment", "req": "cart", "req_name": "Cart", "awaiting": "deploy"},
+    {"step": "font", "name": "Larger type", "req": null, "req_name": null, "awaiting": "release"}
+  ],
+  "cases": [
+    {"why": "first release", "current": null, "messages": ["feat: new"], "bump": "minor", "next": null},
+    {"why": "no three-part base", "current": "v7", "messages": ["fix: rounding"], "bump": "patch", "next": null},
+    {"why": "untyped direct commit", "current": "v1.2.3", "messages": ["Update library"], "untyped": 1, "bump": "patch", "next": "1.2.4"},
+    {"why": "docs count, drop metadata", "current": "v2.0.0+build.4", "messages": ["docs: install"], "bump": "patch", "next": "2.0.1"},
+    {"why": "a revert does not cancel a feature", "current": "v1.4.8", "messages": ["revert: cart", "feat: cart"], "bump": "minor", "next": "1.5.0"},
+    {"why": "breaking before 1.0", "current": "v0.3.2", "messages": ["fix!: require currency"], "breaking": ["fix!: require currency"], "bump": "major", "next": "0.4.0"},
+    {"why": "unchanged", "current": "v1.2.3", "messages": [], "bump": null, "next": null},
+    {"why": "merge resolution without a non-merge path commit", "current": "v1.0.0", "changed": true, "messages": [], "bump": "patch", "next": "1.0.1"},
+    {"why": "breaking trailers and subject, stable draft order and links",
+     "current": "v1.2.3", "bump": "major", "next": "2.0.0",
+     "messages": ["docs: help", "fix(ui): font\n\nStep: font", "feat(api): cart\n\nStep: pay", "refactor: input\n\nBREAKING CHANGE: rename", "chore: flag\n\nBREAKING-CHANGE: flag", "feat(ui)!: menu"],
+     "breaking": ["refactor: input", "chore: flag", "feat(ui)!: menu"],
+     "draft": [
+       {"type": "refactor", "scope": "", "subject": "refactor: input", "breaking": true, "commit": "3", "step": null, "req": null},
+       {"type": "chore", "scope": "", "subject": "chore: flag", "breaking": true, "commit": "4", "step": null, "req": null},
+       {"type": "feat", "scope": "ui", "subject": "feat(ui)!: menu", "breaking": true, "commit": "5", "step": null, "req": null},
+       {"type": "feat", "scope": "api", "subject": "feat(api): cart", "breaking": false, "commit": "2", "step": "pay", "req": "cart"},
+       {"type": "fix", "scope": "ui", "subject": "fix(ui): font", "breaking": false, "commit": "1", "step": "font", "req": null},
+       {"type": "docs", "scope": "", "subject": "docs: help", "breaking": false, "commit": "0", "step": null, "req": null}
+     ]}
+  ],
+  "remote": {
+    "lines": ["a\trefs/tags/v1.0.0", "b\trefs/tags/v2.0.0", "c\trefs/tags/v2.0.0^{}", "d\trefs/tags/v3.0.0-rc.1", "e\trefs/tags/other-v1"],
+    "tags": {"v1.0.0": "a", "v2.0.0": "c"}
+  }
+}

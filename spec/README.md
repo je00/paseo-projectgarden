@@ -6,7 +6,7 @@
 - Timing observations for built-in test health: `times.schema.json`. A suite using `runner: times` writes JSON or JUnit XML to `{out}`.
 - Fixtures: files under `fixtures/` pair given inputs with expected outputs. Tests under `tools/pgtool/tests/` run every case. Downstream implementations can pin this directory by commit and run the same fixtures against their own code.
 
-Convention version 145. Bump the version and add an entry under [Changes](#changes) when introducing or changing a documented command or protocol, or when a fixture's expected output changes. Adding fixtures for existing behavior leaves the version unchanged.
+Convention version 146. Bump the version and add an entry under [Changes](#changes) when introducing or changing a documented command or protocol, or when a fixture's expected output changes. Adding fixtures for existing behavior leaves the version unchanged.
 
 ## Fixtures
 
@@ -42,6 +42,8 @@ Convention version 145. Bump the version and add an entry under [Changes](#chang
 | `fixtures/check-stage-credentials.json` | `stages` selecting `whole`, `server/`, or `web/` (default `server`), plus `ops` performing Git actions, edits, config changes, failing sections, deleting local section stamps, or running `pg check`; `history` tests stamp reuse only | Per-check status per section in config order (`passed`, `red`, `skipped`, `reused`), count of newly written section stamps (`saved`), and output substring `message` (see [Check Sections](#check-sections)) |
 | `fixtures/land-tidy.json` | Project `config`, `step_repos` touched by the step, and optional `empty_repos` whose merges change no files | `pg land` exit 0, number of close-out runs `tidy_runs`, and whether the step moved into `done/` (`done`) (see [Merging](#merging)) |
 | `fixtures/layout/empty-merge.json` | Step in a deploying repository claimed with given `scope`, optionally committing `file` before merging | `before_no_deploy` before merge, plus post-merge `state`, `no_deploy`, and auto-close-out (see [Whether a Step Needs Deploying](#whether-a-step-needs-deploying)) |
+| `fixtures/layout/release-status.json` | Target base, changes, messages, step links and remote refs | Draft order, breaking changes, suggested version and formal tag commits |
+| `fixtures/release-guide.json` | Repository-root `RELEASE.md` contents | Missing or empty sections and read errors |
 | `fixtures/layout/release-stages.json` | Deployment, paths, package prefixes, and tags | Valid configuration, stage count, completion and version |
 | `fixtures/deploy-tags.json` | `name`: current UTC minute `now` (`YYYYMMDD-HHMMZ`) and existing `taken` tags; `time`: a deploy `tag`; `latest`: list of deploy `tags`; `first`: tags that contain a merge, its timestamp, and an optional legacy fallback | Generated `tag` name; parsed deploy timestamp `at`; most recent deploy tag `latest`; selected timestamp and tag for the step track |
 | `fixtures/step-times.json` | Plan versions in Git log order with committer timestamp, root-commit flag, and whether scope, difficulty, and types are filled in | Registration and detailing timestamps in Unix seconds, or `null` |
@@ -49,8 +51,8 @@ Convention version 145. Bump the version and add an entry under [Changes](#chang
 | `fixtures/standing-roles.json` | Project configuration with optional `roles` | Standing session names, with English and Chinese defaults |
 | `fixtures/loc-counts.json` | Tracked text paths | Paths classified as code, tests, docs, or skipped artifacts |
 | `fixtures/deploy-roles.json` | Project default `deploy`, ordered `repos` (`name`, `label`, `deploy`), and `DEPLOY.md` contents `manuals` (`null` if unreadable) | Resolved per-repo `roles` (`run`, `with:<repo>`, `manual`, `none`, `unset`), auto-deploy `groups`, and project-wide `auto` and `no_deploy`; invalid configs give `bad` error count (see [Deploy Modes](#deploy-modes)) |
-| `fixtures/deploy-mode-commands.json` | Initial project `config` and sequential `cases` of `pg deploy mode` `args`, with optional pre-written `manuals` | Exit `code`, `output` substring, resulting `deploy` value (for `--repo` or project default), unchanged config on failure/read-only, and blank Chinese `template` and English `template_en` texts |
-| `fixtures/session-kinds.json` | Shared `project` name (overridable per case) and `session` name (`null` if unnamed) | Session `kind` (`plan`, `step`, or `deploy`), planning `task`, and whether a planning title is a `resident` title (see [Read First](#read-first) and [Sessions](#sessions)) |
+| `fixtures/deploy-mode-commands.json` | Initial project `config` and sequential `cases` of `pg deploy mode` `args`, with optional pre-written `manuals` | Exit `code`, `output` substring, resulting `deploy` value (for `--repo` or project default), unchanged config on failure/read-only, and blank Chinese `template` and English `template_en` texts. Release templates and sequential `release_cases` cover preview, local tags, publication, skips and repeated close-out |
+| `fixtures/session-kinds.json` | Shared `project` name (overridable per case) and `session` name (`null` if unnamed) | Session `kind` (`plan`, `step`, `deploy`, or `release`), planning `task`, and whether a planning title is a `resident` title (see [Read First](#read-first) and [Sessions](#sessions)) |
 | `fixtures/req-sessions.json` | Plan writes with optional Paseo session IDs, prior records, requirement states, and a Paseo snapshot | Requirement session records with `created` and `created_only`, and ordered board links with and without a readable snapshot |
 | `fixtures/clarify-holders.json` | Requirement session records and live group, promotion, manual, dedicated clarification or other plugin sessions | Which session holds clarification in the board and dispatch guard, and whether to hide Needs Answers |
 | `fixtures/layout/health-show.json` | Sample project after sampling and enabling warn mode | `pg health show --json` repositories, standard groups, budgets, suites, and metric rows |
@@ -302,7 +304,7 @@ Top-level `deploy` is the project default; `repos[].deploy` overrides it per rep
 - `pg deploy mode set … [--local | --shared]` selects the marker store. The first setting for an unconfigured scope defaults to shared. Resetting an existing deploy method without specifying a scope preserves its marker format. `pg deploy mode show` includes each effective scope.
 - With no scope key, keep writing and pushing `refs/tags/deploy/*`. Explicit `shared` writes `refs/pg/deploy/*` with create-only local updates and a remote lease requiring an absent ref. These refs stay out of tag listings but are readable by repository readers. A repository without remote main keeps the marker in the selected store locally.
 - `local` writes only the machine's locked, atomically replaced `deploys.json`, keyed by repository. Switching imports known Git markers to retain completion dates. Never fetch, repush or publish deployment markers in local scope. Read all three stores together. In shared scope the board also uses refreshed mirror markers on the selected main.
-- `pg release mode show` lists effective settings. `pg release mode set none|manual|auto [--repo <name or label>] [--command <command>]` selects a method. Only `auto` accepts and requires a nonblank command. Omission of `release` means `none`. `pg release mode template` prints an empty guide. Configuration neither runs commands nor validates `RELEASE.md`. Auto-advance never publishes versions.
+- `pg release mode show` lists effective settings. `pg release mode set none|manual|auto [--repo <name or label>] [--command <command>]` selects a method. Only `auto` accepts and requires a nonblank command. Omission of `release` means `none`. `pg release mode template` prints an empty guide. Setting `manual` checks the [release guide](#release-command) for each repository adopting the setting. Configuration never runs the command. Auto-advance never publishes versions.
 - `pg release target set <name> --prefix <tag_prefix> [--path <path>]… [--primary] [--repo <repo>]` replaces a named target or appends it. `pg release target rm <name> [--repo <repo>]` removes it. Omitting `targets` (also after removing the last explicit rule) means one whole-repository target with prefix `v`. A repository edit starts from the inherited settings.
 - Each target has a unique `name` and literal `tag_prefix`, optional `paths` with check section syntax (including `!` exclusions) and optional boolean `primary`. Choose at most one primary per repository, defaulting to the first. Reject duplicate prefixes, a prefix followed by a digit in another prefix, and prefixes starting with `deploy/`.
 - A formal tag ends in the entire suffix `[0-9]+(\.[0-9]+)*(\+[0-9A-Za-z.-]+)?` after the prefix. Ignore prereleases. Match changes against the merge's first parent. For each affected target find the first covering version along main, including annotated and externally created tags. The tagger time (commit time for lightweight tags) supplies `at`. A full match can skip deployment. For display, use tags in the shared checkout first, then missing tags from the refreshed mirror. Refresh neither writes checkout tags nor archives steps. Fetch version tags without force before archival. Archived steps stay terminal.
@@ -331,9 +333,35 @@ Deploy sessions run `pg deploy [--local | --shared] [--dry-run]`. The scope flag
 - **`--mark <commit> [--repo <name or label>]`**: marks a manual deploy (also accepted for unset legacy repos; defaults to `repos[0]`). Exits immediately without tagging for `none` repos. Otherwise locks, verifies that `<commit>` exists on main (exits 2 if missing), reuses or creates a deployment marker according to the effective scope, then runs close-out and prints deployed steps. Remains accurate even if main advances during deploy.
 - **`--dry-run`**: fetches from configured remotes without fetching tags, and prints pending commits per group, planned actions, steps to deploy, and already-completed steps pending close-out. It skips locking and tagging. Empty-tree merges are excluded from branches needing deploy. With `--mark`, reports whether a marker would be created.
 
+#### Release Command
+
+`pg release mode template` prints four empty sections in the project language, falling back to the terminal language. Save the completed guide as `RELEASE.md` in the repository root. Use the encoding, heading and body rules of `DEPLOY.md` with these headings.
+
+| English | Simplified Chinese |
+|---|---|
+| Pre-release checks | 发布前查什么 |
+| Build and verification | 打包与验收 |
+| Release procedure | 怎么发 |
+| Post-release verification | 发布后核对 |
+
+Mixed languages and extra sections are valid. Missing or incomplete guides block `mode set manual` with exit 2. For an existing manual configuration, `mode show` and `status` report problems without invalidating the project. Automatic releases need no guide.
+
+`pg release status [--json]` reads the plan and refreshes main and version tags. On refresh failure, use available local history with a warning and `stale: true`. Return `{repos: [{repo, mode, main, stale, guide_problems, targets}]}` for enabled repositories in configuration order. Each target includes the following fields.
+
+- `target`, `primary`, `current` (normalized version), `tag` and `base` (commit). Use the last formal version in main history order whose commit is an ancestor of remote main. With no baseline the last three fields are null.
+- `changed` requires a first-parent file change on the target paths after the baseline. Skip unchanged targets. `steps` lists the pending merges for this target as `{step, name, req, req_name, awaiting}`. Highlight steps still awaiting deployment. A version on a side branch can precede the merge that brings it in. Tag the merge on main to cover that step.
+- `commits` counts path-matching non-merge commits, including direct and squashed work. `untyped` counts unrecognized subjects. Each `draft` item has `{type, scope, subject, breaking, commit, step, req}`, with empty type or scope when absent and null links without a matching `Step:` trailer. Order by breaking changes, features, fixes, then other changes. `breaking` lists subjects with a Conventional Commits `!` or a body line starting with `BREAKING CHANGE:` or `BREAKING-CHANGE:`.
+- `bump` is null when unchanged, otherwise `major` for any breaking change, `minor` for any feature, else `patch`. Reverts do not cancel features. `next` suggests a bare three-part version, dropping build metadata and advancing only the minor component for a breaking change below 1.0. It is null without a bump or a three-part base. Check package manifests before choosing the actual version.
+
+`pg release [--repo <repo>] [--dry-run]` runs one automatic repository. Select it explicitly if several repositories have releases enabled. Preview prints the command and inventory without a lock, log, publication or archival. Execution takes the merge lock, checks and fast-forwards the shared checkout as for deploy, and skips unchanged repositories. Run the configured shell command with shell-quoted `{commit}` and `{root}`, keeping output under `release-logs/`. Compare remote tags before and after, refreshing main to include any version commit. Require at least one new formal target tag on remote main. Report targets still missing a version and any uncommitted changes.
+
+`pg release --mark <tag> [--target <name>] [--repo <repo>]` verifies an existing manual or automatic release. Match by prefix, require a repository for ambiguous matches and use `--target` only to check the match. Never create, push or overwrite a tag. Warn if the tag is off the first-parent chain. Repeating a valid mark succeeds even when nothing remains to archive.
+
+Both paths verify peeled commits from `git ls-remote --tags origin` before `pg plan tidy`. Exclude unpushed and off-main versions from release close-out. Exit 0 on success, 1 for lock, execution, output-tag or archival failure, 2 for usage, configuration, checkout, conflicting tags or invalid marks, and 3 for Git or network failures. Only inventory and preview can fall back to stale data. A failed command skips archival even if it pushed tags. Verify those tags with `--mark` after checking the result. Retry failed archival with `pg plan tidy`.
+
 ### Read First
 
-`read_first` maps the `plan`, `step`, and `deploy` session kinds to lists of paths relative to the project root. Paseo dispatch prompts and `pg brief` show a "Read before starting" line when the matching list has entries. Both expand `{plan_dir}` to the managed plan directory.
+`read_first` maps the `plan`, `step`, `deploy`, and `release` session kinds to lists of paths relative to the project root. Paseo dispatch prompts and `pg brief` show a "Read before starting" line when the matching list has entries. Both expand `{plan_dir}` to the managed plan directory.
 
 Paseo uses the dispatch action to select the list. Start, resume and reassign use `step`. Deploy and configure deployment use `deploy`. Planning and test health setup use `plan`.
 
@@ -341,6 +369,7 @@ Paseo uses the dispatch action to select the list. Start, resume and reassign us
 
 - `plan` includes `planning` / `规划`, `review` / `复盘`, and `test health setup` / `配测试健康`. Project-wide and specialist planning titles follow [Sessions](#sessions).
 - `deploy` includes `deploy` / `部署`, `deploy setup` / `配部署方式` and `release setup` / `配发布方式`. Legacy titles `上线` and `配上线方式` remain valid. Only actual deployment sessions contribute to deploy activity.
+- `release` matches `release` / `发布`.
 - `step` covers all other names and unnamed sessions.
 
 ### Merge Statistics
@@ -794,7 +823,7 @@ Every `StepRow` includes `sessions`, and every project in `project_details` incl
 
 `pg project-data [--config <path>]` outputs one project's JSON (locating config via current Git repo, `--project <key>`, or `PG_CONFIG`; exits non-zero on error):
 - `project` holds `{id, name}`. The flags `no_deploy` and `no_release` indicate stages disabled across the project.
-- `releases` lists formal versions newest first. Each record includes `{repo, target, primary, tag, version, at, steps}`, with the step slugs first covered by that tag. A version with no known steps has an empty list.
+- `releases` lists formal versions newest first. Each record includes `{repo, target, primary, tag, version, at, commit, steps}`, with the step slugs first covered by that tag. A version with no known steps has an empty list.
 - `last_review_date` is the calendar date (`YYYY-MM-DD`) in the effective time zone of the review marker with the greatest Git committer timestamp, or `null` if there are no markers. Markers are non-merge commits reachable from the managed plan's `HEAD` with the exact subject reserved in the `commit-style` skill, “Plan commits”.
 - `loc`: ascending daily `{date, code, test, doc}` in effective time zone (last sample per day across the project; `[]` if no main history).
 - `days` lists 7 ascending `{date, step_merges}` entries ending today in the effective time zone (see [Merge Statistics](#merge-statistics)). Quiet days have zero counts.
@@ -975,6 +1004,7 @@ Status includes prospective installation paths before consent. `pg quota --json`
 
 ## Changes
 
+- 146: Specify release inventory, automatic publication, remote tag verification, manual guides and the release session reading list.
 - 145: Add `write-docs`, `pg-grill`, and `pg-domain-modeling` to the managed toolchain. Default `pg req confirm` to `pg-grill`.
 - 144: Separate deployment scope from release mode. Derive release progress and package versions from Git and add release configuration commands.
 

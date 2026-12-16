@@ -1,6 +1,8 @@
 {
   "project": "商城",
   "cases": [
+    {"why": "发布会话", "session": "商城 发布", "kind": "release"},
+    {"why": "Release session", "project": "My Shop", "session": "my shop RELEASE", "kind": "release"},
     {"why": "旧部署会话", "session": "商城 上线", "kind": "deploy"},
     {"why": "旧配置会话", "session": "商城 配上线方式", "kind": "deploy"},
     {"why": "配发布方式", "session": "商城 配发布方式", "kind": "deploy"},
