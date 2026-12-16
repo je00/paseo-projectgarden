@@ -466,30 +466,39 @@ function swallowEscapeUp(): void {
   );
 }
 
-/** 宿主浮窗关掉以后这么久里来的 Esc 松开还算关浮窗的那一下。 */
+/** 看到了按下的 Esc：宿主浮窗最后一次还在后这么久里松开的，还算关浮窗的那一下。 */
 export const ESCAPE_GRACE_MS = 400;
 
 /**
- * 宿主浮窗开着、或关掉不到 ESCAPE_GRACE_MS 时，Esc 的松开和长按重复在 window 捕获阶段吞掉，宽弹窗就不跟着关。
- * 宿主浮窗挂上后在 window 捕获阶段吃 Esc 的按下（实测 12-16），所以要在点图前挂上，赶在它前面看到按下：看到了就一直吞到松开（长按也算）；
- * 没看到只能照浮窗最后一次还在的时刻（lastOpen，没开过是 0）算。onUp：每一下 Esc 松开（桥接拿它当「还没认出浮窗就关了」）。
- * 返回撤掉的函数：再留 ESCAPE_GRACE_MS 才真撤（浮窗刚关、桥接就卸了，松开还没到）。
+ * 宿主浮窗关掉那一下 Esc 的松开和长按重复在 window 捕获阶段吞掉，宽弹窗（在松开时关）就不跟着关。宿主浮窗开着时那一下按下
+ * 页面里谁都收不到（实测 12-16），所以浮窗开过（lastOpen 是最后一次看到它还在的时刻，没开过是 0）、又没看到这一下按下的，就是关浮窗的那一下；
+ * 看到了按下的，只在浮窗最后一次还在后 ESCAPE_GRACE_MS 内吞。onUp：每一下 Esc 松开（桥接拿它当「还没认出浮窗就关了」）。
+ * 返回的函数在桥接卸掉时调：守卫等到这一下 Esc 松开、别的按键或按下才真撤（长按时松开晚到）。
  */
-export function guardEscapeUp(lastOpen: () => number, onUp?: () => void, now: () => number = Date.now, later: Later = realLater): () => void {
-  const recent = () => lastOpen() > 0 && now() - lastOpen() < ESCAPE_GRACE_MS;
-  const offs = [
+export function guardEscapeUp(lastOpen: () => number, onUp?: () => void, now: () => number = Date.now): () => void {
+  let sawDown = false;
+  let ended = false;
+  const eaten = () => lastOpen() > 0 && (!sawDown || now() - lastOpen() < ESCAPE_GRACE_MS);
+  const offs: Array<() => void> = [];
+  const off = () => offs.splice(0).forEach((fn) => fn());
+  offs.push(
     listen("keydown", (event) => {
-      if (event.key !== "Escape" || !recent()) return;
-      if (event.repeat) event.stopImmediatePropagation?.();
-      else swallowEscapeUp();
+      if (event.key !== "Escape") return void (ended && off());
+      if (!event.repeat) sawDown = true;
+      else if (eaten()) event.stopImmediatePropagation?.();
     }),
     listen("keyup", (event) => {
       if (event.key !== "Escape") return;
-      if (recent()) event.stopImmediatePropagation?.();
+      if (eaten()) event.stopImmediatePropagation?.();
+      sawDown = false;
       onUp?.();
+      if (ended) off();
     }),
-  ];
-  return () => void later(() => offs.forEach((off) => off()), ESCAPE_GRACE_MS);
+    listen("pointerdown", () => void (ended && off())),
+  );
+  return () => {
+    ended = true;
+  };
 }
 
 /** 自绘看图浮窗开着时按 Esc 跑 fn（关自己），这一下不再往下传、松开也吞掉。返回撤掉的函数；手机原生端什么都不挂。 */
