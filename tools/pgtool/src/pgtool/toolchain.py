@@ -24,7 +24,7 @@ from . import planstore as PS
 from .i18n import translator
 
 t = translator(__name__)
-SKILLS = ('projectgarden-rules', 'dev-workflow', 'commit-style')
+SKILLS = ('projectgarden-rules', 'dev-workflow', 'commit-style', 'write-docs', 'pg-grill', 'pg-domain-modeling')
 COPY_MARK = '.installed-by-projectgarden'
 LAUNCH_MARK = '# projectgarden：managed pg launcher'
 PYTHON_CHECK = 'import sys; sys.exit(sys.version_info[0] != 3 or sys.version_info < (3, 9))'

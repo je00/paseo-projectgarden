@@ -23,7 +23,8 @@ Verify the installation with `pg --version`. Onboard a new project by running `p
 | `pg detach [--dry-run] [--purge-data] [--json]` | Detach a project from Project Garden, clean up its pg Git hooks and add it to the ignore list. Keeps the local plan and state by default |
 | `pg plan ignore <path>`, `restore <path>`, `ignored [--json]` | Manage the machine's onboarding ignore list |
 | `pg plan auto-adopt [on\|off] [--json]` | Read or store the auto-adopt preference for the Paseo integration. Defaults to off |
-| `pg req add`, `confirm`, `order`, `list` | Register, confirm, reorder, and list requirements. Registration appends to `PLAN.md` and confirms session-raised requirements immediately |
+| `pg req add`, `order`, `list` | Register, reorder, and list requirements. Registration appends to `PLAN.md` and confirms session-raised requirements immediately |
+| `pg req confirm <requirement> [--skill <name>]` | Record the confirmation date and skill. The skill defaults to `pg-grill`. Project setting `grill_skill` overrides it, and `--skill` takes precedence. |
 | `pg req add <slug> <title> --from-idea <id> [--from-idea <id> ...]` | Promote one or more ideas to one requirement in a single plan commit, keeping their text in Original |
 | `pg req rm <req> --why "<reason>" [--cascade] [--rev <revision>] [--dry-run]` | Delete an unstarted requirement. Preview with `pg req rm <req> --preview [--json]`. Add `--cascade` to confirm linked changes and `--rev` to apply the preview you saw. See [Requirement removal preview](../../spec/README.md#requirement-removal-preview). |
 | `pg step rm <step> --why "<reason>" [--cascade] [--rev <revision>] [--dry-run]` | Delete an unstarted step. Any dependent step, even an archived one, blocks deletion. Preview blockers, inbox changes and attachments with `pg step rm <step> --preview [--json]`. Pass the preview's `rev` with `--rev` and add `--cascade` if inbox items will change. See [Step removal preview](../../spec/README.md#step-removal-preview). |
@@ -57,8 +58,8 @@ Verify the installation with `pg --version`. Onboard a new project by running `p
 | `pg brief`, `pg review`, `pg words` | Print startup brief, review report, and status vocabulary |
 | `pg hooks` | Write pg hooks under `.git/hooks/`, preserve external hooks and clean old pg session hook entries. Detaching or uninstalling removes the pg hooks. `--check` inspects hooks and any required `.worktreeinclude` entry. `--all` adds every local project and the standalone `hook_repos`; `--extras` handles only `hook_repos`. `--remove [--all \| --extras]` removes marked Git hooks. |
 | `pg toolchain status [--json]` | List skill directories, pg, runtime paths, Git hooks, old session hook entries, and data locations |
-| `pg toolchain install --skills <directory> [--dir <directory>]…` | Consent to managed installation of pg and the three core skills. Repeat `--dir` to choose skill directories. |
-| `pg toolchain refresh --skills <directory>`, `pg toolchain dir <directory> on\|off` | Refresh an approved installation or change its skill directory selection |
+| `pg toolchain install --skills <directory> [--dir <directory>]…` | Consent to managed installation of `pg` and all six built-in skills. Repeat `--dir` to choose skill directories. |
+| `pg toolchain refresh --skills <directory>`, `pg toolchain dir <directory> on\|off` | Add new built-in skills to enabled directories or change the selection. External skills stay in place. |
 | `pg uninstall [--dry-run] [--yes] [--purge-data] [--keep-hooks] [--json]` | Preview or remove managed toolchain files. Add `--yes` to apply. |
 | `pg health [<group>...]` | Run code-health checks per managed policy (`pg health --help` for options) |
 | `pg health measure [<suite>…] [--repo <repository>] [--project <project-key>]` | Fill missing suite observations and local ratios in a temporary checkout of local main |
@@ -72,6 +73,8 @@ Git repositories can claim, pause, land and record deploys locally. When the sha
 ## Projects Page
 
 Install the Project Garden plugin on the machine running the Paseo daemon. The plugin reads onboarded projects from `${PASEO_HOME:-~/.paseo}/plugin-data/projectgarden/projects.json` and runs `pg refresh` every two minutes. Any device connected to that Paseo daemon can open the Projects page from the sidebar.
+
+The managed toolchain includes `projectgarden-rules`, `dev-workflow`, `commit-style`, `write-docs`, `pg-grill`, and `pg-domain-modeling`. After you approve installation, the plugin refreshes enabled directories on startup and preserves external skills with matching names.
 
 ## Managed toolchain cleanup
 

@@ -21,6 +21,7 @@
    },
    "search": {
     "who": "搜索线",
+    "confirmed_with": "pg-grill",
     "in_done": false
    },
    "shop-login": {

@@ -174,8 +174,14 @@ class Write(_PlanWriteCase):
 
     def test_确认记录和日期校验(self):
         p = self.p
-        p.pg('req', 'confirm', 'first', '--skill', 'grilling', '--on', '2026-11-25', check=True)
-        self.assertIn('confirmed_with: grilling', show(p, 'requirements/first.md'))
+        for configured, args, expected in [(None, [], 'pg-grill'), ('custom', [], 'custom'),
+                                           ('custom', ['--skill', 'pg-grill'], 'pg-grill'),
+                                           ('custom', ['--skill', 'auto'], 'auto')]:
+            with self.subTest(configured=configured, args=args):
+                if configured:
+                    p.config(grill_skill=configured)
+                p.pg('req', 'confirm', 'first', *args, '--on', '2026-11-25', check=True)
+                self.assertIn('confirmed_with: ' + expected, show(p, 'requirements/first.md').splitlines())
         r = p.pg('req', 'confirm', 'first', '--on', '2026-02-30')
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
 

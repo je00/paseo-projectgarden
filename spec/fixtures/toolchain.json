@@ -1,5 +1,5 @@
 {
-  "skills": ["projectgarden-rules", "dev-workflow", "commit-style"],
+  "skills": ["projectgarden-rules", "dev-workflow", "commit-style", "write-docs", "pg-grill", "pg-domain-modeling"],
   "git_hooks": ["commit-msg", "pre-commit", "pre-merge-commit", "pre-push"],
   "status_keys": ["state", "runtime", "relay", "pg", "skills", "hooks", "hook_repos", "legacy", "data"],
   "preview_keys": ["remove", "keep", "edit"],
