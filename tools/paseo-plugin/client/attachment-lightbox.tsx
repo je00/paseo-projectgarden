@@ -17,7 +17,7 @@ import { DIALOG_TOP } from "./dialog";
 import { useI18n } from "./i18n";
 import { PlainMarkdown } from "./parts";
 import { VIEWER } from "./theme";
-import { clickImage, guardEscapeUp, guardFocus, inPage, modalNodes, newModal, onEscape, portal, topLayer } from "./web";
+import { clickImage, guardEscapeUp, guardFocus, inPage, modalNodes, newModal, noDrag, onEscape, portal, topLayer } from "./web";
 
 /** 图取到手起这么久还没弹出原生浮窗，换自绘的。 */
 export const OPEN_WITHIN_MS = 1000;
@@ -107,7 +107,7 @@ function DarkViewer({ item, onClose }: { item: AttachmentLike; onClose(): void }
     const layer = topLayer();
     const body = (
       <AttachmentContext.Provider value={scope}>
-        <View style={{ position: "absolute", left: 0, top: 0, width: view.width, height: view.height }}>
+        <View ref={noDrag} style={{ position: "absolute", left: 0, top: 0, width: view.width, height: view.height }}>
           <ViewerBody item={item} onClose={onClose} top={scope.compact ? 12 : DIALOG_TOP} />
         </View>
       </AttachmentContext.Provider>

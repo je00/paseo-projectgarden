@@ -550,6 +550,15 @@ export function portal(children: ReactNode, node: unknown): ReactElement {
   return { $$typeof: Symbol.for("react.portal"), key: null, children, containerInfo: node, implementation: null } as unknown as ReactElement;
 }
 
+/**
+ * 桌面应用的窗口拖动区（顶上约 72 高）里，点在 node 上算点、不算拖窗口：自绘看图浮窗画在 topLayer 里，宿主给不到它
+ * 不可拖拽（实测 12-16：宽弹窗的遮罩是 no-drag，自绘浮窗整层是 none，关闭按钮上半截压在拖动区上）。不是网页节点的什么都不做。
+ */
+export function noDrag(node: unknown): void {
+  const style = (node as { style?: { setProperty?(name: string, value: string): void } } | null)?.style;
+  style?.setProperty?.("-webkit-app-region", "no-drag");
+}
+
 let viewerLayer: LayerNode | null = null;
 
 /**
