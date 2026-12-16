@@ -137,6 +137,19 @@ describe("一步叠上它的 Paseo 主会话", () => {
       assert.deepEqual([out.mark, out.running, out.action?.id ?? null], expect);
     });
 
+  test("停了没合并以后又动过（续跑完一轮、pg 还没重算）：本轮结束、空闲改会话空闲；没晚过停下时刻 1 秒、没有活动时刻、没给停下时刻的照旧", () => {
+    const AT = 1_800_000_000;
+    const mark = (state: StepLive["state"], activeAt: number | null, stoppedAt: number | null = AT) =>
+      overlayStep(started("stopped-unmerged"), { ...at(state), activeAt }, false, stoppedAt).mark;
+    assert.deepEqual(
+      [
+        mark("finished", AT * 1000 + 1001), mark("idle", AT * 1000 + 60_000), mark("finished", AT * 1000 + 1000),
+        mark("idle", null), mark("error", AT * 1000 + 60_000), mark("idle", AT * 1000 + 60_000, null), mark("run", null),
+      ],
+      ["session-idle", "session-idle", "stopped-unmerged", "stopped-unmerged", "stopped-unmerged", "stopped-unmerged", "developing"],
+    );
+  });
+
   test("停着（本轮结束、空闲、出错）：开发中、合并中、审查中、已暂停改叫会话空闲，接手收掉", () => {
     for (const state of ["finished", "idle", "error"] as const)
       for (const mark of ["developing", "merging", "in-review", "paused"]) {
@@ -245,15 +258,20 @@ describe("整份看板叠上实时会话", () => {
       assert.deepEqual([action?.id, action?.session_id, action?.session_parent_id], ["reply", child.id, "main"]);
   });
 
-  test("待你处理保留停下的会话和时间，会话再跑或等批后收起旧提示", () => {
+  /** s1 停了没合并：总览和需求行都挂着这件，记下的最近活动是 stopped.at（Unix 秒）。 */
+  const stopped = { at: 1800000000, seconds: 901, session: "样例会话", session_id: "a1" };
+  function stoppedBoard(): Layers {
     const base = board({ s1: { mark: "stopped-unmerged" } });
-    const stopped = { at: 1800000000, seconds: 901, session: "样例会话", session_id: "a1" };
     const action = { id: "stopped-unmerged", step: "s1", session_id: "a1" };
     const item = { ...base.overview.waiting[0], code: action.id, action, stopped };
-    const data = layersSchema.parse({ ...base,
+    return layersSchema.parse({ ...base,
       rows: [{ ...base.rows[0], action, waiting: [item] }, base.rows[1]],
       overview: { ...base.overview, waiting: [item] },
     });
+  }
+
+  test("待你处理保留停下的会话和时间，会话再跑或等批后收起旧提示", () => {
+    const data = stoppedBoard();
     assert.deepEqual(data.overview.waiting[0].stopped, stopped);
     assert.equal(rowStatus(ZH, data.rows[0]), "停了没合并");
     for (const l of [s1Running, live(agent("a1", { status: "running", pending: 1, labels: plugin("p", "start", { "pg.step": "s1" }) }))]) {
@@ -262,6 +280,18 @@ describe("整份看板叠上实时会话", () => {
       assert.equal(next.rows[0].status_code, "ready");
       assert.notEqual(stepRowsOf(next.project_details[0])[0].mark, "stopped-unmerged");
     }
+  });
+
+  test("停了没合并以后续跑完一轮：最近活动晚过停下时刻就收起旧提示、记号改会话空闲，没晚过的照留", () => {
+    const data = stoppedBoard();
+    const after = (activeAt: number) =>
+      overlayLayers(data, liveIndex(live(agent("a1", { activeAt, attention: true, labels: plugin("p", "start", { "pg.step": "s1" }) })), data));
+    const resumed = after(stopped.at * 1000 + 60_000);
+    const kept = after(stopped.at * 1000);
+    assert.deepEqual(
+      [resumed, kept].map((d) => [d.overview.waiting_count, d.rows[0].status_code, stepRowsOf(d.project_details[0])[0].mark]),
+      [[0, "ready", "session-idle"], [1, "waiting", "stopped-unmerged"]],
+    );
   });
 
   test("快照没到、没对上任何会话：原样返回", () => {
@@ -469,6 +499,16 @@ describe("步骤详情叠上它的 Paseo 会话", () => {
   test("有收件箱的事挡着：跑起来也照留等你处理", () => {
     const inbox = stepData({ waiting: [{ ...reply, code: "inbox-respond", action: null }] });
     assert.equal(overlayStepData(inbox, at("run")).mark, "action-needed");
+  });
+  test("停了没合并以后续跑完一轮：最近活动晚过停下时刻就收起旧提示、记号改会话空闲，没晚过的照留", () => {
+    const stopped = { at: 1_800_000_000, seconds: 901, session: "样例会话", session_id: "a" };
+    const item = { ...reply, code: "stopped-unmerged", action: { id: "stopped-unmerged", step: "s1", session_id: "a" }, stopped };
+    const data = stepData({ mark: "stopped-unmerged", waiting: [item] });
+    const view = (activeAt: number) => overlayStepData(data, { ...at("finished"), activeAt });
+    assert.deepEqual(
+      [view(stopped.at * 1000 + 60_000), view(stopped.at * 1000)].map((v) => [v.mark, v.live, v.waiting.length]),
+      [["session-idle", "finished", 0], ["stopped-unmerged", "finished", 1]],
+    );
   });
   test("停着的：live 是会话此刻怎样，等你回话照留；没对上的 live 是 null", () => {
     const idle = overlayStepData(stepData({ mark: "developing" }), at("idle"));

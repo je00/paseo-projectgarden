@@ -43,12 +43,16 @@ import {
 import type { StageRows, TimelineStage } from "./sections";
 import { isDone } from "./words";
 
-/** 一步对上的 Paseo 会话：state 是主会话判成的（没有主会话是 null），agent 是主会话编号，gone 是对上过、已结束的个数。 */
+/**
+ * 一步对上的 Paseo 会话：state 是主会话判成的（没有主会话是 null），agent 是主会话编号，gone 是对上过、已结束的个数。
+ * activeAt 是主会话最近一次有动静（毫秒），只在它停着（本轮结束、空闲）时给：在跑时随输出刷新，带上会让叠加索引跟着一直变。
+ */
 export interface StepLive {
   state: LiveState | null;
   agent: string | null;
   gone: number;
   reply?: Action;
+  activeAt?: number | null;
 }
 
 /**
@@ -92,7 +96,9 @@ function liveOf(live: Live, found: readonly LiveAgent[], step: Pick<StepRow, "se
   const main = linked.agents[0];
   if (!main && !linked.gone) return null;
   const reply = main && childReply(live, main);
-  return { state: main ? liveState(main) : null, agent: main?.id ?? null, gone: linked.gone, ...(reply && { reply }) };
+  const state = main ? liveState(main) : null;
+  const quiet = (state === "finished" || state === "idle") && main?.activeAt != null;
+  return { state, agent: main?.id ?? null, gone: linked.gone, ...(reply && { reply }), ...(quiet && { activeAt: main.activeAt }) };
 }
 
 function childReply(live: Live, main: LiveAgent): Action | undefined {
@@ -199,7 +205,17 @@ export function stepLive(live: Live, project: string, step: Pick<StepRow, "step"
 const IDLE_FROM: ReadonlySet<Mark> = new Set(["developing", "merging", "in-review", "paused"]);
 
 /**
+ * 「停了没合并」记下以后主会话又动过（续跑完一轮停着、pg 还没重算）：主会话本轮结束或空闲，最近动静晚过记下的停下时刻 1 秒以上
+ * （stoppedAt 是 Unix 秒，会话时刻是毫秒，留 1 秒免得取整误判）。没给停下时刻、没有动静时刻的不算。
+ */
+function resumedSince(l: StepLive | null | undefined, stoppedAt: number | null | undefined): boolean {
+  if (!l || (l.state !== "finished" && l.state !== "idle") || l.activeAt == null || stoppedAt == null) return false;
+  return l.activeAt > stoppedAt * 1000 + 1000;
+}
+
+/**
  * 一步叠上它的 Paseo 会话。inboxHeld：有收件箱的事挡着它（这时「等你处理」的记号不因会话又跑起来收掉）。
+ * stoppedAt：pg 给的「停了没合并」记下的停下时刻（Unix 秒）；主会话之后又动过、此刻停着的，过期的「停了没合并」改叫会话空闲（resumedSince）。
  * 已合并、已完成的照 pg（会话可能还在收尾，不再算进行中）。running 只给已开工的步（跟 pgtool stepstate.py 一个口径）：
  * 没开工的步上在跑的是单步细化（或派去开工、还没领下来的）会话，不算进行中的步，由 stepSession 另画。
  */
@@ -207,6 +223,7 @@ export function overlayStep<S extends Pick<StepRow, "state" | "no_deploy" | "mar
   step: S,
   l: StepLive | null | undefined,
   inboxHeld = false,
+  stoppedAt: number | null = null,
 ): S {
   if (!l || step.state === "merged" || isDone(step)) return step;
   if (l.state === null) return step.running ? { ...step, running: false } : step;
@@ -216,22 +233,40 @@ export function overlayStep<S extends Pick<StepRow, "state" | "no_deploy" | "mar
     if (mark === "paused" || mark === "session-idle" || mark === "stopped-unmerged" || (mark === "action-needed" && !inboxHeld)) mark = "developing";
   } else if (started && l.state === "wait") mark = "action-needed";
   else if (started && l.state !== "run" && IDLE_FROM.has(mark)) mark = "session-idle";
+  else if (started && mark === "stopped-unmerged" && resumedSince(l, stoppedAt)) mark = "session-idle";
   // 已开工的有会话挂着就不给开工、接手；没开工的（刚派出去还没领下来、领被拒的）只在会话在跑、等回话时收掉，停着的照 pg 给，
   // 按钮点了先问去看它还是再派一个
   const busy = l.state === "run" || l.state === "wait";
   return { ...step, running: started && l.state === "run", mark, action: started || busy ? null : step.action };
 }
 
-/** 主会话又跑起来时收旧待办。若在等批，仅「停了没合并」过期。 */
-function staleFor(steps: LiveIndex["steps"], project: string | undefined, w: Pick<Waiting, "code" | "action"> & { step?: string | null }): boolean {
+/**
+ * 主会话又跑起来时收旧待办。若在等批，仅「停了没合并」过期；停着的，「停了没合并」记下以后又动过的也过期（resumedSince）。
+ * stoppedAt 是「项目/步」→ 停下时刻（Unix 秒），给没带 stopped 的需求行用。
+ */
+function staleFor(
+  steps: LiveIndex["steps"],
+  project: string | undefined,
+  w: Pick<Waiting, "code" | "action"> & { step?: string | null; stopped?: { at: number } },
+  stoppedAt: Readonly<Record<StepKey, number>> = {},
+): boolean {
   const step = w.action?.step ?? w.step;
-  const state = project && step ? steps[stepKey(project, step)]?.state : null;
-  if (w.code === "stopped-unmerged") return state === "run" || state === "wait";
+  const key = project && step ? stepKey(project, step) : null;
+  const l = key ? steps[key] : null;
+  const state = l?.state ?? null;
+  if (w.code === "stopped-unmerged") return state === "run" || state === "wait" || resumedSince(l, w.stopped?.at ?? (key ? stoppedAt[key] : null));
   return state === "run" && (w.code === "reply" || w.code === "reassign");
 }
 
-/** 收件箱的事挡着的步（「项目/步」）：去办、答复点名的步和它挡着的步。 */
-function inboxHeldSteps(waiting: readonly Waiting[]): Set<StepKey> {
+/** 总览里「停了没合并」记下的停下时刻：「项目/步」→ Unix 秒。 */
+function stoppedTimes(waiting: readonly Waiting[]): Record<StepKey, number> {
+  const out: Record<StepKey, number> = {};
+  for (const w of waiting) if (w.code === "stopped-unmerged" && w.step && w.stopped) out[stepKey(w.project, w.step)] = w.stopped.at;
+  return out;
+}
+
+/** 收件箱的事挡着的步（「项目/步」）：去办、答复点名的步和它挡着的步。侧栏徽标（client/session-badge.ts）共用这一份。 */
+export function inboxHeldSteps(waiting: readonly Waiting[]): Set<StepKey> {
   const out = new Set<StepKey>();
   for (const w of waiting) {
     if (!w.code.startsWith("inbox-")) continue;
@@ -270,10 +305,10 @@ export function workStatus(
   return pick("needs-details", req ? { id: "detail", req } : null);
 }
 
-function overlayDetail(detail: ProjectDetail, index: LiveIndex, held: ReadonlySet<StepKey>): ProjectDetail {
+function overlayDetail(detail: ProjectDetail, index: LiveIndex, held: ReadonlySet<StepKey>, stopped: Readonly<Record<StepKey, number>>): ProjectDetail {
   const one = <S extends StepRow>(step: S): S => {
     const key = stepKey(detail.id, step.step);
-    return overlayStep(step, index.steps[key], held.has(key));
+    return overlayStep(step, index.steps[key], held.has(key), stopped[key] ?? null);
   };
   const out = {
     ...detail,
@@ -302,13 +337,13 @@ function rowSteps(row: Row, detail: ProjectDetail | undefined): StepRow[] {
  * 一行叠过以后：等你的事收掉过期的（全收空了照叠过的步重算），不等你的需求行、零碎修补行照叠过的步重算状态字、动作、底行。
  * 段照 pg 给的；落地段、按项目算的行和零步需求都用 pg 给的状态和动作。
  */
-function liveRow(row: Row, detail: ProjectDetail | undefined, index: LiveIndex): Row {
+function liveRow(row: Row, detail: ProjectDetail | undefined, index: LiveIndex, stopped: Readonly<Record<StepKey, number>>): Row {
   if ((row.kind !== "requirement" && row.kind !== "fix") || row.stage === "deliver") return row;
   const steps = rowSteps(row, detail);
   if (!steps.length) return row;
   const req = row.kind === "requirement" ? (row.req ?? null) : null;
   if (row.status_code === "waiting") {
-    const rest = row.waiting.filter((w) => !staleFor(index.steps, row.project, w));
+    const rest = row.waiting.filter((w) => !staleFor(index.steps, row.project, w, stopped));
     if (rest.length === row.waiting.length) return row;
     if (rest.length) return { ...row, waiting: rest, status_code: "waiting", action: rest[0]!.action };
     return { ...row, waiting: [], ...workStatus(steps, req) };
@@ -338,8 +373,8 @@ function clarifyingRow(row: Row, agent: string | undefined): Row {
   return { ...row, status_code: "clarifying", action: null, waiting: [], session_id: agent };
 }
 
-function overlayRow(row: Row, detail: ProjectDetail | undefined, index: LiveIndex): Row {
-  const out = liveRow(row, detail, index);
+function overlayRow(row: Row, detail: ProjectDetail | undefined, index: LiveIndex, stopped: Readonly<Record<StepKey, number>>): Row {
+  const out = liveRow(row, detail, index, stopped);
   if (row.kind === "deploy") return deployRow(out, index);
   if (row.stage === "deliver" || (row.kind !== "requirement" && row.kind !== "fix")) return out;
   const key = row.req === undefined ? undefined : reqKey(row.project, row.req);
@@ -458,16 +493,17 @@ export function overlayLayers(data: Layers, index: LiveIndex): Layers {
     && !index.replies.length && !deploys.length && !Object.keys(index.autoDeploy).length;
   if (!keys.length && quiet) return data;
   const held = inboxHeldSteps(data.overview.waiting);
-  const details = data.project_details.map((d) => overlayDetail(d, index, held));
+  const stopped = stoppedTimes(data.overview.waiting);
+  const details = data.project_details.map((d) => overlayDetail(d, index, held, stopped));
   const detailOf = (id: string) => details.find((d) => d.id === id);
   const existing = data.overview.waiting.filter((w) =>
-    !staleFor(index.steps, w.project, w)
+    !staleFor(index.steps, w.project, w, stopped)
     && !(w.code === "clarify" && w.req && (index.clarifyingAfterGroup[reqKey(w.project, w.req)] || index.clarifying[reqKey(w.project, w.req)]))
     && !(index.deploying[w.project] && (w.code === "deploy" || (!w.req && !w.step && w.code === "reply")))
     && !(w.code === "deploy" && Boolean(index.autoDeploy[w.project]))
     && !index.replies.some((reply) => reply.project === w.project && (sameReply(w, reply) || (!reply.req && !reply.step && w.code === "deploy"))));
   const waiting = askingWaiting([...index.replies, ...existing], index.asking);
-  const rows = data.rows.map((row) => overlayRow(row, detailOf(row.project), index));
+  const rows = data.rows.map((row) => overlayRow(row, detailOf(row.project), index, stopped));
   for (const project of new Set([...deploys, ...index.replies.filter((w) => !w.req && !w.step).map((w) => w.project)])) {
     if (!rows.some((r) => r.project === project && r.kind === "deploy")) {
       rows.push(deployRow({ project, kind: "deploy", stage: "deploy", status_code: "deploying", action: null, waiting: [] }, index));
@@ -587,11 +623,16 @@ export function stagesWorking(
 /** 步的详情叠过以后：多一项 live，是主会话此刻判成的（没对上 Paseo 主会话是 null，照 pg 的 session）。 */
 export type StepView = StepData & { live: LiveState | null };
 
-/** 步的详情叠上它的 Paseo 会话：规则同 overlayStep；主会话在跑时冲它的「等你回话」「等你重派」收掉。 */
+/**
+ * 步的详情叠上它的 Paseo 会话：规则同 overlayStep；主会话在跑时冲它的「等你回话」「等你重派」收掉，
+ * 停着的收掉记下以后又动过的「停了没合并」。
+ */
 export function overlayStepData(step: StepData, l: StepLive | null | undefined): StepView {
   const held = step.waiting.some((w) => w.code.startsWith("inbox-")) || step.inbox_prerequisites.length > 0;
-  const out = overlayStep(step, l, held);
+  const stoppedAt = step.waiting.find((w) => w.code === "stopped-unmerged")?.stopped?.at ?? null;
+  const out = overlayStep(step, l, held, stoppedAt);
   const live = out === step ? null : (l?.state ?? null);
+  if (live && resumedSince(l, stoppedAt)) return { ...out, live, waiting: out.waiting.filter((w) => w.code !== "stopped-unmerged") };
   if (!l || (live !== "run" && live !== "wait")) return { ...out, live };
   const steps = { [stepKey(step.project.id, step.step)]: l };
   const waiting = out.waiting.filter((w) => !staleFor(steps, step.project.id, w));

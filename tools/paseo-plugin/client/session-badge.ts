@@ -1,11 +1,22 @@
 // 侧栏工作区徽标和对话顶栏按钮共用的一套判定：一个看板会话是五种角色里的哪种（图标）、此刻是官方五档语义色里的哪档（tone）、
 // 跳到看板哪（client/live.ts agentTarget）、徽标上写什么；一个工作区几个会话按紧急度挑主会话。
 // 成功色（success 档）只给看板有明确完成判据、已经落地的；没落地或没有独立终态标记的停下来一律灰。不引 react、react-native，离线测试直接引。
-import { ADVANCE_DONE, advanceInProgress, type Layers, plannerMode, PLUGIN_LABEL, type Requirement, type StepRow, stepRowsOf } from "../shared/board";
+import {
+  ADVANCE_DONE,
+  advanceInProgress,
+  canUseRuntimeBusy,
+  type Layers,
+  plannerMode,
+  PLUGIN_LABEL,
+  type Requirement,
+  type StepRow,
+  stepRowsOf,
+} from "../shared/board";
 import { gardenSvg, roleToolSvg } from "../shared/garden-icons";
 import { reqTitle } from "./detail";
 import type { I18n } from "./i18n";
-import { agentTarget, askOf, inboxOnBoard, type LiveAgent, liveState, promotedReq, type Target } from "./live";
+import { agentTarget, askOf, inboxOnBoard, type LiveAgent, type LiveState, liveState, promotedReq, type Target } from "./live";
+import { inboxHeldSteps, stepKey } from "./overlay";
 import { deployListIn } from "./sections";
 import { isDone } from "./words";
 
@@ -124,9 +135,45 @@ function settled(req: Requirement | undefined): boolean {
   return !!req && req.state !== "to-clarify" && (req.steps.length > 0 || req.state === "live");
 }
 
-/** 步的记号（类型参数用别名：插件检查把小写开头的尖括号当网页写法）。 */
-type Mark = string;
-const URGENT_MARKS: ReadonlySet<Mark> = new Set(["stopped-unmerged", "action-needed"]);
+type StepTarget = Extract<Target, { kind: "step" }>;
+
+/** 看板给了这个会话本地运行时还忙（pg 对上的 runtime_busy）：空闲、本轮结束的按在跑算，跟 client/live.ts linkFrom 一个口径。 */
+function withRuntimeBusy(agent: LiveAgent, row: StepRow | undefined): LiveAgent {
+  const busy = row?.sessions.some((s) => s.source === "paseo" && s.id === agent.id && s.runtime_busy);
+  return busy && canUseRuntimeBusy(agent) ? { ...agent, runtimeBusy: true } : agent;
+}
+
+/** 同一步挂着的会话：插件派给这一步的，或 pg 对上这一步的。 */
+function onStep(agent: LiveAgent, target: StepTarget, row: StepRow): boolean {
+  const l = agent.labels;
+  return (l["pg.plugin"] === PLUGIN_LABEL && l["pg.project"] === target.project && l["pg.step"] === target.step)
+    || row.sessions.some((s) => s.source === "paseo" && s.id === agent.id);
+}
+
+/**
+ * 步的「等你处理」是同一步别的会话在等你：别的会话此刻在等批，或看板上冲这一步的回话指着别的会话。
+ * 这时记号是叠加层照那个会话算的，不该把这个会话也染成等你处理。
+ */
+function otherWaiting(agent: LiveAgent, target: StepTarget, row: StepRow, data: Layers, all: readonly LiveAgent[]): boolean {
+  if (all.some((o) => o.id !== agent.id && onStep(o, target, row) && liveState(o) === "wait")) return true;
+  return data.overview.waiting.some((w) => {
+    const session = w.action?.session_id;
+    return w.code === "reply" && w.project === target.project && (w.action?.step ?? w.step) === target.step
+      && !!session && session !== agent.id && w.action?.session_parent_id !== agent.id;
+  });
+}
+
+/**
+ * 开发步骤此刻要不要你处理（会话自己等批、停在提问卡上另算）：被收件箱挡着的照旧土黄，在跑也是（负责人 12-15）；
+ * 停了没合并、别的等你处理只在会话不在跑时算，同一步别的会话在等你的不算到这个会话头上。
+ */
+function stepNeedsYou(agent: LiveAgent, target: Target, row: StepRow, state: LiveState, data: Layers, all: readonly LiveAgent[]): boolean {
+  if (target.kind !== "step") return false;
+  if (inboxHeldSteps(data.overview.waiting).has(stepKey(target.project, target.step))) return true;
+  if (state === "run") return false;
+  if (row.mark === "stopped-unmerged") return true;
+  return row.mark === "action-needed" && !otherWaiting(agent, target, row, data, all);
+}
 
 /** 看板确认这件事已经落地：只认有明确机器终态判据的几类，别的一律不算（停下来是灰）。 */
 function landed(agent: LiveAgent, target: Target, role: SessionRole, row: StepRow | undefined, data: Layers): boolean {
@@ -168,13 +215,16 @@ function landed(agent: LiveAgent, target: Target, role: SessionRole, row: StepRo
   }
 }
 
-/** 五档按优先级：出错、等你处理、进行中、已落地，其余灰。开发步骤合并失败、停了没合并、被收件箱挡着只在还没合并、上线时算。 */
-function toneOf(agent: LiveAgent, target: Target, role: SessionRole, data: Layers, all: Iterable<LiveAgent>): WorkspaceRowBadgeTone {
+/**
+ * 五档按优先级：出错、等你处理、进行中、已落地，其余灰。开发步骤合并失败、停了没合并、被收件箱挡着只在还没合并、上线时算
+ * （stepNeedsYou）。看板给了本地运行时还忙的按在跑算（withRuntimeBusy）。
+ */
+function toneOf(agent: LiveAgent, target: Target, role: SessionRole, data: Layers, all: readonly LiveAgent[]): WorkspaceRowBadgeTone {
   const row = target.kind === "step" ? stepRowIn(data, target.project, target.step) : undefined;
   const open = role === "step" && !!row && row.state !== "merged" && row.state !== "live";
-  const state = liveState(agent);
+  const state = liveState(withRuntimeBusy(agent, row));
   if (state === "error" || (open && row?.mark === "merge-failed")) return "danger";
-  if (state === "wait" || askOf(agent) !== null || (open && URGENT_MARKS.has(row?.mark ?? ""))) return "warning";
+  if (state === "wait" || askOf(agent) !== null || (open && !!row && stepNeedsYou(agent, target, row, state, data, all))) return "warning";
   if (state === "run" || (plannerMode(agent.labels) === "advance" && advanceInProgress(agent, all))) return "info";
   return landed(agent, target, role, row, data) ? "success" : "muted";
 }
@@ -184,7 +234,7 @@ export function sessionBadge(agent: LiveAgent, data: Layers, all: Iterable<LiveA
   const target = agentTarget(agent, data);
   if (!target) return null;
   const role = roleOf(agent, target);
-  return { agent, target, role, icon: SESSION_ROLE_ICONS[role], tone: toneOf(agent, target, role, data, all), task: taskOf(agent, target) };
+  return { agent, target, role, icon: SESSION_ROLE_ICONS[role], tone: toneOf(agent, target, role, data, [...all]), task: taskOf(agent, target) };
 }
 
 const URGENCY: Readonly<Record<WorkspaceRowBadgeTone, number>> = { danger: 0, warning: 1, info: 2, success: 3, muted: 3 };
