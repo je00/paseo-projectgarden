@@ -14,7 +14,7 @@ import { freshData, projectOf, readStep } from "./board";
 import { dispatchClarificationFromGroup, dispatchFromPlanner, listWorkSessions, providerSubagents, withDeployLock, within } from "./dispatch";
 import { findTarget, isProblem } from "./guard";
 import { projectLang } from "./i18n/lang";
-import { autoDeployMessage, clarificationMessage, finishMessage, finishUnarchivedMessage, type FinishRefusal, type TurnFact, turnMessage } from "./i18n/planner";
+import { autoDeployMessage, clarificationMessage, finishCleanupMessage, finishMessage, type FinishRefusal, type TurnFact, turnMessage } from "./i18n/planner";
 import { git, toProblem } from "./pg";
 import type { PortfolioProject } from "./projects";
 
@@ -176,6 +176,32 @@ async function archiveWorkspace(
   } finally {
     if (!archived) for (const member of members) archiving.delete(member.id);
   }
+}
+
+// 原生父子关系会让 Paseo 级联归档。只解开仍挂在本轮名下的步骤，pg.advance 继续标识派发归属。
+async function detachRemainingSteps(paseo: Paseo, planner: Agent, dispatched: Agent[], archived: ArchiveEntry[]) {
+  const archivedIds = new Set(archived.map(({ workspaceId }) => workspaceId));
+  const attached = (a: SessionActivity) => !a.archivedAt
+    && (a.parentAgentId === planner.id || a.labels["paseo.parent-agent-id"] === planner.id);
+  const failed = [];
+  for (const agent of dispatched) {
+    const { id, workspaceId, title, labels } = agent;
+    const step = labels["pg.step"];
+    if (!step || (workspaceId && archivedIds.has(workspaceId)) || !attached(agent)) continue;
+    // 归档期间可能已手动分离。读不到新状态时仍尝试分离，失败也不能当作已分离。
+    let ref: AgentRef | undefined;
+    try {
+      ref = paseo.agents.ref(id);
+      const current = await snapshot(ref).catch(() => null);
+      if (current && !attached(current)) continue;
+      await within("agent.detach", ref.detach());
+    } catch (caught) {
+      const current = ref && await snapshot(ref).catch(() => null);
+      if (current && !attached(current)) continue;
+      failed.push({ agentId: id, title: title || id, step, error: toProblem(caught) });
+    }
+  }
+  return failed;
 }
 
 function callbackFact(step: StepRow | undefined, agent: Agent): TurnFact {
@@ -385,7 +411,7 @@ export function registerPlannerTools(server: PluginServerContext, overrides: Par
       return result({ ok: !refusedWorkspaces.length, archived, refused: refusedWorkspaces });
     });
 
-  const finish = tool("pg_finish", "Finish this run after its sessions settle, outstanding inbox replies and completed to-dos are digested, and any pending automatic deployment has been attempted. Archive eligible workspaces and report any archive problems.",
+  const finish = tool("pg_finish", "Finish this run after its sessions settle, outstanding inbox replies and completed to-dos are digested, and any pending automatic deployment has been attempted. Archive eligible workspaces, detach the remaining step sessions and report any failures.",
     z.strictObject({}), "advance", async (_input, { paseo }, planner, project) => {
       const attempt = deployAttempt(planner);
       if (attempt?.inProgress) return refused("deploy-unfinished");
@@ -446,10 +472,11 @@ export function registerPlannerTools(server: PluginServerContext, overrides: Par
         if (error) unarchived.push({ ...entry, error });
         else archived.push(entry);
       }
-      const summary = { ok: true, archived, unarchived };
-      if (!unarchived.length) return result(summary);
+      const detachFailed = await detachRemainingSteps(paseo, planner, dispatched, archived);
+      const summary = { ok: true, archived, unarchived, ...(detachFailed.length ? { detachFailed } : {}) };
+      if (!unarchived.length && !detachFailed.length) return result(summary);
       const lang = projectLang(projectRow?.language ?? (await deps.projectOf(project).catch(() => null))?.language);
-      return result({ ...summary, message: finishUnarchivedMessage(lang, unarchived) });
+      return result({ ...summary, message: finishCleanupMessage(lang, unarchived, detachFailed) });
     });
 
   const removeOpen = server.addHook("agent.open.before", async ({ request }, ctx) => {
