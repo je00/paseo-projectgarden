@@ -270,7 +270,7 @@ The status of a **Project** while a **Release Session** is running. Like **Deplo
 _Avoid_: Deploying, 部署中
 
 **Release List** (`zh-CN`: 待发布清单):
-The merged or deployed **Steps** awaiting publication and the **Release Targets** they affect.
+The merged or deployed **Steps** awaiting publication and the **Release Targets** they affect, with a “Release” entry point that starts a **Release Session**.
 
 **Needs Setup** (`zh-CN`: 等你配置; action: Configure / 配置):
 A **Needs You** item for a **Project** that has not yet chosen a **Deploy Method**. On the **Project** pane it is a banner above the timeline, not a timeline row.
