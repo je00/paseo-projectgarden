@@ -126,7 +126,7 @@ test("派活开场白：步或所属需求带附件时提示 --step，需求带�
     ["澄清，需求有", "clarify", reqHas, "pg attach list --req r"],
     ["澄清，只有步有", "clarify", stepHas, null],
     ["开工，都没有", "start", plain, null],
-    ["上线不加", "deploy", reqHas, null],
+    ["部署不加", "deploy", reqHas, null],
   ];
   for (const [name, kind, detail, expected] of rows) {
     const target = { step: kind === "clarify" || kind === "deploy" ? null : "s", req: "r", lang: "zh" as const };

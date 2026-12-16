@@ -29,7 +29,7 @@ import { agent, full, layersInput, live, paseo, plugin, req, row, step, stepData
 const at = (state: StepLive["state"], gone = 0): StepLive => ({ state, agent: state ? "a" : null, gone });
 const START = { id: "start", step: "s", mode: "take" };
 
-test("顺手上线即时叠加上线中或一条回话，退出后回到看板原有的上线动作", () => {
+test("顺手部署即时叠加部署中或一条回话，退出后回到看板原有的部署动作", () => {
   const base = layersInput();
   const action = { id: "deploy" };
   const data = layersSchema.parse({ ...base, overview: { ...base.overview, waiting_count: 1,
@@ -53,7 +53,7 @@ test("顺手上线即时叠加上线中或一条回话，退出后回到看板�
   }
 });
 
-describe("自动推进接管上线", () => {
+describe("自动推进接管部署", () => {
   const advance = (timing: "end" | "asap" | null, over: Partial<ReturnType<typeof agent>> = {}) => agent("advance", {
     status: "running",
     labels: plugin("p", "plan", { "pg.mode": "advance", ...(timing && { "pg.autodeploy": "1", "pg.autodeploy-timing": timing }) }),
@@ -61,19 +61,19 @@ describe("自动推进接管上线", () => {
   });
   const tried = (n: number, incident: number, error: string | null = "deploy-pending", inProgress = false) =>
     ({ metadata: { [ADVANCE_DEPLOY]: { v: 1, n, incident, error, inline: true, inProgress } } });
-  // [为什么, 上线时机, 推进会话改哪些, 期望接管的时机]
+  // [为什么, 部署时机, 推进会话改哪些, 期望接管的时机]
   const cases: [string, "end" | "asap" | null, Partial<ReturnType<typeof agent>>, "end" | "asap" | null][] = [
-    ["统一上线、推进在跑", "end", {}, "end"],
-    ["尽快上线、推进在跑", "asap", {}, "asap"],
-    ["没勾合并后自动上线", null, {}, null],
+    ["统一部署、推进在跑", "end", {}, "end"],
+    ["尽快部署、推进在跑", "asap", {}, "asap"],
+    ["没勾合并后自动部署", null, {}, null],
     ["已收尾", "end", { metadata: { [ADVANCE_DONE]: true } }, null],
     ["推进停着、没有派出的会话在做", "end", { status: "idle" }, null],
-    ["统一上线失败第 1 次（还会重试）", "end", tried(1, 1), "end"],
-    ["统一上线重试又失败", "end", tried(2, 1), null],
-    ["统一上线重试中", "end", tried(2, 1, null, true), "end"],
-    ["尽快上线失败第 1 次（还会修补）", "asap", tried(1, 1), "asap"],
-    ["尽快上线修补后又失败", "asap", tried(3, 2), null],
-    ["尽快上线成功过几趟", "asap", tried(3, 1, null), "asap"],
+    ["统一部署失败第 1 次（还会重试）", "end", tried(1, 1), "end"],
+    ["统一部署重试又失败", "end", tried(2, 1), null],
+    ["统一部署重试中", "end", tried(2, 1, null, true), "end"],
+    ["尽快部署失败第 1 次（还会修补）", "asap", tried(1, 1), "asap"],
+    ["尽快部署修补后又失败", "asap", tried(3, 2), null],
+    ["尽快部署成功过几趟", "asap", tried(3, 1, null), "asap"],
   ];
   for (const [why, timing, over, expect] of cases)
     test(why, () => {
@@ -89,7 +89,7 @@ describe("自动推进接管上线", () => {
     assert.equal(advanceAutoDeploy(NOT_READY, "p"), null);
   });
 
-  test("待上线不进待你处理、上线行照留青色动作；顺手上线在跑、等批时照旧；耗尽、收尾后恢复", () => {
+  test("待部署不进待你处理、部署行照留青色动作；顺手部署在跑、等批时照旧；耗尽、收尾后恢复", () => {
     const base = layersInput();
     const deploy = { project: "p", req: null, step: null, code: "deploy", action: { id: "deploy" }, blocking_steps: [] };
     const other = { project: "p", req: "r", step: null, code: "clarify", action: { id: "clarify", req: "r" }, blocking_steps: [] };
@@ -98,10 +98,10 @@ describe("自动推进接管上线", () => {
       overview: { ...base.overview, waiting_count: 2, waiting: [deploy, other], projects: [{ id: "p", name: "P", waiting_count: 2 }] } });
     const inline = { metadata: { [ADVANCE_DEPLOY]: { v: 1, n: 1, incident: 1, error: null, inline: true, inProgress: true } } };
     for (const [why, over, waiting, status] of [
-      ["统一上线接管", advance("end"), ["clarify"], "waiting"],
-      ["尽快上线接管", advance("asap"), ["clarify"], "waiting"],
-      ["顺手上线中", advance("asap", inline), ["clarify"], "deploying"],
-      ["顺手上线等批", advance("asap", { ...inline, pending: 1 }), ["reply", "clarify"], "waiting"],
+      ["统一部署接管", advance("end"), ["clarify"], "waiting"],
+      ["尽快部署接管", advance("asap"), ["clarify"], "waiting"],
+      ["顺手部署中", advance("asap", inline), ["clarify"], "deploying"],
+      ["顺手部署等批", advance("asap", { ...inline, pending: 1 }), ["reply", "clarify"], "waiting"],
       ["重试耗尽", advance("end", tried(2, 1)), ["deploy", "clarify"], "waiting"],
       ["已收尾", advance("end", { metadata: { [ADVANCE_DONE]: true } }), ["deploy", "clarify"], "waiting"],
     ] as const) {
@@ -401,7 +401,7 @@ describe("细化中：规划会话这一轮在拆的需求挪回立项段（只�
   test("这一轮在拆：开发段的接在立项段末尾、段内不重排；写细化中、收掉动作、带上会话编号；已开工的不动；名下的步照旧带开工动作（不拦领步）", () => {
     const data = detailingBoard();
     const out = overlayLayers(data, liveIndex(planner(), data));
-    assert.deepEqual(shape(out), [["promote", ["q", "z", "r"]], ["develop", ["w"]], ["deploy", []], ["deliver", []]]);
+    assert.deepEqual(shape(out), [["promote", ["q", "z", "r"]], ["develop", ["w"]], ["deploy", []], ["release", []], ["deliver", []]]);
     for (const id of ["z", "r"])
       assert.deepEqual([byReq(out, id).status_code, byReq(out, id).action, byReq(out, id).session_id], ["detailing", null, "pl"]);
     assert.deepEqual(byReq(out, "w"), byReq(data, "w"));
@@ -418,7 +418,7 @@ describe("细化中：规划会话这一轮在拆的需求挪回立项段（只�
       assert.equal(overlayLayers(data, liveIndex(snapshot, data)), data);
     }
     const data = detailingBoard();
-    assert.deepEqual(shape(data), [["promote", ["q", "z"]], ["develop", ["w", "r"]], ["deploy", []], ["deliver", []]]);
+    assert.deepEqual(shape(data), [["promote", ["q", "z"]], ["develop", ["w", "r"]], ["deploy", []], ["release", []], ["deliver", []]]);
     assert.deepEqual([rowStatus(ZH, byReq(data, "z")), byReq(data, "z").action, byReq(data, "r").action?.id], ["待细化", { id: "detail", req: "z" }, "start"]);
   });
 

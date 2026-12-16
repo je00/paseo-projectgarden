@@ -192,7 +192,7 @@ test("推进占位承认本轮主会话及派出的工作会话名下的子 Agen
   }
 });
 
-test("派发只收当前操作的选项，并按项目配置核对自动上线", () => {
+test("派发只收当前操作的选项，并按项目配置核对自动部署", () => {
   const data = layers();
   for (const [kind, options, valid] of [
     ["plan", { mode: "interactive" }, true], ["plan", { mode: "organize" }, true], ["plan", { mode: "advance", autoDeploy: true }, true],
@@ -363,8 +363,8 @@ describe("认按钮要派的事", () => {
     assert.deepEqual(findTarget(data, { kind: "clarify", project: "p1", req: "alpha" }), problem("clarify-not-needed"));
     assert.deepEqual(findTarget(data, { kind: "detail", project: "p1", req: "alpha" }), problem("detail-not-needed"));
   });
-  test("上线、配置按项目", () => {
-    assert.equal((findTarget(data, { kind: "configure", project: "p1" }) as { title: string }).title, "商城 配上线方式");
+  test("部署、配置按项目", () => {
+    assert.equal((findTarget(data, { kind: "configure", project: "p1" }) as { title: string }).title, "商城 配部署方式");
     assert.deepEqual(findTarget(data, { kind: "deploy", project: "p1" }), problem("deploy-not-needed"));
   });
 });
@@ -475,7 +475,7 @@ describe("开场白", () => {
     const text = say({ kind: "start", step: "ready1" }, worktree(), { provider: "claude", model: "claude-fable-5-2[1m]", effort: "high" });
     assert.match(text, /--model 'claude-fable-5-2\[1m\]' --effort high`/);
   });
-  test("规划、上线、配置照技能 dev-workflow 的那一节，起在项目根、读项目根的规矩", () => {
+  test("规划、部署、配置照技能 dev-workflow 的那一节，起在项目根、读项目根的规矩", () => {
     const clarify = promptFor("clarify", findTarget(data, { kind: "clarify", project: "p1", req: "beta" }) as never, pick, root);
     assert.match(clarify, /planning\.md`「Questioning」.*pg req confirm beta/);
     assert.match(clarify, /^1\. 先读项目根的 CLAUDE\.md（没有就读 AGENTS\.md），照它的规矩做。$/m);
@@ -581,7 +581,7 @@ describe("会话标题和开场白照项目语言", () => {
           const section = { interactive: "Interactive planning", organize: "Auto-organize", advance: "Auto-advance" };
           assert.ok(text.includes("references/planning.md") && text.includes(section[c.input.mode!]), text);
           if (c.input.mode !== "interactive") assert.match(text, language === "en" ? /without waiting.*Needs you.*English/s : /不等人.*待你处理.*中文/s);
-          if (c.input.mode === "advance") assert.match(text, language === "en" ? /automatic deployment is off/i : /未勾选.*自动上线/);
+          if (c.input.mode === "advance") assert.match(text, language === "en" ? /automatic deployment is off/i : /未勾选.*自动部署/);
         }
         if (language === "en") {
           if (c.title) assert.equal(title, `Shop ${c.title}`, c.kind);

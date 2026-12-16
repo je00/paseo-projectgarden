@@ -13,7 +13,7 @@ HISTORY = {
 
 
 # Remove each entry as the board and public documentation adopt the new terminology.
-PENDING_DELIVERY = ('tools/paseo-plugin/', 'plugins/', 'README.md', 'README.zh-CN.md')
+PENDING_DELIVERY = ('plugins/', 'README.md', 'README.zh-CN.md')
 RETIRED_DELIVERY = re.compile(r'上线|\bLive\b')
 LEGACY_ROLES = '"规划", "部署", "上线", "项目管理"'
 COMPATIBILITY = {
@@ -31,7 +31,6 @@ COMPATIBILITY = {
     'tools/pgtool/tests/test_layers.py': ("'holder': '上线有关的步骤'", "'holder': '打上线标记（旧锁）'"),
     'docs/adr/0008-paseo-live-session-overlay.md': ('Overlay Live Paseo Session State',),
     'docs/adr/0014-detailing-from-live-turns.md': ('the Live Overlay',),
-    'docs/adr/0024-paseo-theme-color-tokens.md': ('Live and merged share',),
 }
 
 

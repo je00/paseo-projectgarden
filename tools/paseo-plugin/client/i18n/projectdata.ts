@@ -30,6 +30,7 @@ const en = {
   more: {
     collapse: "Show less ⌃",
     deploys: "{{count}} more ›",
+    releases: "{{count}} more ›",
     reminders: "{{count}} more ›",
   },
   loc: {
@@ -57,8 +58,16 @@ const en = {
     uncalibrated: "This machine hasn't been calibrated for test timing yet.",
   },
   deploys: {
-    title: "Deploys",
+    title: "Deployment history",
     empty: "No deploys yet.",
+  },
+  /** 发布记录：按版本一条；不发布的项目只写 off 那句，标题行右边常驻「配发布方式」。 */
+  releases: {
+    title: "Release history",
+    empty: "No versions released yet.",
+    off: "This project doesn't release versions. Use Set up releases to choose a release method.",
+    steps_one: "{{count}} step",
+    steps_other: "{{count}} steps",
   },
   health: {
     title: "Code health",
@@ -255,6 +264,7 @@ const zh: Mirror<En> = {
   more: {
     collapse: "收起 ⌃",
     deploys: "还有 {{count}} 次 ›",
+    releases: "还有 {{count}} 次 ›",
     reminders: "还有 {{count}} 条 ›",
   },
   loc: {
@@ -280,8 +290,15 @@ const zh: Mirror<En> = {
     uncalibrated: "这台机器还没定测试时长的换算比。",
   },
   deploys: {
-    title: "上线记录",
-    empty: "还没上线过。",
+    title: "部署记录",
+    empty: "还没部署过。",
+  },
+  releases: {
+    title: "发布记录",
+    empty: "还没发布过版本。",
+    off: "这个项目不发布版本；要发布点「配发布方式」。",
+    steps_one: "{{count}} 步",
+    steps_other: "{{count}} 步",
   },
   health: {
     title: "代码健康",

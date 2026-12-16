@@ -1,5 +1,5 @@
-// 设置 → 插件 → Project Garden →「怎么运转」：一件事从你提出来到上线走的五站，每站谁来做、哪里会停下来等你；
-// 提出那站下面是「AI 拟定」小标记的图例；下面是一步走过的五格怎么对上这五站，做一步的三个按钮（开工、接手、重派）各在什么时候出，再是「待你处理」各类各点哪个按钮；五站图下面一句说侧栏「项目」行尾的进行中指示。
+// 设置 → 插件 → Project Garden →「怎么运转」：一件事从你提出来到部署、发布走的六站（部署、发布两站可选），每站谁来做、哪里会停下来等你；
+// 提出那站下面是「AI 拟定」小标记的图例；下面是一步最多走的六格怎么对上这六站，做一步的三个按钮（开工、接手、重派）各在什么时候出，再是「待你处理」各类各点哪个按钮；六站图下面一句说侧栏「项目」行尾的进行中指示。
 // 用词照 GLOSSARY.md，图不能点。
 import type { PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { Icon, SettingsAction, SettingsCard, SettingsSection } from "@getpaseo/plugin/client/ui";
@@ -15,7 +15,7 @@ import { stepState } from "./words";
 /** 谁来做：你（警告色），会话（主题主色）。 */
 type Who = { you: boolean; text: string };
 
-type StationId = "propose" | "split" | "start" | "merge" | "deploy";
+type StationId = "propose" | "split" | "start" | "merge" | "deploy" | "release";
 /** 待你处理的类型（action.id、waiting.code）。 */
 type Wait = "clarify" | "reply" | "inbox-respond" | "inbox-done" | "reassign" | "stopped-unmerged" | "deploy" | "configure";
 
@@ -24,6 +24,8 @@ interface Station {
   icon: string;
   /** 这一站会停下来等你的几种「待你处理」。 */
   waits: Wait[];
+  /** 可选的站（部署、发布）：项目没开就没有这一站，站名旁带「可选」。 */
+  optional?: boolean;
 }
 
 const STATIONS: Station[] = [
@@ -31,7 +33,8 @@ const STATIONS: Station[] = [
   { id: "split", icon: "ListTree", waits: ["clarify"] },
   { id: "start", icon: "Hammer", waits: ["reply", "inbox-respond", "inbox-done", "reassign", "stopped-unmerged"] },
   { id: "merge", icon: "GitMerge", waits: [] },
-  { id: "deploy", icon: "Rocket", waits: ["deploy", "configure", "reply"] },
+  { id: "deploy", icon: "Rocket", waits: ["deploy", "configure", "reply"], optional: true },
+  { id: "release", icon: "Package", waits: [], optional: true },
 ];
 
 /** 一站的名字。 */
@@ -39,8 +42,9 @@ function stationName(i18n: I18n, id: StationId): string {
   return i18n.t(`how.station.${id}.name` as Key, {} as never);
 }
 
-/** 一站谁来做：提出是你和当场的会话，上线是你点「上线」和上线会话，别的只有会话。 */
+/** 一站谁来做：提出是你和当场的会话，部署是你点「部署」和部署会话，发布是你照发布方式发版，别的只有会话。 */
 function stationWho(i18n: I18n, id: StationId): Who[] {
+  if (id === "release") return [{ you: true, text: i18n.t("how.station.release.you") }];
   const session = { you: false, text: i18n.t(`how.station.${id}.session` as Key, {} as never) };
   if (id === "propose") return [{ you: true, text: i18n.t("how.station.propose.you") }, session];
   if (id === "deploy") {
@@ -50,13 +54,16 @@ function stationWho(i18n: I18n, id: StationId): Who[] {
   return [session];
 }
 
-/** 步骤的五格各落在哪一站（拆步骤那站占前两格）。 */
+/** 步骤最多走的六格各落在哪一站（拆步骤那站占前两格）；格名照 words.ts stepState 的键，最后一格是「已发布」。 */
 const SPANS: { station: StationId; cells: string[] }[] = [
   { station: "split", cells: ["needs-details", "ready"] },
   { station: "start", cells: ["in-progress"] },
   { station: "merge", cells: ["merged"] },
-  { station: "deploy", cells: ["live"] },
+  { station: "deploy", cells: ["deployed"] },
+  { station: "release", cells: ["released"] },
 ];
+/** 走完的那格（成功色）。 */
+const END_CELL = "released";
 
 /** 一行：左边行上写的字和颜色（照看板：待开工主题主色、已暂停灰、等你处理警告色），中间按钮，右边点了做什么。 */
 interface ButtonRow {
@@ -94,7 +101,7 @@ function stepButtons(i18n: I18n): ButtonRow[] {
   ];
 }
 
-/** 说明里画成主操作按钮的几行（看板上开工、接手、上线填主题主色），其余画成待你处理的淡底按钮。 */
+/** 说明里画成主操作按钮的几行（看板上开工、接手、部署填主题主色），其余画成待你处理的淡底按钮。 */
 const PRIMARY = new Set(["start", "resume", "deploy"]);
 
 const WAITS: Wait[] = ["clarify", "reply", "inbox-respond", "inbox-done", "reassign", "stopped-unmerged", "deploy", "configure"];
@@ -164,7 +171,7 @@ function Flow({ styles }: { styles: Styles }) {
           : i18n.t(`how.station.${s.id}.what`);
         return (
           <View key={s.id} style={{ flexDirection: "row", gap: 12, paddingHorizontal: 16 }}>
-            {/* 左边一根竖线串起五站 */}
+            {/* 左边一根竖线串起六站 */}
             <View style={{ alignItems: "center", width: 28 }}>
               <View style={{ width: 2, height: 10, backgroundColor: i === 0 ? "transparent" : line }} />
               <View
@@ -189,6 +196,7 @@ function Flow({ styles }: { styles: Styles }) {
                 {stationWho(i18n, s.id).map((w) => (
                   <WhoChip key={w.text} who={w} styles={styles} />
                 ))}
+                {s.optional ? <Tag text={i18n.t("how.optional")} color={styles.muted.color} /> : null}
               </View>
               <Text style={styles.muted}>{what}</Text>
               {s.id === "propose" ? <AiDraftedLegend styles={styles} /> : null}
@@ -207,7 +215,7 @@ function Flow({ styles }: { styles: Styles }) {
   );
 }
 
-/** 五格排一行，下面一条括号标它属于哪一站。 */
+/** 六格排一行，下面一条括号标它属于哪一站；底下一句说没开部署、发布的步少哪几格、最后一格叫什么。 */
 function Track({ styles }: { styles: Styles }) {
   const i18n = useI18n();
   return (
@@ -227,13 +235,13 @@ function Track({ styles }: { styles: Styles }) {
                     paddingVertical: 5,
                     borderRadius: 5,
                     borderWidth: 1,
-                    borderColor: cell === "live" ? styles.p.successBorder : styles.rule.backgroundColor,
-                    backgroundColor: cell === "live" ? styles.p.successTint : "transparent",
+                    borderColor: cell === END_CELL ? styles.p.successBorder : styles.rule.backgroundColor,
+                    backgroundColor: cell === END_CELL ? styles.p.successTint : "transparent",
                   }}
                 >
                   <Text
                     numberOfLines={2}
-                    style={{ fontSize: 11, textAlign: "center", color: cell === "live" ? styles.p.successText : styles.text.color }}
+                    style={{ fontSize: 11, textAlign: "center", color: cell === END_CELL ? styles.p.successText : styles.text.color }}
                   >
                     {stepState(i18n, cell)}
                   </Text>
@@ -256,11 +264,19 @@ function Track({ styles }: { styles: Styles }) {
           </View>
         ))}
       </View>
+      <Text style={[styles.muted, { marginTop: 4 }]}>
+        {i18n.t("how.trackNote", {
+          deployed: quote(i18n, stepState(i18n, "deployed")),
+          merged: quote(i18n, stepState(i18n, "merged")),
+          live: quote(i18n, stepState(i18n, "live")),
+          done: quote(i18n, stepState(i18n, "done")),
+        })}
+      </Text>
     </View>
   );
 }
 
-/** 一行一个按钮：左边行上写的字（颜色照看板：待开工主题主色、已暂停灰、等你处理警告色），中间按钮（开工、接手、上线是主操作，其余是待你处理），右边点了做什么。 */
+/** 一行一个按钮：左边行上写的字（颜色照看板：待开工主题主色、已暂停灰、等你处理警告色），中间按钮（开工、接手、部署是主操作，其余是待你处理），右边点了做什么。 */
 function ButtonRows({ rows, styles }: { rows: ButtonRow[]; styles: Styles }) {
   const i18n = useI18n();
   const color = { blue: styles.p.accentText, gray: styles.muted.color, orange: styles.p.warningText };

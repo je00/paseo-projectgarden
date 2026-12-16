@@ -282,18 +282,20 @@ export interface GardenNode {
   spin: RailSpin;
 }
 
-/** 时间轴五段各画哪个园艺图标：想法种子、立项铲子培土、开发露滴润土、上线嫩芽、落地一树双花（不上线的项目也是）。 */
+/** 时间轴各段画哪个园艺图标：想法种子、立项铲子培土、开发露滴润土、部署嫩芽、发布简笔五瓣花、落地一树双花（开不开部署、发布都是）。 */
 export function stageGarden(stage: TimelineStage): GardenIcon {
   if (stage === "ideas") return "seed";
   if (stage === "promote") return "tilling";
   if (stage === "develop") return "watering";
   if (stage === "deploy") return "sprout";
+  if (stage === "release") return "blossom";
   return "garden";
 }
 
 /**
  * 段头画成竖轨上的什么节点（园艺图标照 stageGarden）：空段柔化灰（stageMuted，比 dotMuted 淡一档），「想法」段有想法主题主色，等你的警告橙，开发中主题主色，
- * 待上线清晰成功色（mergedText，对页面 ≥ 4.5），落地成功绿；spin 给了亮出转圈外环（sections.ts stageSpin）：蓝转时图标也换运行蓝，橙图转时留橙、外环运行蓝。
+ * 青点按段取三阶绿：部署段待部署浅绿（deployText）、发布段待发布中绿（releaseText），都对页面 ≥ 4.5；落地满成功绿。
+ * spin 给了亮出转圈外环（sections.ts stageSpin）：蓝转时图标也换运行蓝，橙图转时留橙、外环运行蓝。
  */
 export function stageNode(stage: TimelineStage, dot: StageDot, spin: RailSpin, p: Palette): GardenNode {
   const garden = stageGarden(stage);
@@ -301,17 +303,23 @@ export function stageNode(stage: TimelineStage, dot: StageDot, spin: RailSpin, p
   if (stage === "ideas") return { garden, color: p.accent, spin: null };
   if (dot === "orange") return { garden, color: p.warning, spin };
   if (dot === "blue") return { garden, color: spin ? p.info : p.accent, spin };
-  if (dot === "teal") return { garden, color: p.mergedText, spin };
+  if (dot === "teal") return { garden, color: stage === "release" ? p.releaseText : p.deployText, spin };
   return { garden, color: p.success, spin: null };
 }
 
 /**
- * 需求栏栏头三段条筛着某一段时的配色：吸顶提示条左边竖条和圆点（accent，跟条上那段同色）、淡底（tint）、字（text）；
- * 条上筛着那段外圈的描边（ring）跟字同色，在页面上也 ≥ 4.5。
+ * 需求栏栏头进度条筛着某一段时的配色：吸顶提示条左边竖条和圆点（accent，跟条上那段同色）、淡底（tint）、字（text）；
+ * 条上筛着那段外圈的描边（ring）跟字同色，在页面上也 ≥ 4.5。只开一个阶段的三段条用 merged；部署、发布都开的四段条用
+ * deploy（待部署浅绿）、release（待发布中绿），已落地用 done。
  */
-export function filterTone(p: Palette, kind: "done" | "merged" | "rest"): { accent: string; tint: string; text: string; ring: string } {
+export function filterTone(
+  p: Palette,
+  kind: "done" | "merged" | "deploy" | "release" | "rest",
+): { accent: string; tint: string; text: string; ring: string } {
   if (kind === "done") return { accent: p.success, tint: p.successTint, text: p.successText, ring: p.successText };
   if (kind === "merged") return { accent: p.mergedText, tint: p.mergedTint, text: p.mergedText, ring: p.mergedText };
+  if (kind === "deploy") return { accent: p.deployText, tint: p.deployTint, text: p.deployText, ring: p.deployText };
+  if (kind === "release") return { accent: p.releaseText, tint: p.mergedTint, text: p.releaseText, ring: p.releaseText };
   return { accent: p.accent, tint: p.accentTint, text: p.accentText, ring: p.accentText };
 }
 
@@ -475,7 +483,7 @@ export function makeStyles(theme: PluginTheme, compact: boolean) {
     // 组头、折叠栏右边那一段：链接和「展开 ›」「收起 ⌄」
     groupRight: { marginLeft: "auto" as const, flexDirection: "row" as const, alignItems: "center" as const, gap: 12, flexShrink: 0 },
     dot: { width: 7, height: 7, borderRadius: 4 },
-    // 卡片（client/card.tsx）：底座加变体。透明底只留细边；警告色细边给要你做的事，浅成功色细边给要上线的；内容卡片四周留白跟列表行左右一样宽
+    // 卡片（client/card.tsx）：底座加变体。透明底只留细边；警告色细边给要你做的事，浅成功色细边给要部署的；内容卡片四周留白跟列表行左右一样宽
     card: { ...cardShell, overflow: "hidden" as const },
     cardQuiet: { backgroundColor: "transparent" },
     cardWarn: { borderColor: p.warningBorder },
@@ -502,7 +510,7 @@ export function makeStyles(theme: PluginTheme, compact: boolean) {
       borderRadius: 2,
       backgroundColor: p.accent,
     },
-    // 需求行底下的子行（进行中、本轮结束、会话空闲、待上线，client/project.tsx SubLine）：14 × 18 的图标槽，转圈、圆点在里面居中，
+    // 需求行底下的子行（进行中、本轮结束、会话空闲、待部署，client/project.tsx SubLine）：14 × 18 的图标槽，转圈、圆点在里面居中，
     // 字 13 号 18 行高，图标对着第一行字的中线
     subSlot: { width: 14, height: PROJECT_ROW.headLine, alignItems: "center" as const, justifyContent: "center" as const, flexShrink: 0 },
     tlOnBar: { position: "absolute" as const, left: T.onBarLeft, top: 6, bottom: 6, width: 3, borderRadius: 2, backgroundColor: p.accent },
@@ -584,7 +592,7 @@ export function makeStyles(theme: PluginTheme, compact: boolean) {
       backgroundColor: p.warning,
     },
     badgeText: { color: p.warningOnSolid, fontSize: 12, fontWeight: "700" as const, fontVariant: ["tabular-nums" as const] },
-    // 按钮：形状（button、buttonText）加一种配色。主操作（开工、接手、上线、保存、提交）填主题主色配主题前景色；
+    // 按钮：形状（button、buttonText）加一种配色。主操作（开工、接手、部署、保存、提交）填主题主色配主题前景色；
     // 待你处理的事（回话、澄清、重派）警告色淡底细边警告色字；危险操作平时危险色淡底细边，要点第二下时危险色实底。
     // 都带 1 的边，上下留白 4，按钮高 PROJECT_ROW.buttonH
     button: { paddingVertical: 4, paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, flexShrink: 0 },

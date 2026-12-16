@@ -4,17 +4,20 @@
 // 有收尾的推进会话时下方是「继续推进」；标题下面一道细进度条和「53/66 需求 · 180 步」（悬停出细账，照 sections.ts projectProgress）。
 // 正文从上到下：计划同步、待建初始提交、并行已满、等你配置几条提示条（有事才画），一根左侧时间轴（轨道零件照 client/stages.tsx RailSection，
 // 紧凑尺寸照 style.ts PROJECT_TIMELINE）。「需求」页正文最顶上一排胶囊（OtherBar，随正文滚）：非零的「候选」「待跟进」「待消化」，点了在右边开那一页。
-// 时间轴从上到下想法、立项、开发、上线、落地五段（不上线的项目没有上线段，sections.ts timelineStages），段由 pg 给（行上的 stage，sections.ts stageRows），
+// 时间轴从上到下想法、立项、开发、部署、发布、落地，按项目开关 4 / 5 / 6 段（不开的部署、发布不画，sections.ts timelineStages），段由 pg 给（行上的 stage，sections.ts stageRows），
 // 界面照原样放、不再排：等你处理的行 pg 排在段首、右上是待你处理按钮。只有规划会话这一轮在拆的需求由实时叠加层挪回立项段末尾（client/overlay.ts）。
 // 立项段在澄清、细化的需求、想法段在立项的想法，条目下面一行会话子行「状态词：会话名」（parts.tsx SessionSubLine），点了进那个会话。
 // 段头「圆点 段名 条数」（想法段右边还有「选择」「归类立项」，选择模式里换成「已选 N 条」「立项」「完成」、自己展开；段头下面是记想法的框，
 // 段折着、没有想法、选择模式里都在，client/ideas.tsx IdeaInput），点了折叠、展开（照 useFold 记住），刚打开时只有落地折着
 // （sections.ts stageAuto）；空段只占一行、空心灰圈，段里有等你处理的事警告色点，有条目主题主色点，落地成功色点（sections.ts stageDot）。
-// 上线段顶上是按项目算的入口卡，跟下面整条已合并的需求分两张卡：「等你上线：N 步 [上线]」浅成功色淡底、整张卡开待上线清单，
-// 有步留在上线段以外时第二行写「另有 N 步在开发段 · 待上线清单 ›」；正在上线写「上线中」，上线会话等你回话淡警告色底。
-// 落地段先列近 7 天完成的需求（pg 给的行），下面「更早 20 条」逐批补上更早完成的（从全部需求里取，零碎修补全做完、pg 不再给行时也在这，照 sections.ts earlierCompleted）。
-// 每行栏多宽都排两行：名字和顶在右上的按钮，下面左边条和数（AI 拟定的需求后面带「AI 拟定」，client/ai-drafted.tsx）、右边状态字（照 Line）；需求行的条分做完（成功色）、待上线（浅一档成功色）、其余（灰）三段，
-// 开发段的需求名下有待上线的步骤时下面再一行浅成功色字。
+// 部署段顶上是按项目算的入口卡，跟下面整条已合并的需求分两张卡：「等你部署：N 步 [部署]」待部署浅绿淡底、整张卡开待部署清单，
+// 有步留在部署段以外时第二行写「另有 N 步在开发段 · 待部署清单 ›」；正在部署写「部署中」，部署会话等你回话淡警告色底。
+// 发布段顶上照 release_list 画待发布入口卡（client/stage-cards.tsx，只开清单、不进「等你处理」），下面是在等发布的需求、右边「待发布」。
+// 落地段先列近 7 天完成的需求（pg 给的行），下面「更早 20 条」逐批补上更早完成的（从全部需求里取，零碎修补全做完、pg 不再给行时也在这，照 sections.ts earlierCompleted）；
+// 发了版本的需求名字右边一个版本胶囊（client/release-pill.tsx）。
+// 每行栏多宽都排两行：名字和顶在右上的按钮，下面左边条和数（AI 拟定的需求后面带「AI 拟定」，client/ai-drafted.tsx）、右边状态字（照 Line）；需求行的条照 client/progress-bars.ts
+// 分做完、等部署或发布、其余三段（部署、发布都开时四段），
+// 开发段的需求名下有待部署的步骤时下面再一行浅成功色字。
 // 栏头固定（ProjectPane），标签「需求 | 依赖图 | 项目数据」在这一栏里原地换（依赖图见 client/graph.tsx）。
 import { type ReactNode, useRef, useState } from "react";
 import { type GestureResponderEvent, type LayoutChangeEvent, Pressable, Text, View } from "react-native";
@@ -93,13 +96,18 @@ import {
   type TimelineStage,
   timelineStages,
 } from "./sections";
+import { barCounts, type Tally } from "./progress-bars";
+import { RELEASE } from "./release-list";
+import { ReleasePill } from "./release-pill";
+import { ReleaseHeadRow } from "./stage-cards";
 import { rowStatus } from "./status";
 import { IDEA_FAB, PROJECT_ROW, stageNode } from "./style";
 import { openSyncSettings, SyncGroup } from "./sync";
 import { type I18n, useI18n } from "./i18n";
 import { nonurgentNote, resolvedNote } from "./inbox-store";
 import { day, list } from "./i18n/format";
-import { DEPLOY, FIXES, CANDIDATE_STEPS, isDone, NONURGENT, planBusyLabel, RESOLVED } from "./words";
+import { DEPLOY, FIXES, CANDIDATE_STEPS, NONURGENT, planBusyLabel, RESOLVED } from "./words";
+import { isMerged } from "./stage-plan";
 
 export type ProjectTab = "reqs" | "graph" | "data";
 
@@ -129,7 +137,7 @@ export function ProjectPane({
   const overview = overviewOf(data, project);
   const detail = data.project_details.find((p) => p.id === project);
   const managed = !!data.projects.find((p) => p.id === project)?.plan_sync;
-  // 已完成按需求的状态数（不上线的项目做完也是 live）；「需求 N」写没做完的条数，含还没排进来的
+  // 已完成按需求的状态数（不部署的项目做完也是 live）；「需求 N」写没做完的条数，含还没排进来的
   const total = detail?.requirements.length ?? overview?.requirements_count ?? 0;
   const done = detail?.requirements.filter((r) => r.state === "live").length ?? 0;
   const open = total - done;
@@ -344,7 +352,7 @@ function QuietLine({ step, onPress }: { step: QuietStep; onPress(): void }) {
   );
 }
 
-/** 浅成功色字「● 待上线：步骤名 ›」（一步，点了到那一步）或「● N 步待上线 ›」（几步，点了到那条需求）。 */
+/** 待部署浅绿字「● 待部署：步骤名 ›」（一步，点了到那一步）或「● N 步待部署 ›」（几步，点了到那条需求）。 */
 function DeployLine({
   steps,
   onStep,
@@ -359,9 +367,9 @@ function DeployLine({
   const only = steps.length === 1 ? steps[0] : undefined;
   return (
     <SubLine
-      icon={<SubDot color={styles.p.mergedText} />}
+      icon={<SubDot color={styles.p.deployText} />}
       text={only ? i18n.t("project.deployOne", { name: only.name }) : i18n.t("project.deploySteps", { count: steps.length })}
-      color={styles.p.mergedText}
+      color={styles.p.deployText}
       onPress={(event) => {
         event.stopPropagation();
         if (only) onStep(only.step);
@@ -420,10 +428,7 @@ function stepsOf(row: Row, detail: ProjectDetail | undefined): StepRow[] {
   return detail?.requirements.find((r) => r.req === row.req)?.steps ?? [];
 }
 
-function progressOf(
-  row: Row,
-  detail: ProjectDetail | undefined,
-): { done: number; merged: number; total: number } | null {
+function progressOf(row: Row, detail: ProjectDetail | undefined): Tally | null {
   const steps = stepsOf(row, detail);
   if (row.kind === "fix") return steps.length ? deployProgress(steps) : null;
   const req = detail?.requirements.find((r) => r.req === row.req);
@@ -467,7 +472,7 @@ function RowView({ row, detail }: { row: Row; detail: ProjectDetail | undefined 
   const on = selection.req === key && selection.project === row.project;
   // 名下的步是叠过实时会话的（client/overlay.ts）：在跑的照它，不直接用 running_steps
   const steps = stepsOf(row, detail);
-  const running = steps.filter((s) => s.running && !isDone(s) && s.state !== "merged");
+  const running = steps.filter((s) => s.running && !isMerged(s));
   // 没有步在跑时底行写第一条本轮结束、再第一条会话空闲的步（只挑这一小块，会话输出刷新不重画）
   const quiet = useLive((snapshot) => (running.length ? null : quietStep(snapshot, row.project, steps)));
   // 名下没开工的步上的会话（单步细化）：行留在原段，另起子行；冲这一行的提问卡已经写在第二行的，那一个不再另起
@@ -475,14 +480,19 @@ function RowView({ row, detail }: { row: Row; detail: ProjectDetail | undefined 
   const askStep = sessions.find((s) => s.agent === row.ask?.agent);
   const detailing = askStep ? sessions.filter((s) => s !== askStep) : sessions;
   const progress = progressOf(row, detail);
-  // 浅成功色子行照待上线清单里这一行那组的步；上线段的需求整条都在等上线（右边写「已合并」），不再另起一行
+  // 浅成功色子行照待部署清单里这一行那组的步；部署段的需求整条都在等部署（右边写「已合并」），不再另起一行
   const toDeploy = row.stage === "deploy" ? [] : (deployListOf(data, row.project).groups.find((g) => g.req === key)?.steps ?? []);
   const title = row.kind === "fix" ? i18n.t("common.noun.fixes") : (row.title ?? row.req ?? "");
   // 不等你的行，状态字照叠过的行状态（sections.ts requirementRowStatus）：可接手、可开工的主题主色字（有步在跑也亮），
   // 在跑、会话空闲的留空，受阻的灰字能悬停看原因；底行有在跑、本轮结束、会话空闲的步时，只留主色字
   const look = requirementRowStatus(row);
   const tail = running.length > 0 || quiet !== null || detailing.length > 0;
-  const statusText = look.code === null || (tail && look.tone !== "blue") ? "" : rowStatus(i18n, { ...row, status_code: look.code });
+  const statusText =
+    look.code === null || (tail && look.tone !== "blue")
+      ? ""
+      : look.code === "to-release"
+        ? i18n.t("project.release.row")
+        : rowStatus(i18n, { ...row, status_code: look.code });
   const waiting = row.status_code === "waiting";
   // 立项段的会话子行：待澄清的需求有占着澄清的会话（含一轮已经结束的），或细化中（规划会话这一轮在拆它，实时叠加层挪回立项段的）
   const req = row.kind === "requirement" ? detail?.requirements.find((r) => r.req === row.req) : undefined;
@@ -524,7 +534,7 @@ function RowView({ row, detail }: { row: Row; detail: ProjectDetail | undefined 
         : look.tone === "blue"
           ? { color: styles.p.accentText, fontWeight: "500" as const }
           : look.tone === "teal"
-            ? { color: styles.p.mergedText, fontWeight: "500" as const }
+            ? { color: row.stage === "release" ? styles.p.releaseText : styles.p.deployText, fontWeight: "500" as const }
             : { color: muted, fontWeight: "400" as const };
   // 「澄清」按钮、会话子行和「待细化」「细化中」「澄清中」已经说明了下一步，省掉「还没拆步骤」。
   const noSteps = row.kind === "requirement" && (!progress || progress.total === 0) && !sub && !row.ask
@@ -534,9 +544,14 @@ function RowView({ row, detail }: { row: Row; detail: ProjectDetail | undefined 
       {i18n.t("common.noun.noStepsYet")}
     </Text>
   ) : progress && progress.total > 0 ? (
-    <Progress done={progress.done} merged={progress.merged} total={progress.total} width={R.barW} />
+    <Progress {...barCounts(progress, { no_deploy: !!detail?.no_deploy, no_release: detail?.no_release ?? true })} width={R.barW} />
   ) : null;
   const open = () => go({ project: row.project, req: key });
+  // 落地段发了版本的需求：名字右边版本胶囊（主目标优先，悬停列全部目标；更早的行由 sections.ts earlierCompleted 带上版本）
+  const pill =
+    row.stage === "deliver" && (row.version || row.releases?.length) ? (
+      <ReleasePill version={row.version ?? null} releases={row.releases ?? []} tipKey={`pill:${row.project}:${key}`} />
+    ) : null;
   // 自动立项、自动澄清敲定的需求：第二行左边条和数后面带「AI 拟定」，放不下折到条下面，不挤状态字
   const drafted = req?.auto ? (
     <AiDraftedTag on="requirement" tipKey={`ai-drafted:${row.project}:${key}`} color={muted} onPress={open} />
@@ -572,7 +587,16 @@ function RowView({ row, detail }: { row: Row; detail: ProjectDetail | undefined 
     >
       <OnBar on={on} tight />
       <Line
-        first={<Text style={[styles.name, { lineHeight: R.nameLine }]}>{title}</Text>}
+        first={
+          pill ? (
+            <View style={[styles.row, { alignItems: "flex-start", gap: R.lineGap }]}>
+              <Text style={[styles.name, { lineHeight: R.nameLine, flex: 1, minWidth: 0 }]}>{title}</Text>
+              <View style={{ paddingTop: 2 }}>{pill}</View>
+            </View>
+          ) : (
+            <Text style={[styles.name, { lineHeight: R.nameLine }]}>{title}</Text>
+          )
+        }
         second={second}
         button={button}
         pad={R.namePad}
@@ -726,7 +750,7 @@ function FullBanner({ project }: { project: string }) {
   );
 }
 
-/** 等你上线、上线中那一行的第一行字：「等你上线：3 步」，一步都没了（数据还没到、正在上线的刚上完）只写状态。 */
+/** 等你部署、部署中那一行的第一行字：「等你部署：3 步」，一步都没了（数据还没到、正在部署的刚上完）只写状态。 */
 function deployHead(i18n: Pick<I18n, "t">, status: string, merged: number): string {
   return merged ? i18n.t("project.deployHead", { status, count: merged }) : status;
 }
@@ -737,8 +761,8 @@ function deployLabel(i18n: Pick<I18n, "t">, text: string, source: [string, strin
 }
 
 /**
- * 自动推进接管上线时，入口卡一行至少多宽才把标题和「手动上线」并排；窄于此就把按钮折到卡片底部右齐，免得长英文标题被挤成四行。
- * 中文「手动上线」窄、标题短，最窄栏（199）也能并排 1-2 行；英文「Manual deploy」约 118、留 10 间距，要留够约 124 给标题（最多折两行）。
+ * 自动推进接管部署时，入口卡一行至少多宽才把标题和「手动部署」并排；窄于此就把按钮折到卡片底部右齐，免得长英文标题被挤成四行。
+ * 中文「手动部署」窄、标题短，最窄栏（199）也能并排 1-2 行；英文「Manual deploy」约 118、留 10 间距，要留够约 124 给标题（最多折两行）。
  */
 const AUTO_DEPLOY_SIDE_W = { en: 252, zh: 160 } as const;
 
@@ -748,11 +772,11 @@ function autoDeployStack(rowW: number, lang: string): boolean {
 }
 
 /**
- * 「上线」段顶上按项目算的入口卡（自成一张卡，跟下面整条已合并的需求分开）：等你上线浅成功色淡底、竖条，「等你上线：N 步」加主操作按钮「上线」，
- * 有步留在上线段以外时第二行写几步在哪段（照 sections.ts deploySource）；整张卡能点，开待上线清单（只有一步时连那一步，照 sections.ts deployLanding），
- * 选中时换深一档的底；上线会话等你回话淡警告色底、警告色竖条，按钮跳到那个会话；正在上线照 DeployingRow。
- * 自动推进接管上线时（client/live.ts advanceAutoDeploy）第一行换成「待自动上线：N 步」，下面一行写上线时机（有来源行时放在它上面），
- * 按钮是次要描边的「手动上线」（parts.tsx ActionButton）；窄栏放不下同行时（AUTO_DEPLOY_SIDE_W）把按钮折到底部右齐，标题独占整行、不挤成多行。
+ * 「部署」段顶上按项目算的入口卡（自成一张卡，跟下面整条已合并的需求分开）：等你部署浅成功色淡底、竖条，「等你部署：N 步」加主操作按钮「部署」，
+ * 有步留在部署段以外时第二行写几步在哪段（照 sections.ts deploySource）；整张卡能点，开待部署清单（只有一步时连那一步，照 sections.ts deployLanding），
+ * 选中时换深一档的底；部署会话等你回话淡警告色底、警告色竖条，按钮跳到那个会话；正在部署照 DeployingRow。
+ * 自动推进接管部署时（client/live.ts advanceAutoDeploy）第一行换成「待自动部署：N 步」，下面一行写部署时机（有来源行时放在它上面），
+ * 按钮是次要描边的「手动部署」（parts.tsx ActionButton）；窄栏放不下同行时（AUTO_DEPLOY_SIDE_W）把按钮折到底部右齐，标题独占整行、不挤成多行。
  */
 function DeployHeadRow({ row, project }: { row: Row; project: string }) {
   const i18n = useI18n();
@@ -793,7 +817,7 @@ function DeployHeadRow({ row, project }: { row: Row; project: string }) {
     <DeployRowFrame project={project} label={deployLabel(i18n, timing ? i18n.t("overview.pair", { a: text, b: timing }) : text, source)}>
       <View style={{ gap: 6 }} onLayout={measure}>
         <Line
-          first={<Text style={[styles.status, { color: styles.p.mergedText, fontWeight: "600", lineHeight: R.headLine }]}>{text}</Text>}
+          first={<Text style={[styles.status, { color: styles.p.deployText, fontWeight: "600", lineHeight: R.headLine }]}>{text}</Text>}
           second={timing ? (
             <View style={{ gap: 2 }}>
               <Text style={[styles.muted, deployPicked(selection, project) ? { color: styles.mutedOn } : null]}>{timing}</Text>
@@ -810,7 +834,7 @@ function DeployHeadRow({ row, project }: { row: Row; project: string }) {
 }
 
 /**
- * 入口卡第二行「另有 N 步在开发段 · 待上线清单 ›」：两块各自成块，放不下只在块间折（照 FullBanner），13 号灰字照「上线会话」那行；
+ * 入口卡第二行「另有 N 步在开发段 · 待部署清单 ›」：两块各自成块，放不下只在块间折（照 FullBanner），13 号灰字照「部署会话」那行；
  * 整张卡能点，这行不另做按钮。
  */
 function DeploySourceLine({ parts, project }: { parts: [string, string]; project: string }) {
@@ -827,12 +851,12 @@ function DeploySourceLine({ parts, project }: { parts: [string, string]; project
   );
 }
 
-/** 待上线清单是不是正开着（入口卡选中）。 */
+/** 待部署清单是不是正开着（入口卡选中）。 */
 function deployPicked(selection: Selection, project: string): boolean {
   return selection.project === project && selection.req === DEPLOY;
 }
 
-/** 浅成功色淡底、竖条、整行开待上线清单的一行（等你上线、上线中都用），选中时换深一档的底。 */
+/** 待部署浅绿淡底（deployTint）、竖条、整行开待部署清单的一行（等你部署、部署中都用），选中时换深一档的底。 */
 function DeployRowFrame({ project, label, children }: { project: string; label: string; children: ReactNode }) {
   const { data, styles, selection, compact, go } = useBoardContext();
   const on = deployPicked(selection, project);
@@ -841,16 +865,16 @@ function DeployRowFrame({ project, label, children }: { project: string; label: 
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: on }}
-      style={[styles.tlRow, on ? styles.lineOn : { backgroundColor: styles.p.mergedTint }]}
+      style={[styles.tlRow, on ? styles.lineOn : { backgroundColor: styles.p.deployTint }]}
       onPress={() => go(deployLanding(project, deployListOf(data, project), compact))}
     >
-      <View style={[styles.tlOnBar, { backgroundColor: styles.p.mergedText }, on ? { width: 4 } : null]} />
+      <View style={[styles.tlOnBar, { backgroundColor: styles.p.deployText }, on ? { width: 4 } : null]} />
       {children}
     </Pressable>
   );
 }
 
-/** 「上线中：N 步」：浅成功色字，上线会话真在跑时前面一个同色转圈（等批准、停了不转）；有会话能跳时右边「进行中」。 */
+/** 「部署中：N 步」：浅成功色字，部署会话真在跑时前面一个同色转圈（等批准、停了不转）；有会话能跳时右边「进行中」。 */
 function DeployingRow({ row, project }: { row: Row; project: string }) {
   const i18n = useI18n();
   const { data, styles } = useBoardContext();
@@ -859,7 +883,7 @@ function DeployingRow({ row, project }: { row: Row; project: string }) {
   const source = deploySource(i18n, list);
   const links = data.project_details.find((p) => p.id === project)?.deploy_sessions ?? [];
   const spin = useLive((snapshot) => lookOf(deployLinked(snapshot, project, links), true).spin);
-  const label = <Text style={[styles.status, { color: styles.p.mergedText, fontWeight: "600", lineHeight: R.headLine }]}>{text}</Text>;
+  const label = <Text style={[styles.status, { color: styles.p.deployText, fontWeight: "600", lineHeight: R.headLine }]}>{text}</Text>;
   return (
     <DeployRowFrame project={project} label={deployLabel(i18n, text, source)}>
       <Line
@@ -884,7 +908,7 @@ function DeployingRow({ row, project }: { row: Row; project: string }) {
   );
 }
 
-/** 正文顶上的「等你配置」提示条（跟计划同步、并行已满一样有事才画）：淡警告色底、警告色竖条，「等你配置」「还没选上线方式」，右边按钮「配置」。 */
+/** 正文顶上的「等你配置」提示条（跟计划同步、并行已满一样有事才画）：淡警告色底、警告色竖条，「等你配置」「还没选部署方式」，右边按钮「配置」。 */
 function ConfigureBanner({ row, project }: { row: Row; project: string }) {
   const i18n = useI18n();
   const { data, styles } = useBoardContext();
@@ -929,7 +953,7 @@ function TimelineSection({
 }: {
   project: string;
   stage: TimelineStage;
-  /** 段里有几样（含上线段顶上那种按项目算的入口卡）：0 是空段。 */
+  /** 段里有几样（含部署段、发布段顶上那种按项目算的入口卡）：0 是空段。 */
   items: number;
   /** 段头写的条数（需求、零碎修补、想法），0 不写。 */
   count: number;
@@ -1002,30 +1026,31 @@ export function ProjectBody({ project }: { project: string }) {
     .concat(earlier.map((r) => r.completed ?? ""))
     .sort()
     .pop();
-  const stages = timelineStages(!!detail?.no_deploy);
+  const stages = timelineStages(detail);
+  // 发布段顶上的待发布入口卡：pg 不给发布行，照 release_list 有没有步来画（不是 waiting，不进角标）
+  const releaseCard = (detail?.release_list.total ?? 0) > 0;
+  const headOf = (stage: TimelineStage) => (stage === "release" ? (releaseCard ? 1 : 0) : stage !== "ideas" && byStage[stage].head ? 1 : 0);
   const working = useLive((snapshot) => stagesWorking(snapshot, project, byStage, detail));
   const rowsOf = (stage: TimelineStage): Row[] => (stage === "ideas" ? [] : byStage[stage].rows);
   const itemsOf = (stage: TimelineStage) =>
-    stage === "ideas" ? ideas.length : stage === "deliver" ? recent.length + earlier.length : rowsOf(stage).length + (byStage[stage].head ? 1 : 0);
+    stage === "ideas" ? ideas.length : stage === "deliver" ? recent.length + earlier.length : rowsOf(stage).length + headOf(stage);
   const othersEmpty = stages.every((stage) => stage === "deliver" || itemsOf(stage) === 0);
   const holds = (stage: TimelineStage) =>
     rowsOf(stage).some((row) => isPicked(row.kind === "fix" ? FIXES : (row.req ?? ""))) ||
     (stage === "deploy" && !!byStage.deploy.head && isPicked(DEPLOY)) ||
+    (stage === "release" && releaseCard && isPicked(RELEASE)) ||
     (stage === "deliver" && pickedEarlier >= 0) ||
     (stage === "ideas" && selecting);
   const rowViews = (list: Row[]) => list.map((row) => <RowView key={row.req ?? row.kind} row={row} detail={detail} />);
   const body = (stage: TimelineStage): ReactNode => {
     if (stage === "ideas") return <IdeasList project={project} ideas={ideas} />;
     const { head, rows: own } = byStage[stage];
-    if (stage === "deploy") {
-      // 按项目算的入口卡自成一张卡，跟下面整条已合并的需求分开（段身 tlBody 自带间距）；哪样没有就不画那张
+    if (stage === "deploy" || stage === "release") {
+      // 按项目算的入口卡自成一张卡，跟下面整条已合并（已部署）的需求分开（段身 tlBody 自带间距）；哪样没有就不画那张
+      const card = stage === "release" ? (releaseCard ? <ReleaseHeadRow project={project} /> : null) : head ? <DeployHeadRow row={head} project={project} /> : null;
       return (
         <>
-          {head ? (
-            <Card styles={styles}>
-              <DeployHeadRow row={head} project={project} />
-            </Card>
-          ) : null}
+          {card ? <Card styles={styles}>{card}</Card> : null}
           {own.length ? (
             <Card styles={styles} divided>
               {rowViews(own)}
@@ -1055,6 +1080,9 @@ export function ProjectBody({ project }: { project: string }) {
               project,
               ...(r.req === FIXES ? { kind: "fix" as const } : { kind: "requirement" as const, req: r.req, title: r.title }),
               ...(r.completed ? { completed: r.completed } : null),
+              version: r.version,
+              releases: r.releases,
+              released_on: r.released_on,
             }}
             detail={detail}
           />

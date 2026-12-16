@@ -24,7 +24,7 @@ function advance(timing: "end" | "asap" = "asap") {
   return f;
 }
 
-test("派发协议只给勾选自动上线的推进会话带时机，派发实际写标签和项目语言开场白", async () => {
+test("派发协议只给勾选自动部署的推进会话带时机，派发实际写标签和项目语言开场白", async () => {
   for (const [input, valid] of [
     [{ autoDeploy: true }, true],
     [{ autoDeploy: true, autoDeployTiming: "end" }, true],
@@ -44,9 +44,9 @@ test("派发协议只给勾选自动上线的推进会话带时机，派发实�
     ["en", true, undefined, "end", "Automatic deployment is on (deploy at the end)."],
     ["en", true, "asap", "asap", "Automatic deployment is on (deploy as items finish)."],
     ["en", false, undefined, undefined, "Automatic deployment is off."],
-    ["zh", true, "end", "end", "已勾选「合并后自动上线」，时机是「统一上线」。"],
-    ["zh", true, "asap", "asap", "已勾选「合并后自动上线」，时机是「尽快上线」。"],
-    ["zh", false, undefined, undefined, "未勾选「合并后自动上线」。"],
+    ["zh", true, "end", "end", "已勾选「合并后自动部署」，时机是「统一部署」。"],
+    ["zh", true, "asap", "asap", "已勾选「合并后自动部署」，时机是「尽快部署」。"],
+    ["zh", false, undefined, undefined, "未勾选「合并后自动部署」。"],
   ] as const) {
     f.state.lang = lang;
     f.planner.metadata[ADVANCE_DONE] = true;
@@ -59,7 +59,7 @@ test("派发协议只给勾选自动上线的推进会话带时机，派发实�
   }
 });
 
-test("pg_sessions 从待上线清单按组分类，按看板动作和在跑上线判就绪", async () => {
+test("pg_sessions 从待部署清单按组分类，按看板动作和在跑部署判就绪", async () => {
   const f = advance();
   for (const [groups, board, ready] of [
     [[whole, partial, fix], "deploy", true],
@@ -88,7 +88,7 @@ test("pg_sessions 从待上线清单按组分类，按看板动作和在跑上�
   }
 });
 
-test("上线成败看尝试时的待上线步，旧记录回落到项目待上线状态", async () => {
+test("部署成败看尝试时的待部署步，旧记录回落到项目待部署状态", async () => {
   const f = advance();
   for (const [pending, board, groups, status, error, succeeded] of [
     [undefined, "", [], "idle", null, true],
@@ -119,7 +119,7 @@ test("上线成败看尝试时的待上线步，旧记录回落到项目待上�
   }
 });
 
-test("开始上线拒绝无资格、占位、用尽和看板不可读，收口遇看板不可读可重试", async () => {
+test("开始部署拒绝无资格、占位、用尽和看板不可读，收口遇看板不可读可重试", async () => {
   for (const [scenario, code] of [
     ["off", "autodeploy-not-selected"], ["manual", "autodeploy-not-available"],
     ["bad-input", "planner-deploy-input"], ["partial", "autodeploy-not-ready"], ["busy-asap", "autodeploy-not-ready"],
@@ -148,7 +148,7 @@ test("开始上线拒绝无资格、占位、用尽和看板不可读，收口�
   }
 });
 
-test("整份待上线清单、排修计数和重载后的收口保存在推进会话，新合入的步留给下一趟", async () => {
+test("整份待部署清单、排修计数和重载后的收口保存在推进会话，新合入的步留给下一趟", async () => {
   const f = advance();
   assert.equal((await f.run("pg_dispatch", { kind: "start", step: "work" })).ok, true);
   f.deploy.groups = [whole, partial];
@@ -195,7 +195,7 @@ test("没收口先拦派工和收尾，重新 start 与先 finish 再 start 记�
   }
 });
 
-test("手动与顺手上线用同一占位锁，同一推进会话的写工具也互斥", async () => {
+test("手动与顺手部署用同一占位锁，同一推进会话的写工具也互斥", async () => {
   const f = advance();
   let reading!: () => void;
   let release!: () => void;
@@ -219,7 +219,7 @@ test("手动与顺手上线用同一占位锁，同一推进会话的写工具�
   assert.equal(f.creates[0]!.input.labels?.["pg.kind"], "deploy");
 });
 
-test("尽快上线收尾只拦符合条件的下一次上线，并按最近尝试成败保留现场", async () => {
+test("尽快部署收尾只拦符合条件的下一次部署，并按最近尝试成败保留现场", async () => {
   for (const [groups, board, outcome, incident, repairs, blocked, archived] of [
     [[whole], "deploy", "none", 1, [], true, false],
     [[fix], "deploy", "succeeded", 1, [], true, false],

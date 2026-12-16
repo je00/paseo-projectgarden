@@ -51,6 +51,7 @@ const SESSION_CELL: Record<Exclude<DispatchKind, "start" | "resume" | "reassign"
   review: "retro",
   deploy: "deploy",
   configure: "deploy",
+  "configure-release": "deploy",
   health: "deploy",
   "initial-commit": "deploy",
 };
@@ -77,7 +78,7 @@ export function modeChain(cell: string | null, origin: { row: string; fallback: 
 
 /**
  * 服务端自己挑模型时（自动推进的 pg_dispatch，确认框没带模型、权限的请求）这一次用哪个模型、权限认哪几格：做一步的照步的建议，
- * 别的照种类对的会话格（上线与配置没设或对不上时落到兜底），都要思考强度对得上（preset 精确），不然用兜底；重派的权限只认步的格。
+ * 别的照种类对的会话格（部署与发布没设或对不上时落到兜底），都要思考强度对得上（preset 精确），不然用兜底；重派的权限只认步的格。
  */
 export function routeOf(
   models: Pick<Models, "steps" | "cells" | "choices" | "origins" | "sessions" | "fallback">,

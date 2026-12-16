@@ -57,8 +57,9 @@ export function deploymentHolder<A extends SessionActivity>(agents: readonly A[]
     && (inlineDeployActive(agent) || (agent.labels["pg.kind"] === "deploy" && occupied(agent))));
 }
 
+/** 已合进主干：已合并、已部署（等发布）、已到终点都算；跟 client/stage-plan.ts isMerged 同一口径。 */
 export function merged(row?: Pick<StepRow, "state">): boolean {
-  return row?.state === "merged" || row?.state === "live";
+  return row?.state === "merged" || row?.state === "deployed" || row?.state === "live";
 }
 
 export function deployPending(data: Layers, project: string): boolean {

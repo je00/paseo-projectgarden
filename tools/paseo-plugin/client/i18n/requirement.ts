@@ -1,5 +1,5 @@
 // 词典：命名空间 requirement。英文是母版，中文同键（见 mirror.ts）。
-// 需求那一栏（client/requirement.tsx）和它的纯逻辑（client/detail.ts）：步行右边的字、需求说明、待上线清单、零碎修补等几张单子。
+// 需求那一栏（client/requirement.tsx）和它的纯逻辑（client/detail.ts）：步行右边的字、需求说明、待部署清单、零碎修补等几张单子。
 import type { Mirror } from "./mirror";
 
 const en = {
@@ -7,8 +7,16 @@ const en = {
   row: {
     completedOn: "Completed {{day}}",
     deployedOn: "Deployed {{day}}",
+    releasedOn: "Released {{day}}",
     mergedNotLive: "Merged, not deployed",
+    mergedNotReleased: "Merged, not released",
     startedIdle: "Started, no session running",
+  },
+  /** 需求栏头里的发布目标和版本（requirement.tsx ReleaseVersions）。 */
+  release: {
+    label: "Release targets and versions",
+    pending: "Not released",
+    main: "Main version",
   },
   /** 读屏：几段之间的分隔。 */
   sep: ", ",
@@ -38,7 +46,7 @@ const en = {
   nonurgentEmpty: "No follow-ups.",
   /** 点开零碎修补时栏头的眉标（候选、待跟进、待消化照旧写「其他」）。 */
   fixesEyebrow: "List",
-  /** 待上线清单。 */
+  /** 待部署清单。 */
   deploy: {
     eyebrow: "Deploy",
     reqs_one: "{{count}} requirement",
@@ -97,9 +105,16 @@ type En = typeof en;
 const zh: Mirror<En> = {
   row: {
     completedOn: "{{day}} 完成",
-    deployedOn: "{{day}} 上线",
-    mergedNotLive: "已合并，没上线",
+    deployedOn: "{{day}} 部署",
+    releasedOn: "{{day}} 发布",
+    mergedNotLive: "已合并，没部署",
+    mergedNotReleased: "已合并，没发布",
     startedIdle: "已开工，没有会话在跑",
+  },
+  release: {
+    label: "发布目标和版本",
+    pending: "待发布",
+    main: "主版本",
   },
   sep: "，",
   goTo: {
@@ -129,7 +144,7 @@ const zh: Mirror<En> = {
     reqs_other: "涉及 {{count}} 个需求",
     fixes_one: "零碎修补 {{count}} 步",
     fixes_other: "零碎修补 {{count}} 步",
-    empty: "现在没有待上线的步骤。",
+    empty: "现在没有待部署的步骤。",
     toFixes: "零碎修补 ›",
     toReq: "需求页 ›",
   },

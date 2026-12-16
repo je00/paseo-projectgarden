@@ -46,10 +46,10 @@
   <rect x="227" y="248" width="58" height="38" rx="12" fill="#32A86C"/>
   <rect x="227" y="300" width="58" height="38" rx="12" fill="#A5E5C1"/>
 
-  <!-- Sprout rising from behind the top edge of the Live column -->
+  <!-- Sprout rising from behind the top edge of the Deploy column -->
   <path d="M369 184 C369 146 374 122 384 106" fill="none" stroke="#1D7F4F" stroke-width="16" stroke-linecap="round"/>
 
-  <!-- Column 3: Live (light bed like the other columns, so it no longer reads as a solid tube) -->
+  <!-- Column 3: Deploy (light bed like the other columns, so it no longer reads as a solid tube) -->
   <rect x="324" y="172" width="90" height="236" rx="22" fill="#DDF3E6"/>
   <!-- Done card with checkmark -->
   <rect x="338" y="204" width="62" height="62" rx="16" fill="url(#colDoneG)" filter="url(#miniShadowG)"/>
@@ -58,7 +58,7 @@
   <rect x="340" y="284" width="58" height="22" rx="11" fill="#5ED093" opacity="0.75"/>
   <rect x="340" y="320" width="40" height="22" rx="11" fill="#A5E5C1"/>
 
-  <!-- Sprout leaves hovering crisp above the Live column -->
+  <!-- Sprout leaves hovering crisp above the Deploy column -->
   <path d="M372 148 C366 96 322 62 272 70 C278 122 322 152 372 148 Z" fill="url(#leafAG)" filter="url(#miniShadowG)"/>
   <path d="M381 116 C387 72 420 50 456 58 C450 100 420 120 381 116 Z" fill="url(#leafBG)" filter="url(#miniShadowG)"/>
 </svg>

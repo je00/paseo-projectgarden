@@ -11,14 +11,21 @@ import { useI18n } from "./i18n";
 import { useOpen } from "./memory";
 import { Spinner, useBoardContext } from "./parts";
 import type { Blockable, RailSpin } from "./sections";
-import { GARDEN_NODE, type GardenNode, nodeSpot, PROJECT_TIMELINE, RAIL_NODE, type RailNode, STAGE_RAIL, stageLook } from "./style";
+import { stepPart } from "./progress-bars";
+import { filterTone, GARDEN_NODE, type GardenNode, nodeSpot, PROJECT_TIMELINE, RAIL_NODE, type RailNode, STAGE_RAIL, stageLook } from "./style";
+import type { Palette } from "./theme";
 
 /** 画色签要的：此刻在哪格、领不领得了、走哪几格。 */
-export type TrackStep = Blockable & Pick<StepRow, "no_deploy"> & { track: { state: string }[] };
+export type TrackStep = Blockable & Pick<StepRow, "no_deploy" | "no_release"> & { track: { state: string }[] };
+
+/** 停在已合并、已部署的色签：淡底、细边照已合并，字照这一步落在条上哪段（待部署、待发布或已合并）。 */
+function mergedLook(p: Palette, tone: { tint: string; text: string }) {
+  return { box: { backgroundColor: tone.tint, borderColor: p.mergedBorder }, text: tone.text };
+}
 
 /**
- * 栏头标题行右端的色签：此刻这格的名字，都是「淡底 + 1px 细边 + 语义色字」。此刻这格主题主色淡底主色字，停在「已合并」（等上线）的
- * 浅一档成功色淡底成功色字；领不了的「已细化」和需求没澄清的「已登记」中性灰底、明显灰描边、加粗深灰字（不带色相）；走完了终点那格
+ * 栏头标题行右端的色签：此刻这格的名字，都是「淡底 + 1px 细边 + 语义色字」。此刻这格主题主色淡底主色字，停在「已合并」「已部署」的
+ * 浅一档成功色淡底成功色字（部署、发布都开的步跟四段条一样分待部署浅绿、待发布中绿，progress-bars.ts stepPart）；领不了的「已细化」和需求没澄清的「已登记」中性灰底、明显灰描边、加粗深灰字（不带色相）；走完了终点那格
  * 成功色淡底、浓一档的成功色边、成功色字。不在格子上（候选）不画。
  */
 export function StageBadge({ step }: { step: TrackStep }) {
@@ -26,7 +33,7 @@ export function StageBadge({ step }: { step: TrackStep }) {
   const { styles } = useBoardContext();
   const at = trackIndex(step);
   if (at < 0) return null;
-  const name = cellName(i18n, step.track[at].state, step.no_deploy);
+  const name = cellName(i18n, step.track[at].state, step);
   const p = styles.p;
   const kind = trackCell(step, at);
   const look =
@@ -35,7 +42,7 @@ export function StageBadge({ step }: { step: TrackStep }) {
       : kind === "blocked"
         ? { box: { backgroundColor: p.blockedTint, borderColor: p.blockedLine }, text: p.blockedText }
         : kind === "merged"
-          ? { box: { backgroundColor: p.mergedTint, borderColor: p.mergedBorder }, text: p.mergedText }
+          ? mergedLook(p, filterTone(p, stepPart(step, step)))
           : { box: { backgroundColor: p.accentTint, borderColor: p.accentBorder }, text: p.accentText };
   return (
     <View accessibilityLabel={i18n.t("step.trackAt", { cell: name })} style={[styles.stageTag, look.box]}>

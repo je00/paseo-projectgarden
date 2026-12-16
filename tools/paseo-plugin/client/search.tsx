@@ -270,11 +270,10 @@ function Marked({ marks, styles }: { marks: Mark[]; styles: Styles }) {
 
 const KIND_STYLE = { idea: "searchKindIdea", req: "searchKindReq", step: "searchKindStep" } as const;
 
-/** 状态那几个字：需求照 search.reqState（不上线的项目做完写「已完成」），步照步的五格；想法没有。 */
-function stateWord(i18n: Pick<I18n, "t">, entry: SearchEntry, noDeploy: boolean): string | null {
+/** 状态那几个字：步照步的格（终点按终点叫），做完的需求按终点叫「已发布」「已完成」，别的需求照 search.reqState；想法没有。 */
+function stateWord(i18n: Pick<I18n, "t">, entry: SearchEntry): string | null {
   if (!entry.state) return null;
-  if (entry.kind === "step") return stepState(i18n, entry.state);
-  if (entry.state === "live" && noDeploy) return stepState(i18n, "done");
+  if (entry.kind === "step" || entry.state === "released" || entry.state === "done") return stepState(i18n, entry.state);
   const key = `search.reqState.${entry.state}`;
   return entry.state in { "to-clarify": 1, clarified: 1, "in-development": 1, live: 1 } ? i18n.t(key as Key, {} as never) : entry.state;
 }
@@ -301,8 +300,7 @@ function HitRow({
   const i18n = useI18n();
   const { styles, data } = useBoardContext();
   const { entry } = hit;
-  const noDeploy = !!data.project_details.find((p) => p.id === entry.project)?.no_deploy;
-  const state = stateWord(i18n, entry, noDeploy);
+  const state = stateWord(i18n, entry);
   const excerpt = hit.inHead ? null : searchExcerpt(entry.body, terms);
   let sub: ReactNode = null;
   if (excerpt) sub = <Marked marks={searchMarks(excerpt, terms)} styles={styles} />;

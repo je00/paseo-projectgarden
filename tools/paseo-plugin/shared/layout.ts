@@ -41,7 +41,7 @@ export const BOARD_LAYOUT = defineSettings({
     railMode: z.enum(RAIL_MODES).catch("open").default("open"),
     /** 选中的项目 id。 */
     project: z.string().nullable().catch(null).default(null),
-    /** 项目 id → 上次看的需求（也可以是零碎修补、候选、待跟进、待上线清单）。 */
+    /** 项目 id → 上次看的需求（也可以是零碎修补、候选、待跟进、待部署清单）。 */
     reqs: z.record(z.string(), z.string()).catch({}).default({}),
     /** 「项目数据」的对账提醒里提示过「测试健康没开」的项目 id：提示一次，不点不再提示。 */
     hinted: z.array(z.string()).catch([]).default([]),

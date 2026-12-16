@@ -84,7 +84,7 @@ describe("出错了", () => {
     const unknown = await watchStart(fake([broke(null)]).deps, START);
     assert.deepEqual(unknown, { state: "failed", error: { code: "start-failed-ready", params: {}, detail: null } });
   });
-  test("规划、上线这类会话归档后只报归档结果", async () => {
+  test("规划、部署这类会话归档后只报归档结果", async () => {
     const out = await watchStart(fake([broke(NOT_LOGGED_IN)]).deps, { created: true, step: false });
     assert.deepEqual(out, { state: "failed", error: { code: "start-failed-archived", params: {}, detail: NOT_LOGGED_IN } });
   });

@@ -201,10 +201,10 @@ export function activeHoverStage(hoverStage: RunStage | null, compact: boolean, 
 /** 悬浮高亮的色调：运行蓝、成功绿、警告橙。 */
 export type HoverTone = "info" | "merged" | "warning";
 
-/** 悬浮高亮的色调：有等回话的跟警告橙，上线是成功绿，规划和开发是运行蓝。 */
+/** 悬浮高亮的色调：有等回话的跟警告橙，部署、发布是成功绿，规划和开发是运行蓝。 */
 export function stageHoverTone(stage: RunStage, waiting = false): HoverTone {
   if (waiting) return "warning";
-  return stage === "deploy" ? "merged" : "info";
+  return stage === "deploy" || stage === "release" ? "merged" : "info";
 }
 
 // ---------- 项目分组收起 ----------
@@ -253,16 +253,16 @@ export function withoutProject(title: string, name: string): string {
   return cut && cut !== rest ? cut : title;
 }
 
-/** 规划会话的任务类型 → nav.badge.task 的键（initial-commit 写成 initialCommit）。 */
+/** 规划会话的任务类型 → nav.badge.task 的键（带连字符的写成驼峰：initial-commit → initialCommit）。 */
 function taskKey(task: string): string {
-  return task === "initial-commit" ? "initialCommit" : task;
+  return task.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
 }
 
 /** 任务名（类型参数用别名：插件检查把小写开头的尖括号当网页写法）。 */
 type TaskKey = string;
 const TASKS: ReadonlySet<TaskKey> = new Set([
   "interactive", "organize", "advance", "group", "promote", "clarify", "detail", "triage", "digest", "discuss",
-  "review", "sync", "configure", "health", "initialCommit",
+  "review", "sync", "configure", "configureRelease", "health", "initialCommit",
 ]);
 
 function taskName(i18n: T, task: string | null): string | null {
@@ -276,7 +276,7 @@ function stepTitle(data: Layers, project: string, step: string): string {
 
 /**
  * 一条进行中写成两行：开发步写步名、所属需求（零碎修补）；规划写需求名或任务名，第二行是任务类型短签加去掉项目名的会话标题；
- * 上线写上线会话（命令行上线写「命令行上线」），第二行是待上线几步、顺手上线。
+ * 部署写部署会话（命令行部署写「命令行部署」），第二行是待部署几步、顺手部署。
  */
 export function runRow(i18n: T, item: RunItem, data: Layers, name: string): RunRow {
   const { terminal, agentId, waiting, askCount, jumpAgentId } = item;

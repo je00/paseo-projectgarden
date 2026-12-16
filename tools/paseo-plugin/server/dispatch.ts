@@ -1,6 +1,6 @@
 // 起会话的按钮和「回话」落到 Paseo：先用刚取的数据认出这件事、拦重复派、对模型名，
 // 再建工作区和会话（权限模式照确认框里定的，没定照设置解析：这一格的覆写、上级的覆写、这一家的默认，都没有用 Auto；确认框里写的补充要求接在开场白最后），把模型、思考强度、权限模式读回来核，之后在后台盯一小段时间看它起没起来（startwatch.ts）。
-// 插件自己不上线、不改配置，只起会话。
+// 插件自己不部署、不改配置，只起会话。
 import type { RpcInput, RpcOutput } from "@getpaseo/plugin";
 import { realpath } from "node:fs/promises";
 import type { PluginHandlerContext } from "@getpaseo/plugin/server";
@@ -343,7 +343,7 @@ async function launch(
   const { kind, project } = input;
   let held: SessionReservation | undefined;
   try {
-    // 项目级上线在读取待上线清单前占位，与顺手上线共用这把锁。
+    // 项目级部署在读取待部署清单前占位，与顺手部署共用这把锁。
     if (kind === "deploy") {
       const reservation = sessionReservation({ kind, project });
       if (!locks.take(reservation)) return fail(problem("dispatch-busy"));
@@ -356,7 +356,7 @@ async function launch(
     const target = findTarget(fresh.data, input);
     if (isProblem(target)) {
       if (!held || target.code !== "deploy-not-needed") return fail(target);
-      // pg 开始执行上线命令后会收掉动作，此时仍须指出占位的会话。
+      // pg 开始执行部署命令后会收掉动作，此时仍须指出占位的会话。
       const { roots } = await listWorkSessions(paseo);
       return fail(occupant([...roots.values()].filter((agent) => !agent.background), held) ?? target);
     }
@@ -473,7 +473,7 @@ async function dispatchHeld(
     // 讨论的会话认事项：不带 pg.req、pg.step，免得被当成某条需求、某一步的会话
     ...(target.inbox ? { "pg.inbox": target.inbox.id } : {}),
   };
-  // 开工、接手、重派开这一步的工作副本，改动栏展示改动。规划、上线等会话绑项目根。
+  // 开工、接手、重派开这一步的工作副本，改动栏展示改动。规划、部署等会话绑项目根。
   let workspace: { id: string };
   let created = true;
   let copy: Copy | null = null;
@@ -599,7 +599,7 @@ export async function watchDispatch({ agentId }: RpcInput<typeof dispatchWatchRp
 
 /**
  * 这一步要开工作副本的分支：重派、接手的用 pg 在按钮上给的没合的分支，没给的（需求那行只给第一个能接手的步）和开工的
- * 用 pg step show 列的分支；重派、接手只要没合的（step show 的 state：doing 没合，merged 合了，done 合了且上线或不用上线）。
+ * 用 pg step show 列的分支；重派、接手只要没合的（step show 的 state：doing 没合，merged 合了，done 合了且部署或不用部署）。
  */
 async function branchesOf(project: PortfolioProject, target: Target, kind: StepKind, lang?: PgLang): Promise<StepBranch[]> {
   if (kind !== "start" && target.branches.length) return target.branches;

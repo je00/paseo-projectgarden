@@ -1,14 +1,15 @@
-// 项目时间轴五段和「记想法」入口的园艺图标（需求「项目更名」定稿小样右列「B. 无背景纯图标」「轻柔双色填充」）：
+// 项目时间轴六段和「记想法」入口的园艺图标（需求「项目更名」定稿小样右列「B. 无背景纯图标」「轻柔双色填充」；
+// 发布段的简笔五瓣花是需求「部署与发布两阶段」flower-icons 的 D 款）：
 // 24×24 满幅、圆头描边 GARDEN_STROKE，闭合的形状再铺一层同色、透明度 GARDEN_FILL 的淡填充。
 // SVG 文本只在这里拼（client/、index.client.tsx 不写小写尖括号，scripts/check 跨端审计）；颜色由调用方从主题色板传进来，
 // 这里不写颜色字面量（docs/adr/0024）。画法：<Icon icon={{ svg }} />，Paseo 网页端、原生端都交给 react-native-svg 的 SvgXml。
 // 11–16px 的小地方（侧栏行尾、会话行徽标、对话顶栏按钮）用光学精简版（compact）：描边加粗到 GARDEN_COMPACT_STROKE、淡填充
-// GARDEN_COMPACT_FILL，去掉小尺寸下粘连的碎线；开发的双露滴改成纯空心（出错的红色下不像血滴）。同一处并排的指南针、扳手也在这里
+// GARDEN_COMPACT_FILL，去掉小尺寸下粘连的碎线；开发的双露滴改成纯空心（出错的红色下不像血滴），五瓣花的花心改成实心。同一处并排的指南针、扳手也在这里
 // 自画（ROLE_TOOLS，Lucide 同款路径、描边 2.0），跟精简园艺图标粗细一致。
 // 这里只许放纯数据和纯函数。
 
-/** 种子（想法）、铲子培土（立项）、露滴润土（开发）、灵动嫩芽（上线）、一树双花（落地；上线、不上线的项目同用）。 */
-export const GARDEN_ICONS = ["seed", "tilling", "watering", "sprout", "garden"] as const;
+/** 种子（想法）、铲子培土（立项）、露滴润土（开发）、灵动嫩芽（部署）、简笔五瓣花（发布）、一树双花（落地；开不开部署、发布都同用）。 */
+export const GARDEN_ICONS = ["seed", "tilling", "watering", "sprout", "blossom", "garden"] as const;
 export type GardenIcon = (typeof GARDEN_ICONS)[number];
 
 /** 描边宽（24 的画布上）。 */
@@ -21,8 +22,12 @@ export const GARDEN_COMPACT_STROKE = 2.15;
 /** 精简版淡填充的透明度。 */
 export const GARDEN_COMPACT_FILL = 0.24;
 
+/** 简笔五瓣花的花瓣（完整版、精简版同一条路径）。 */
+const BLOSSOM_PETALS =
+  "M9.9 9.2C7.4 1.8 16.6 1.8 14.1 9.2C20.3 4.5 23.1 13.2 15.3 13.1C21.7 17.6 14.3 23.0 12.0 15.5C9.7 23.0 2.3 17.6 8.7 13.1C0.9 13.2 3.7 4.5 9.9 9.2Z";
+
 /** 精简版的路径（需求「侧栏进行中图标悬浮查看与跳转会话」D4 定稿）；种子、一树双花没有小图用处，沿用原稿路径。 */
-function compactPaths(name: GardenIcon, fill: string): string | null {
+function compactPaths(name: GardenIcon, fill: string, color: string): string | null {
   switch (name) {
     case "tilling":
       // 保留一道清晰的地面弧线，跟铲尖留出间距
@@ -45,6 +50,9 @@ function compactPaths(name: GardenIcon, fill: string): string | null {
         `<path ${fill} d="M11.2 15.2C10.5 10.6 7.2 7.8 3.0 8.0c.4 4.4 3.6 7.2 8.2 7.2Z"/>` +
         `<path ${fill} d="M12.2 11.8c0-4.8 3.4-8.0 8.6-7.8-.4 4.6-3.8 7.8-8.6 7.8Z"/>`
       );
+    case "blossom":
+      // 花心实心（小尺寸下空心圈糊成一团）
+      return `<path ${fill} d="${BLOSSOM_PETALS}"/><circle stroke="none" fill="${color}" cx="12" cy="12" r="2.1"/>`;
     default:
       return null;
   }
@@ -80,6 +88,9 @@ function paths(name: GardenIcon, fill: string, color: string): string {
         `<path ${fill} d="M11.2 14.6C10.6 10.6 7.6 8.2 4.2 8.4c.4 3.8 3.2 6.2 7.0 6.2Z"/>` +
         `<path ${fill} d="M12.4 11.4c0-4.2 3.0-6.8 7.2-6.6-.4 4.0-3.4 6.6-7.2 6.6Z"/>`
       );
+    case "blossom":
+      // 五瓣花，空心花心
+      return `<path ${fill} d="${BLOSSOM_PETALS}"/><circle fill="none" cx="12" cy="12" r="2.2"/>`;
     case "garden":
       // 居中偏左一棵树，右边五瓣花（花心实心，同色），左边小花苞，平地线
       return (
@@ -108,7 +119,7 @@ function frame(color: string, stroke: number, inner: string): string {
  */
 export function gardenSvg(name: GardenIcon, color: string, { compact = false }: { compact?: boolean } = {}): string {
   if (compact) {
-    const inner = compactPaths(name, `fill="${color}" fill-opacity="${GARDEN_COMPACT_FILL}"`);
+    const inner = compactPaths(name, `fill="${color}" fill-opacity="${GARDEN_COMPACT_FILL}"`, color);
     if (inner) return frame(color, GARDEN_COMPACT_STROKE, inner);
   }
   return frame(color, GARDEN_STROKE, paths(name, `fill="${color}" fill-opacity="${GARDEN_FILL}"`, color));

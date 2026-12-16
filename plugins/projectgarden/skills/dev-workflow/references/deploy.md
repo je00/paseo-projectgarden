@@ -52,3 +52,14 @@ When the Owner wants deploys and the project has no method yet, working out how 
   4. After the trial deploy succeeds, merge the deploy command or guide with `pg land`, then save the setting with `pg deploy mode set auto|manual …`.
   5. Mark it with `pg deploy --mark <commit deployed in step 3> --repo <repo>`.
 - Don't choose none before this step is done: steps merged before it stay at "Merged", as they truly are.
+
+## Setting the release method
+Releasing (publishing versions such as packages, app builds or tagged releases) is optional and separate from deploying; a project without a `release` setting doesn't release. An unset release method never shows "Needs setup": the Owner opens this session from "Set up releases" under Release history on the Project data page. Name it `<project> release setup` (`<project> 配发布方式` in a Chinese-language project). Change settings only with `pg release mode set` and `pg release target set|rm`; never edit the config by hand. Configuring runs nothing and publishes nothing.
+1. See the current settings with `pg release mode show`.
+2. For each repo, look for evidence already in the repo: version tags, a publish job in CI, a release section in docs. Ask the Owner "Does this project publish versions?", recommending the answer the evidence supports:
+   - No: `pg release mode set none [--repo <repo>]`.
+   - By a command: `pg release mode set auto --command "<command>" [--repo <repo>]`. Only a person-started release runs it; auto-advance never publishes versions.
+   - By hand: save `pg release mode template` as `RELEASE.md` at the repo root, fill it in, merge it with `pg land`, then `pg release mode set manual [--repo <repo>]`.
+3. Without targets, a repo is one target covering the whole repository with tag prefix `v`. Where a repo publishes several things, set one target each with `pg release target set <name> --prefix <tag prefix> [--path <path>]… [--primary] [--repo <repo>]` (a `!` path excludes; `--primary` picks the version shown on the board) and remove one with `pg release target rm <name> [--repo <repo>]`. Prefixes are literal and unique, and don't start with `deploy/`.
+4. A step counts as released once, for every target it touches, a formal version tag (`<prefix>` then digits and dots, no prerelease) sits on a main commit that contains its merge; tags created outside pg count.
+5. Verify with `pg release mode show`, then tell the Owner each repo's method, targets and evidence.

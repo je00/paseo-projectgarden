@@ -21,7 +21,7 @@ export const STEP_SECTIONS: { id: string; rows: { key: string; level: number }[]
   rows: DIFFICULTIES.map((level, i) => ({ key: `${kind}/${level}`, level: i + 1 })),
 }));
 
-/** 插件派的非步骤会话查的格：规划、立项与澄清、步骤细化、复盘、上线与配置（种类对到哪一格见 shared/modes.ts cellOf）。 */
+/** 插件派的非步骤会话查的格：规划、立项与澄清、步骤细化、复盘、部署与发布（种类对到哪一格见 shared/modes.ts cellOf）。 */
 export const SESSION_CELLS = ["dispatch", "promote", "detail", "retro", "deploy"] as const;
 
 /** 「规划与运维」平铺的格：五个会话格加兜底。 */
@@ -33,7 +33,7 @@ export function isSessionRow(key: string): key is SessionRow {
 }
 
 /**
- * 没设时跟哪一格（照 pg models show 的继承链，spec/README.md「模型表」）：立项与澄清、步骤细化、复盘跟规划，上线与配置跟兜底。
+ * 没设时跟哪一格（照 pg models show 的继承链，spec/README.md「模型表」）：立项与澄清、步骤细化、复盘跟规划，部署与发布跟兜底。
  * 本机默认表里这四格设过可以恢复跟随上级（pg models set 写 null）。插件里父子关系只写这一处。
  */
 export const PARENT_ROW: Readonly<Record<string, "dispatch" | "fallback">> = {

@@ -1,6 +1,6 @@
 // 起会话的确认框（client/confirm.ts）：打开时填哪个模型、从哪来、要不要直接进「选择模型」那一屏；模型的「换」切到那一屏、
 // 权限的「换」原地展开，一次只开一样；换了家权限回到那一家的预设；这一次改的只交给这一次；桌面、手机正文滚不滚；
-// 规划框的场景、会话名和「合并后自动上线」。
+// 规划框的场景、会话名和「合并后自动部署」。
 // 不碰界面，家名都是造的。
 // 跑法：npm test。
 import assert from "node:assert/strict";
@@ -79,7 +79,7 @@ const beta = { provider: "zz-beta", model: "beta-one", effort: "max" };
 type Origin = Models["origins"][string];
 const PLANNING: Origin = { row: "dispatch", fallback: false, gone: false, written: null };
 
-/** 五个会话格：立项与澄清、步骤细化、复盘没设、跟规划（pick 和来历都是规划的），上线与配置没设、落到兜底。 */
+/** 五个会话格：立项与澄清、步骤细化、复盘没设、跟规划（pick 和来历都是规划的），部署与发布没设、落到兜底。 */
 function sessions(pick: Models["fallback"] = big, origin: Origin = PLANNING, deploy: Models["fallback"] = beta): Models["sessions"] {
   const planning = { pick, origin };
   return {
@@ -114,7 +114,7 @@ const DESK = { scrollable: true };
 
 describe("打开时", () => {
   test("各类按钮查得到都先进确认框（不直发），两行收起；每种认模型表哪一格、模型从哪来", () => {
-    const unsetDeploy = "兜底（模型表「上线与配置」没设）";
+    const unsetDeploy = "兜底（模型表「部署与发布」没设）";
     const want: Record<DispatchAsk["kind"], [unknown, string, string]> = {
       plan: [big, "dispatch", "模型表：规划"],
       sync: [big, "dispatch", "模型表：规划"],
@@ -128,6 +128,7 @@ describe("打开时", () => {
       review: [big, "retro", "模型表：复盘（跟规划）"],
       deploy: [beta, "deploy", unsetDeploy],
       configure: [beta, "deploy", unsetDeploy],
+      "configure-release": [beta, "deploy", unsetDeploy],
       health: [beta, "deploy", unsetDeploy],
       "initial-commit": [beta, "deploy", unsetDeploy],
       start: [big, "backend/hard", "模型表：后端 · 困难"],
@@ -223,8 +224,8 @@ describe("打开时", () => {
         "模型表「后端 · 困难」：Off Co · Off Big · High（未启用），先照兜底填好了", "Model table “Backend · Hard”: Off Co · Off Big · High (disabled); using the fallback for now"],
       ["pg 已回退、只知道名单里没了", openConfirm(ask("start"), t({ steps: { s1: beta }, origins: { s1: { row: "backend/hard", fallback: true, gone: true, written: null } } }), DESK),
         "模型表「后端 · 困难」：已不在可用名单中，先照兜底填好了", "Model table “Backend · Hard”: not in model list; using the fallback for now"],
-      ["上线与配置没设、兜底那家没启用", openConfirm(ask("deploy"), t({ fallback: offBig, sessions: sessions(big, PLANNING, null) }), DESK),
-        "模型表「上线与配置」没设，兜底那格也派不了，选一个", "Model table “Deploy & setup” isn't set, and the fallback can't be dispatched either; pick a model"],
+      ["部署与发布没设、兜底那家没启用", openConfirm(ask("deploy"), t({ fallback: offBig, sessions: sessions(big, PLANNING, null) }), DESK),
+        "模型表「部署与发布」没设，兜底那格也派不了，选一个", "Model table “Deploy & release” isn't set, and the fallback can't be dispatched either; pick a model"],
       ["重派、上次那家 Paseo 里没了", openConfirm(ask("reassign"), t({}), { ...DESK, last: gone }),
         "上次会话：Gone Co · Gone One（不在 Paseo 中），先照兜底填好了", "Last session: Gone Co · Gone One (not in Paseo); using the fallback for now"],
       ["重派、上次的模型清单里没了", openConfirm(ask("reassign"), t({}), { ...DESK, last: { provider: "zz-alpha", model: "alpha-gone" } }),
@@ -482,7 +483,7 @@ describe("规划框的场景", () => {
     assert.deepEqual(titles("en"), ["项目管理 planning | interactive", "项目管理 planning | auto-organize", "项目管理 planning | auto-advance"]);
   });
 
-  test("自动推进只在全自动上线项目显示选项，勾选后才发送时机", () => {
+  test("自动推进只在全自动部署项目显示选项，勾选后才发送时机", () => {
     for (const [deployAuto, mode, autoDeploy, autoDeployTiming, shown, sent] of [
       [true, "advance", true, "end", true, { autoDeploy: true, autoDeployTiming: "end" }],
       [true, "advance", true, "asap", true, { autoDeploy: true, autoDeployTiming: "asap" }],
@@ -498,7 +499,7 @@ describe("规划框的场景", () => {
     assert.equal(planRequest({ ...ask(true), kind: "digest" }, null), null);
   });
 
-  test("按项目读写时机，旧布尔值默认统一上线，取消勾选仍记住上次时机", () => {
+  test("按项目读写时机，旧布尔值默认统一部署，取消勾选仍记住上次时机", () => {
     const end = { enabled: false, timing: "end" } as const;
     const asap = { enabled: true, timing: "asap" } as const;
     const offAsap = { ...asap, enabled: false };

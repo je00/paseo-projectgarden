@@ -36,7 +36,7 @@ export interface ConfirmModal {
   phase: ConfirmPhase;
   /** 「补充要求」框里的字（模型还在取、取失败时也能写）。 */
   extra: string;
-  /** 规划框里选的场景和点过的「合并后自动上线」（同样不等模型表，没点过是 null）；别的种类是 null。 */
+  /** 规划框里选的场景和点过的「合并后自动部署」（同样不等模型表，没点过是 null）；别的种类是 null。 */
   plan: PlanChoice | null;
   /** 归类立项框里这次点的澄清方式；没点过是 null（显示、派出用上次选的，见 clarifyChoice）。 */
   clarify: ClarifyMode | null;
@@ -55,7 +55,7 @@ export interface ModalSnapshot {
   confirmOpen: boolean;
   confirm: ConfirmModal | null;
   asking: DispatchAsk | null;
-  /** 自动推进接管上线时点了「手动上线」：先提醒去看推进会话，还是直接上线。 */
+  /** 自动推进接管部署时点了「手动部署」：先提醒去看推进会话，还是直接部署。 */
   advanceDeploy: AdvanceDeployAsk | null;
   result: DispatchResult | null;
 }
@@ -240,7 +240,7 @@ export function createDispatchStore() {
       publishModal({ ...modal, confirm: { ...cur, extra } });
     },
 
-    /** 规划框里换了场景、勾了或取消「合并后自动上线」：只改点了的那一项，没点过的「合并后自动上线」照旧跟着记下的。 */
+    /** 规划框里换了场景、勾了或取消「合并后自动部署」：只改点了的那一项，没点过的「合并后自动部署」照旧跟着记下的。 */
     setPlan(patch: Partial<PlanChoice>): void {
       const cur = modal.confirm;
       if (!cur?.plan || !modal.confirmOpen) return;

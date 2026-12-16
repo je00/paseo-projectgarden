@@ -2,7 +2,7 @@
 import type { Mirror } from "./mirror";
 
 const en = {
-  /** 项目行下面的活跃底行（ProjectActiveLines）：「进行中 N 步」、只有一步时读屏念步名；上线中点了开待上线清单（DeployingPress）。 */
+  /** 项目行下面的活跃底行（ProjectActiveLines）：「进行中 N 步」、只有一步时读屏念步名；部署中点了开待部署清单（DeployingPress）。 */
   active: {
     runningOne: "In progress: {{name}}",
     running_one: "{{count}} step in progress",
@@ -19,7 +19,7 @@ const en = {
   /** 需求行、需求栏头的进展条「28/40」：读屏照 a11y 念全句。 */
   progress: {
     a11y: "{{done}} of {{total}} steps done",
-    a11yMerged: "{{done}} of {{total}} steps done, {{merged}} to deploy",
+    a11yMerged: "{{done}} of {{total}} steps done, {{merged}} merged",
   },
   badge: {
     a11y_one: "{{count}} item needs you",
@@ -65,17 +65,17 @@ const zh: Mirror<En> = {
     runningOne: "进行中：{{name}}",
     running_one: "进行中 {{count}} 步",
     running_other: "进行中 {{count}} 步",
-    deployingPress: "上线中，点了看待上线清单",
+    deployingPress: "部署中，点了看待部署清单",
   },
   waitingWhat: {
-    configure: "还没选上线方式",
-    deploy_one: "{{count}} 步待上线",
-    deploy_other: "{{count}} 步待上线",
-    deployAny: "有已合并的步骤待上线",
+    configure: "还没选部署方式",
+    deploy_one: "{{count}} 步待部署",
+    deploy_other: "{{count}} 步待部署",
+    deployAny: "有已合并的步骤待部署",
   },
   progress: {
     a11y: "做完 {{done}} 步，共 {{total}} 步",
-    a11yMerged: "做完 {{done}} 步，待上线 {{merged}} 步，共 {{total}} 步",
+    a11yMerged: "做完 {{done}} 步，已合并 {{merged}} 步，共 {{total}} 步",
   },
   badge: {
     a11y_one: "待你处理 {{count}} 件",
@@ -84,7 +84,7 @@ const zh: Mirror<En> = {
   button: {
     a11y: "{{action}}：{{where}}",
     holder: "会话{{title}}进行中，点了跳过去",
-    deployHolder: "上线会话进行中，点了跳过去",
+    deployHolder: "部署会话进行中，点了跳过去",
   },
   card: {
     stoppedSession: "「{{session}}」停于 {{time}}",

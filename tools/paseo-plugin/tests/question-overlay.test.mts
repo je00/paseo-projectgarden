@@ -36,7 +36,7 @@ describe("待你处理里的「等你回话」", () => {
     assert.deepEqual(reply.action, { id: "reply", req: "r", session_id: "a", session: "Clarify r" });
   });
 
-  test("没挂需求的会话：排在最前、不改任何行，也不当成上线会话的回话", () => {
+  test("没挂需求的会话：排在最前、不改任何行，也不当成部署会话的回话", () => {
     const data = board([deploy]);
     const out = view(data, agent("m", ask(1, 2)));
     assert.deepEqual(out.overview.waiting.map((w) => [w.code, w.req]), [["reply", null], ["deploy", null]]);

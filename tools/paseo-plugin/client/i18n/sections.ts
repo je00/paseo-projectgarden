@@ -9,7 +9,7 @@ const en = {
     allDone: "All requirements completed",
   },
   /**
-   * 项目进度（projectProgressText、projectProgressTip）：主「53/66 reqs」、辅「180 steps」；悬停细账两行的行名、做完、待上线、末尾总数；
+   * 项目进度（projectProgressText、projectProgressTip）：主「53/66 reqs」、辅「180 steps」；悬停细账两行的行名、做完、待部署、末尾总数；
    * sep 是读屏把两行连起来的分隔。
    */
   progress: {
@@ -22,6 +22,10 @@ const en = {
     live: "Deployed {{count}}",
     completed: "Completed {{count}}",
     toDeploy: "To deploy {{count}}",
+    released: "Released {{count}}",
+    toRelease: "To release {{count}}",
+    /** 部署、发布都开的四段条读屏念的（client/parts.tsx progressA11y）。 */
+    a11yStages: "{{done}} of {{total}} steps done, {{merged}} to deploy, {{release}} to release",
     reqsTotal: "{{count}} total",
     stepsTotal: "{{count}} total",
     sep: "; ",
@@ -36,12 +40,15 @@ const en = {
     zeroCommit: "Needs an initial commit",
   },
   /**
-   * 需求栏栏头三段条：其余那段的名（rest，不上线的项目 restNoDeploy）、一段念的那句（partText，做完那段后面再接「 · last 11-29」）、
+   * 需求栏栏头三段条：其余那段的名（rest，不部署的项目 restNoDeploy）、一段念的那句（partText，做完那段后面再接「 · last 11-29」）、
    * 悬浮的动作提示（partHint）、筛着时吸顶那条（filterLine）和它的按钮（clear，退出筛选只此一处）。
    */
   bar: {
     rest: "Not merged",
     restNoDeploy: "Not completed",
+    /** 部署、发布都开的四段条中间两段的名。 */
+    toDeploy: "To deploy",
+    toRelease: "To release",
     text: "{{name}}: {{steps}}",
     hint: {
       filter: "Click to filter",
@@ -79,6 +86,12 @@ const en = {
     noCommitsMain_other: "no commits on the branch yet (the {{count}} below were committed straight to main)",
     mergedAt: ": merged into main on {{day}}.",
     deployedAt: ": deployed on {{day}}.",
+    /** 要发布的步：到终点写哪天发布（有版本带版本）；已部署、已合并（不用部署）的写还没发布。 */
+    releasedAt: ": released on {{day}}.",
+    releasedAtVersion: ": released in {{version}} on {{day}}.",
+    deployedOnRelease: ": deployed on {{day}}, not released yet.",
+    mergedOnRelease: ", merged into main on {{day}}, not released yet.",
+    notReleased: ", not released yet.",
     mergedDeploying: ", deploying now.",
     mergedOn: ", merged into main on {{day}}, not deployed yet.",
     mergedNotLive: ", not deployed yet.",
@@ -118,9 +131,12 @@ const zh: Mirror<En> = {
     steps_other: "{{count}} 步",
     reqsLabel: "需求",
     stepsLabel: "步骤",
-    live: "已上线 {{count}}",
+    live: "已部署 {{count}}",
     completed: "已完成 {{count}}",
-    toDeploy: "待上线 {{count}}",
+    toDeploy: "待部署 {{count}}",
+    released: "已发布 {{count}}",
+    toRelease: "待发布 {{count}}",
+    a11yStages: "做完 {{done}} 步，待部署 {{merged}} 步，待发布 {{release}} 步，共 {{total}} 步",
     reqsTotal: "共 {{count}} 条",
     stepsTotal: "共 {{count}} 步",
     sep: "；",
@@ -136,6 +152,8 @@ const zh: Mirror<En> = {
   bar: {
     rest: "未合并",
     restNoDeploy: "未完成",
+    toDeploy: "待部署",
+    toRelease: "待发布",
     text: "{{name}} {{steps}}",
     hint: {
       filter: "点击筛选",
@@ -169,10 +187,15 @@ const zh: Mirror<En> = {
     noCommitsMain_one: "分支上还没有提交（下面 {{count}} 个是直接提交在主干上的）",
     noCommitsMain_other: "分支上还没有提交（下面 {{count}} 个是直接提交在主干上的）",
     mergedAt: "：{{day}} 合进主干。",
-    deployedAt: "：{{day}} 上线。",
-    mergedDeploying: "，正在上线。",
-    mergedOn: "，{{day}} 合进主干，还没上线。",
-    mergedNotLive: "，还没上线。",
+    deployedAt: "：{{day}} 部署。",
+    releasedAt: "：{{day}} 发布。",
+    releasedAtVersion: "：{{day}} 随 {{version}} 发布。",
+    deployedOnRelease: "：{{day}} 部署，还没发布。",
+    mergedOnRelease: "，{{day}} 合进主干，还没发布。",
+    notReleased: "，还没发布。",
+    mergedDeploying: "，正在部署。",
+    mergedOn: "，{{day}} 合进主干，还没部署。",
+    mergedNotLive: "，还没部署。",
     mergeFailed: "，合并没过",
     busy: "：会话在跑，{{branch}}，还没合并{{failed}}。",
     wait: "：会话在等你回话，{{branch}}。",

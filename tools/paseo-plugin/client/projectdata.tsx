@@ -1,6 +1,7 @@
 // 项目数据：顶上一行「最近复盘 11-28」和「复盘」按钮（派复盘会话，走确认框；只陈述日期，不变色、不催），
-// 下面一个项目的六块，从上到下：代码量、测试时长、每天合并、上线记录、代码健康、对账提醒（按 reminder_details 一类一句，client/reminders.ts）。
-// 不上线的项目没有上线记录；测试健康没配或关着（test_duration 是 null）没有测试时长。
+// 下面一个项目的七块，从上到下：代码量、测试时长、每天合并、部署记录、发布记录、代码健康、对账提醒（按 reminder_details 一类一句，client/reminders.ts）。
+// 不部署的项目没有部署记录；发布记录常驻（标题行右边「配发布方式」），不发布的项目只写一句、不列记录（client/delivery-records.ts）；
+// 测试健康没配或关着（test_duration 是 null）没有测试时长。
 // 测试健康一个仓库都没配过的项目，对账提醒里提示一次（client/health.tsx）；提醒红了的指标后面带它的候选步。
 // 图只用 View 拼：代码量、测试时长共用一个折线图（TrendChartBlock），相邻两个拐点之间一根转了角度的细 View；每天合并一天一根柱，柱顶写数。
 // 数旧了（shared/fresh.ts）在那一块的标题后面标「停在 几点」，新的不占地方。
@@ -13,7 +14,7 @@ import {
   Text,
   View,
 } from "react-native";
-import type { HealthGroup, LocDay, ProjectData, HealthWarning, TestDuration } from "../shared/board";
+import { type HealthGroup, type LocDay, type ProjectData, type HealthWarning, stepRowsOf, type TestDuration } from "../shared/board";
 import {
   CHART,
   corners,
@@ -45,6 +46,7 @@ import { problemText } from "./problem";
 import { reminderSentence } from "./reminders";
 import { bareSeconds, barDays, healthGroupTitle, lines, reviewSentence, seconds, span } from "./texts";
 import { plain } from "./words";
+import { deliveryRecords, type ReleaseRecord, releaseChip } from "./delivery-records";
 
 
 const TREND_H = 130;
@@ -61,6 +63,7 @@ const PICK_RING = 2;
 const INSET = PICK_DOT / 2;
 const MERGE_H = 72;
 const DEPLOYS_SHOWN = 3;
+const RELEASES_SHOWN = 3;
 const REMINDERS_SHOWN = 4;
 
 export function ProjectDataBody({ project }: { project: string }) {
@@ -86,6 +89,7 @@ export function ProjectDataBody({ project }: { project: string }) {
       </View>
     );
   }
+  const records = deliveryRecords(data);
   // 用项目 key 清除切项目之前选中的日期
   return (
     // 外边距跟「需求」那一页一样（styles.groups），切过来卡片左右缘不动；窄不窄按卡片里能用的宽算
@@ -95,7 +99,8 @@ export function ProjectDataBody({ project }: { project: string }) {
       <LocBlock key={`loc:${project}`} loc={data.loc} stale={git} narrow={narrow} />
       <TestDurationBlock key={`tests:${project}`} duration={data.test_duration} stale={health} narrow={narrow} />
       <MergesBlock days={data.days} stale={git} narrow={narrow} />
-      {data.no_deploy ? null : <DeploysBlock project={project} deploys={data.deploys} stale={git} narrow={narrow} />}
+      {records.deploys ? <DeploysBlock project={project} deploys={data.deploys} stale={git} narrow={narrow} /> : null}
+      <ReleasesBlock project={project} releases={records.releases} stale={git} narrow={narrow} />
       <HealthBlock project={project} health={data.health} stale={health} narrow={narrow} />
       <RemindersBlock key={project} project={project} details={data.reminder_details} testHealth={data.test_health} />
     </View>
@@ -625,7 +630,7 @@ function MergesBlock({ days, stale, narrow }: { days: ProjectData["days"]; stale
   );
 }
 
-// ---------- 上线记录 ----------
+// ---------- 部署记录 ----------
 
 function DeploysBlock({
   project,
@@ -660,7 +665,7 @@ function DeploysBlock({
   );
 }
 
-/** 一次上线：时间、提交号、说明（先露一行，点开全文）。窄栏排两行：时间和提交号一行，说明另起一行。 */
+/** 一次部署：时间、提交号、说明（先露一行，点开全文）。窄栏排两行：时间和提交号一行，说明另起一行。 */
 function DeployRow({ deploy, first, narrow }: { deploy: ProjectData["deploys"][number]; first: boolean; narrow: boolean }) {
   const i18n = useI18n();
   const { styles } = useBoardContext();
@@ -706,7 +711,7 @@ function DeployRow({ deploy, first, narrow }: { deploy: ProjectData["deploys"][n
   );
 }
 
-/** 列表露几条之后的「还有 3 次 ›」；unit 选数的是上线（次）还是提醒（条）。 */
+/** 列表露几条之后的「还有 3 次 ›」；unit 选数的是部署、发布（次）还是提醒（条）。 */
 function More({
   hidden,
   open,
@@ -716,7 +721,7 @@ function More({
   hidden: number;
   open: boolean;
   setOpen(open: boolean): void;
-  unit: "deploys" | "reminders";
+  unit: "deploys" | "releases" | "reminders";
 }) {
   const i18n = useI18n();
   const { styles } = useBoardContext();
@@ -724,6 +729,83 @@ function More({
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ paddingTop: 6 }}>
       <Text style={styles.small}>{open ? i18n.t("projectdata.more.collapse") : i18n.t(`projectdata.more.${unit}`, { count: hidden })}</Text>
+    </Pressable>
+  );
+}
+
+// ---------- 发布记录 ----------
+
+/**
+ * 发布记录：标题行右边常驻「配发布方式」（次要描边，派配发布方式会话，开没开发布都在）；项目不发布（releases 是 null）只写一句，
+ * 开了的按版本一条：时间、版本号、仓库和目标、头一次盖住几步（点开列步名）。
+ */
+function ReleasesBlock({
+  project,
+  releases,
+  stale,
+  narrow,
+}: {
+  project: string;
+  releases: readonly ReleaseRecord[] | null;
+  stale: Stale | null;
+  narrow: boolean;
+}) {
+  const i18n = useI18n();
+  const { data } = useBoardContext();
+  const [more, setMore] = useOpen(`data:${project}:releases`);
+  const title = i18n.t("projectdata.releases.title");
+  const entry = <ActionButton action={{ id: "configure-release" }} project={project} where={projectName(data, project)} />;
+  if (!releases?.length) {
+    return (
+      <Block title={title} stale={releases ? stale : null} right={entry}>
+        <Quiet>{i18n.t(releases ? "projectdata.releases.empty" : "projectdata.releases.off")}</Quiet>
+      </Block>
+    );
+  }
+  const names = new Map(stepRowsOf(data.project_details.find((p) => p.id === project)).map((s) => [s.step, s.name]));
+  const shown = more ? releases : releases.slice(0, RELEASES_SHOWN);
+  return (
+    <Block title={title} stale={stale} right={entry}>
+      <View>
+        {shown.map((r, i) => (
+          <ReleaseRow key={`${r.repo}:${r.target}:${r.tag ?? r.version ?? i}`} record={r} names={names} first={i === 0} narrow={narrow} />
+        ))}
+        <More hidden={releases.length - RELEASES_SHOWN} open={more} setOpen={setMore} unit="releases" />
+      </View>
+    </Block>
+  );
+}
+
+/** 一个版本：时间、版本号、仓库和目标、几步；点开列这些步的名字（看板上已没有的写短名）。窄栏时间和版本一行，其余另起一行。 */
+function ReleaseRow({ record, names, first, narrow }: { record: ReleaseRecord; names: ReadonlyMap<string, string>; first: boolean; narrow: boolean }) {
+  const i18n = useI18n();
+  const { styles } = useBoardContext();
+  const [open, setOpen] = useState(false);
+  const steps = record.steps.map((step) => names.get(step) ?? step);
+  const when = record.at === null ? "" : unbroken(clock(i18n, record.at));
+  const what = [record.repo, steps.length ? i18n.t("projectdata.releases.steps", { count: steps.length }) : ""].filter(Boolean).join(" · ");
+  const rule = { borderTopWidth: first ? 0 : 1, borderTopColor: styles.rule.backgroundColor };
+  const version = (
+    <View style={styles.chip}>
+      <Text style={[styles.chipText, { color: styles.muted.color }]}>{releaseChip(record)}</Text>
+    </View>
+  );
+  const detail = open && steps.length ? <Text selectable style={styles.muted}>{steps.join(i18n.t("common.punct.listSep"))}</Text> : null;
+  return (
+    <Pressable
+      accessibilityRole={steps.length ? "button" : undefined}
+      accessibilityState={steps.length ? { expanded: open } : undefined}
+      disabled={!steps.length}
+      onPress={() => setOpen(!open)}
+      style={[{ gap: 4, paddingVertical: 7 }, rule]}
+    >
+      <View style={[styles.row, { gap: 10, flexWrap: narrow ? "wrap" : "nowrap" }]}>
+        <Text style={[styles.text, { fontVariant: ["tabular-nums"] }, narrow ? null : { width: i18n.lang === "zh-CN" ? 88 : 104 }, first ? { fontWeight: "600" } : null]}>{when}</Text>
+        {version}
+        {narrow ? null : <Text numberOfLines={1} style={[styles.muted, { flex: 1 }]}>{what}</Text>}
+      </View>
+      {narrow ? <Text style={styles.muted}>{what}</Text> : null}
+      {detail}
     </Pressable>
   );
 }

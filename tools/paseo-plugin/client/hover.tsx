@@ -17,6 +17,7 @@ import {
 import { type LayoutChangeEvent, Text, View } from "react-native";
 import { EDGE, placeBubble, placeCard, placeCardBelow, type Rect, type Size } from "./bubble";
 import type { BlockedItem, ProgressTipLine } from "./sections";
+import { type BarKind, barColor } from "./progress-bars";
 import type { Styles } from "./style";
 
 /** 需求行阻塞气泡写什么：标题、受阻的步（照 sections.ts blockedTooltipItems）、末尾「还有 N 步」（more 为 0 不写）、已暂停那几步原因前的说法。 */
@@ -284,7 +285,7 @@ function TipBubble({ tip, rootSize, styles }: { tip: Tip; rootSize: Size; styles
       </View>
     );
   // 细账固定两行（需求、步骤），不折行：气泡按内容放宽，最宽到根节点减两边留白
-  const dot = { done: styles.p.success, merged: styles.p.mergedBar };
+  const dot = (kind: BarKind) => barColor(styles.p, kind);
   return (
     <View pointerEvents="none" onLayout={onLayout} style={[box, { maxWidth: rootSize.width - 2 * EDGE }]}>
       {tip.progress.map((line) => (
@@ -292,7 +293,7 @@ function TipBubble({ tip, rootSize, styles }: { tip: Tip; rootSize: Size; styles
           <Text style={[styles.text, { fontSize: 12, lineHeight: 17, fontWeight: "600" }]}>{line.label}</Text>
           {line.parts.map((part) => (
             <View key={part.kind} style={[styles.row, { gap: 4 }]}>
-              <View style={{ width: 7, height: 7, borderRadius: 2, backgroundColor: dot[part.kind] }} />
+              <View style={{ width: 7, height: 7, borderRadius: 2, backgroundColor: dot(part.kind) }} />
               <Text style={[styles.text, { fontSize: 12, lineHeight: 17, fontVariant: ["tabular-nums"] }]}>{part.text}</Text>
             </View>
           ))}

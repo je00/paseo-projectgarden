@@ -101,8 +101,8 @@ describe("格子", () => {
     assert.equal(rowName(ZH, "backend/hard"), "后端 · 困难");
     assert.equal(rowName(ZH, "review/medium"), "审查 · 中等");
     assert.equal(rowName(EN, "backend/hard"), "Backend · Hard");
-    assert.deepEqual(SESSION_ROWS.map((k) => rowName(ZH, k)), ["规划", "立项与澄清", "步骤细化", "复盘", "上线与配置", "兜底"]);
-    assert.deepEqual(SESSION_ROWS.map((k) => rowLabel(EN, k)), ["Planning", "Promote & clarify", "Step detailing", "Retrospective", "Deploy & setup", "Fallback"]);
+    assert.deepEqual(SESSION_ROWS.map((k) => rowName(ZH, k)), ["规划", "立项与澄清", "步骤细化", "复盘", "部署与发布", "兜底"]);
+    assert.deepEqual(SESSION_ROWS.map((k) => rowLabel(EN, k)), ["Planning", "Promote & clarify", "Step detailing", "Retrospective", "Deploy & release", "Fallback"]);
   });
   test("一类一节，节名是类型，行名是难度", () => {
     assert.deepEqual(STEP_SECTIONS.map((s) => typeName(ZH, s.id)), ["前端", "后端", "架构", "文档", "运维", "审查"]);

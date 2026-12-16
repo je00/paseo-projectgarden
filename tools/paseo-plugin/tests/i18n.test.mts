@@ -164,26 +164,26 @@ describe("侧栏进行中菜单的行（client/runs-store.ts runRow、runGroups�
     const row = runRow(i18n, item, data, "P");
     return [row.title, row.tag, row.sub, row.terminal];
   };
-  test("开发写步名、所属需求（零碎修补）；规划写需求或任务名，第二行类型签加去掉项目名的会话标题；上线写待上线几步", () => {
+  test("开发写步名、所属需求（零碎修补）；规划写需求或任务名，第二行类型签加去掉项目名的会话标题；部署写待部署几步", () => {
     const cases: [string, Parameters<typeof runRow>[1], unknown[], unknown[]][] = [
       ["终端步", develop, ["going", null, "需求r", true], ["going", null, "需求r", true]],
       ["零碎修补", fix, ["going", null, "零碎修补", false], ["going", null, "Small fixes", false]],
       ["项目级规划：任务名当标题，不再挂签", plan, ["自动整理", null, "整理计划", false], ["Auto-organize", null, "整理计划", false]],
       ["澄清：需求名当标题，签写类型", clarify, ["需求r", "澄清", "澄清 r", false], ["需求r", "Clarify", "澄清 r", false]],
-      ["命令行上线", cli, ["命令行上线中", null, "待上线 2 步", true], ["Deploying from the command line", null, "2 steps to deploy", true]],
-      ["顺手上线", inline, ["自动推进", null, "自动推进顺手上线 · 待上线 2 步", false], ["自动推进", null, "Deploying during auto-advance · 2 steps to deploy", false]],
+      ["命令行部署", cli, ["命令行部署中", null, "待部署 2 步", true], ["Deploying from the command line", null, "2 steps to deploy", true]],
+      ["顺手部署", inline, ["自动推进", null, "自动推进顺手部署 · 待部署 2 步", false], ["自动推进", null, "Deploying during auto-advance · 2 steps to deploy", false]],
     ];
     for (const [why, item, zh, en] of cases) assert.deepEqual([look(ZH, item), look(EN, item)], [zh, en], why);
   });
   test("按项目先后分组，排不上的接在后面；会话标题只去掉开头的项目名", () => {
     const two = layersSchema.parse({ ...layersInput(), projects: [{ id: "p", name: "P" }, { id: "q", name: "Q" }] });
-    const items = { promote: [], develop: [develop, { ...develop, project: "q" }, { ...fix, step: "f" }], deploy: [] };
+    const items = { promote: [], develop: [develop, { ...develop, project: "q" }, { ...fix, step: "f" }], deploy: [], release: [] };
     assert.deepEqual(runGroups(ZH, "develop", items, two, ["q"]).map((g) => [g.name, g.rows.length]), [["Q", 1], ["P", 2]]);
     assert.deepEqual(["P · 规划", "P", "PX 规划", "规划 P"].map((t) => withoutProject(t, "P")), ["规划", "P", "PX 规划", "规划 P"]);
   });
   test("组里等回话的置顶（同档照原先后），带题数和跳转落点；组记等回话几条", () => {
     const wait = (agentId: string, askCount: number | null) => ({ ...plan, agentId, jumpAgentId: `${agentId}-jump`, waiting: true, askCount });
-    const items = { promote: [plan, wait("w1", 2), clarify, wait("w2", null)], develop: [], deploy: [] };
+    const items = { promote: [plan, wait("w1", 2), clarify, wait("w2", null)], develop: [], deploy: [], release: [] };
     const [group] = runGroups(ZH, "promote", items, data, ["p"]);
     assert.deepEqual(group?.rows.map((r) => [r.agentId, r.waiting, r.askCount, r.jumpAgentId]), [
       ["w1", true, 2, "w1-jump"], ["w2", true, null, "w2-jump"], ["o", false, null, "o"], ["c", false, null, "c"],
@@ -192,9 +192,9 @@ describe("侧栏进行中菜单的行（client/runs-store.ts runRow、runGroups�
   });
   test("手机抽屉顶栏：只一个阶段写「阶段头 · 条数」，多个阶段写「进行中会话」", () => {
     const cases: [string, Parameters<typeof drawerTitle>[1], Parameters<typeof drawerTitle>[2], string, string][] = [
-      ["只开发", "develop", { promote: 0, develop: 2, deploy: 0 }, "步骤开发进行中 · 2", "Steps in progress · 2"],
-      ["只上线一个", "deploy", { promote: 0, develop: 0, deploy: 1 }, "上线中 · 1", "Deploying · 1"],
-      ["规划加开发", "promote", { promote: 1, develop: 3, deploy: 0 }, "进行中会话", "Running sessions"],
+      ["只开发", "develop", { promote: 0, develop: 2, deploy: 0, release: 0 }, "步骤开发进行中 · 2", "Steps in progress · 2"],
+      ["只部署一个", "deploy", { promote: 0, develop: 0, deploy: 1, release: 0 }, "部署中 · 1", "Deploying · 1"],
+      ["规划加开发", "promote", { promote: 1, develop: 3, deploy: 0, release: 0 }, "进行中会话", "Running sessions"],
     ];
     for (const [why, stage, counts, zh, en] of cases) assert.deepEqual([drawerTitle(ZH, stage, counts), drawerTitle(EN, stage, counts)], [zh, en], why);
   });

@@ -93,7 +93,7 @@ function project(id: string, over: Partial<ProjectDetail> = {}): ProjectDetail {
   return full({ id, ...over });
 }
 
-/** 两个项目：a 有想法、一条带正文的需求（含一步）、一个零碎修补；b 有一条已上线需求和一个候选。 */
+/** 两个项目：a 有想法、一条带正文的需求（含一步）、一个零碎修补；b 有一条已部署需求和一个候选。 */
 function board() {
   const r = { ...req("cache-index", [step("search-tokenizer", "merged", { name: "多词分词与高亮" })]), title: "前端缓存索引", state: "in-development" };
   r.sections = [{ title: "目标", text: `${"前文".repeat(60)}条目上千条之后，切标签和**搜索**有卡顿，需要缓存。${"后文".repeat(60)}`, section_id: "goal" }];

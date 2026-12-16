@@ -14,8 +14,13 @@ const en = {
     ready: "Detailed",
     "in-progress": "Started",
     merged: "Merged",
-    live: "Live",
-    /** 不上线的步合并后、需求做完。 */
+    /** 部署之后还要发布的步：中间那格。 */
+    deployed: "Deployed",
+    /** 只部署的步的终点。 */
+    live: "Deployed",
+    /** 要发布的步的终点。 */
+    released: "Released",
+    /** 都不做的步合并后、需求做完。 */
     done: "Completed",
   },
   /** 已开工、没有会话在做时，行上写的记号（StepRow.mark）。 */
@@ -90,9 +95,11 @@ const en = {
     reassign: "Reassign",
     "stopped-unmerged": "Open session",
     deploy: "Deploy",
-    /** 自动推进接管上线时「上线」按钮换成这个（次要描边，点了先提醒）。 */
+    /** 自动推进接管部署时「部署」按钮换成这个（次要描边，点了先提醒）。 */
     manualDeploy: "Manual deploy",
     configure: "Configure",
+    /** 项目数据页发布记录处的常驻入口。 */
+    "configure-release": "Set up releases",
     sync: "Fix",
     health: "Configure",
     "initial-commit": "Prepare initial commit",
@@ -114,6 +121,7 @@ const en = {
     detail: "Detailing",
     deploy: "Deploying",
     configure: "Configuring",
+    "configure-release": "Setting up releases",
     sync: "Fixing",
     health: "Configuring",
     "initial-commit": "Preparing the initial commit",
@@ -229,7 +237,9 @@ const zh: Mirror<En> = {
     ready: "已细化",
     "in-progress": "已开工",
     merged: "已合并",
-    live: "已上线",
+    deployed: "已部署",
+    live: "已部署",
+    released: "已发布",
     done: "已完成",
   },
   mark: {
@@ -271,7 +281,7 @@ const zh: Mirror<En> = {
     detailed: "已细化",
     merged: "已合并",
     completed: "已完成",
-    deploying: "上线中",
+    deploying: "部署中",
   },
   waiting: {
     clarify: "等你澄清",
@@ -280,7 +290,7 @@ const zh: Mirror<En> = {
     "inbox-done": "等你去办",
     reassign: "等你重派",
     "stopped-unmerged": "停了没合并",
-    deploy: "等你上线",
+    deploy: "等你部署",
     configure: "等你配置",
   },
   action: {
@@ -294,9 +304,10 @@ const zh: Mirror<En> = {
     "inbox-done": "办完",
     reassign: "重派",
     "stopped-unmerged": "打开会话",
-    deploy: "上线",
-    manualDeploy: "手动上线",
+    deploy: "部署",
+    manualDeploy: "手动部署",
     configure: "配置",
+    "configure-release": "配发布方式",
     sync: "处理",
     health: "配置",
     "initial-commit": "整理初始提交",
@@ -314,8 +325,9 @@ const zh: Mirror<En> = {
     reassign: "重派中",
     clarify: "澄清中",
     detail: "细化中",
-    deploy: "上线中",
+    deploy: "部署中",
     configure: "配置中",
+    "configure-release": "配发布方式中",
     sync: "处理中",
     health: "配置中",
     "initial-commit": "整理初始提交中",
@@ -356,7 +368,7 @@ const zh: Mirror<En> = {
     candidates: "候选",
     nonurgent: "待跟进",
     resolved: "待消化",
-    deployList: "待上线清单",
+    deployList: "待部署清单",
     noStepsYet: "还没拆步骤",
   },
   count: {

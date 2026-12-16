@@ -84,17 +84,15 @@ export function planBusyLabel(i18n: Pick<I18n, "t">, mode: PlanMode | null): str
   return mode ? i18n.t(`common.planBusy.${mode}`) : busyActionLabel(i18n, "plan");
 }
 
-/** 零碎修补、候选、待跟进、待消化、待上线清单在「需求」层的身份：一个项目各一个，不跟需求短名撞（短名不带冒号）。 */
+/** 零碎修补、候选、待跟进、待消化、待部署清单在「需求」层的身份：一个项目各一个，不跟需求短名撞（短名不带冒号）。 */
 export const FIXES = ":fixes";
 export const CANDIDATE_STEPS = ":candidates";
 export const NONURGENT = ":nonurgent";
 export const RESOLVED = ":resolved";
 export const DEPLOY = ":deploy";
 
-/** 不上线的步走四格，合并就算做完。 */
-export function isDone(step: Pick<StepRow, "state" | "no_deploy">): boolean {
-  return step.state === "live" || (step.state === "merged" && step.no_deploy);
-}
+/** 做完的判定跟格数一起在 stage-plan.ts。 */
+export { isDone } from "./stage-plan";
 
 /** Markdown 原文去掉记号，给只露几行的地方用。 */
 export function plain(markdown: string): string {
@@ -144,7 +142,7 @@ function mapProse(markdown: string, fn: (text: string) => string): string {
 
 /**
  * 正文里单个的「~」前面加反斜杠：Paseo 的 Markdown 把一对单「~」当删除线，
- * 「~/.config/…」「30~60」这样两处出现在一段里，中间整段就画上线、「~」也没了。
+ * 「~/.config/…」「30~60」这样两处出现在一段里，中间整段就被画上删除线、「~」也没了。
  * 连着的「~~」、已转义的「\~」、代码块和行内代码里的原样不动。
  */
 export function escapeSingleTilde(markdown: string): string {

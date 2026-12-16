@@ -38,7 +38,7 @@ export function setup({ launchSteps = false } = {}) {
     beforeCreate: async () => {}, beforeList: () => {}, beforeSend: async () => {},
     beforeMetadata: () => {}, beforeArchive: (_id: string) => {}, beforeDetach: (_id: string) => {}, modes, hostConfig: undefined as unknown };
   const deploy = { board: "", auto: true, archiveError: "", main: "main", groups: [] as DeployList["groups"],
-    refs: new Map<string, string>(), repos: [] as { name: string; path: string }[] };
+    refs: new Map<string, string>(), repos: [] as { name: string; path: string }[], detail: {} as object };
   const timers = new Set<() => Promise<void>>();
   let now = 0;
   const clock = { now: () => now, schedule(run: () => Promise<void>, delay: number) {
@@ -65,7 +65,7 @@ export function setup({ launchSteps = false } = {}) {
       const total = deploy.groups.reduce((count, group) => count + group.steps.length, 0);
       const data = layersInput({ deploy_auto: deploy.auto, deploy_list: { total, outside: 0, outside_stages: [], groups: deploy.groups },
         fixes: { count: steps.length, steps }, requirements: state.requirements, ideas,
-        resolved: { count: state.resolved.length, items: state.resolved } });
+        resolved: { count: state.resolved.length, items: state.resolved }, ...deploy.detail });
       const clarifications = state.requirements.filter((r) => r.state === "to-clarify").map(({ req }) => ({
         project: "p", req, step: null, code: "clarify", action: { id: "clarify", req }, blocking_steps: [],
       }));

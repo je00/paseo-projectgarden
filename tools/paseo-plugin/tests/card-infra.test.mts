@@ -192,10 +192,10 @@ describe("侧栏进行中菜单（client/runs-store.ts）", () => {
   });
 
   test("抽屉停在点的阶段，归零了换头一个还有的，全空是 null", () => {
-    const counts = { promote: 0, develop: 2, deploy: 1 };
+    const counts = { promote: 0, develop: 2, deploy: 1, release: 0 };
     assert.deepEqual(activeStages(counts), ["develop", "deploy"]);
     assert.deepEqual([shownStage("deploy", counts), shownStage("promote", counts), shownStage(null, counts)], ["deploy", "develop", "develop"]);
-    assert.equal(shownStage("develop", { promote: 0, develop: 0, deploy: 0 }), null);
+    assert.equal(shownStage("develop", { promote: 0, develop: 0, deploy: 0, release: 0 }), null);
   });
 
   test("手机抽屉：点图标开在那个阶段，切标签只换阶段，关了记着阶段；每次变动都通知", () => {
@@ -243,7 +243,7 @@ describe("侧栏进行中菜单（client/runs-store.ts）", () => {
   });
 
   test("图标悬浮高亮：宽屏、悬着的阶段还有才亮；色调跟阶段色，有等回话的是警告橙", () => {
-    const counts = { promote: 0, develop: 2, deploy: 1 };
+    const counts = { promote: 0, develop: 2, deploy: 1, release: 0 };
     const cases: [Parameters<typeof activeHoverStage>[0], boolean, string | null][] = [
       ["develop", false, "develop"],
       ["deploy", false, "deploy"],

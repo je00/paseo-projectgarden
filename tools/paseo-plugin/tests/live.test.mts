@@ -17,7 +17,7 @@ import {
   groupHeld,
   heldBy,
   ideaHeld,
-  type Live,
+  type LiveView,
   type LiveAgent,
   liveState,
   lookOf,
@@ -383,7 +383,7 @@ describe("想法的立项会话、项目的归类立项会话", () => {
 test("栏头「规划」：三个场景在做时带场景，自动推进停着等派出的会话也算；停着、收尾了、别的项目、专项都不算", () => {
   const plan = (mode: string, over: Partial<LiveAgent> = {}) => agent("pl", { labels: plugin("p", "plan", { "pg.key": "plan:p", "pg.mode": mode }), ...over });
   const child = agent("c", { status: "running", labels: plugin("p", "start", { "pg.advance": "pl" }) });
-  const cases: [Live, string | null][] = [
+  const cases: [LiveView, string | null][] = [
     [live(plan("interactive", { status: "running" })), "interactive"],
     [live(plan("organize", { pending: 1 })), "organize"],
     [live(plan("advance"), child), "advance"],
@@ -493,7 +493,7 @@ test("会话列表分页补完、订阅没出错才算拉全；没拉全时列�
   }
 });
 
-describe("需求的规划会话、项目的上线会话", () => {
+describe("需求的规划会话、项目的部署会话", () => {
   test("澄清中取实时标签和本机关联，优先回到这条需求的会话", () => {
     const sessions = ["tagged", "recent", "older", "closed"].map((id) => paseo(id, "record"));
     const recent = agent("recent", { activeAt: 20 });
@@ -528,7 +528,7 @@ describe("需求的规划会话、项目的上线会话", () => {
     assert.deepEqual(planLinked(snapshot, "p", "r1").agents.map((a) => a.id), ["c", "pc"]);
   });
 
-  test("上线：标签是上线的，加 pg 按上线会话名对上的", () => {
+  test("部署：标签是部署的，加 pg 按部署会话名对上的", () => {
     const snapshot = live(agent("d1", { labels: plugin("p", "deploy") }), agent("d2", { status: "running" }));
     const linked = deployLinked(snapshot, "p", [paseo("d2", "name"), paseo("gone", "name")]);
     assert.deepEqual(linked.agents.map((a) => a.id), ["d2", "d1"]);
@@ -546,7 +546,7 @@ describe("从工作区跳到看板哪", () => {
     ["候选步", plugin("p", "reassign", { "pg.step": "i1" }), { kind: "step", project: "p", step: "i1", req: CANDIDATE_STEPS }],
     ["计划里查不到的步照标签", plugin("p", "start", { "pg.step": "old", "pg.req": "r9" }), { kind: "step", project: "p", step: "old", req: "r9" }],
     ["澄清需求：去需求页", plugin("p", "clarify", { "pg.req": "r1" }), { kind: "req", project: "p", req: "r1" }],
-    ["上线：去待上线清单", plugin("p", "deploy"), { kind: "deploy", project: "p" }],
+    ["部署：去待部署清单", plugin("p", "deploy"), { kind: "deploy", project: "p" }],
     ["配置：去项目页", plugin("p", "configure"), { kind: "project", project: "p" }],
     ["当面规划：去项目页", plugin("p", "plan", { "pg.mode": "interactive" }), { kind: "project", project: "p" }],
     ["分流：去候选页", plugin("p", "triage"), { kind: "req", project: "p", req: CANDIDATE_STEPS }],
@@ -558,7 +558,7 @@ describe("从工作区跳到看板哪", () => {
 
   test("手动开的会话：pg 对到已合并的步也照跳（验收期保留）", () =>
     assert.deepEqual(agentTarget(agent("man"), data), { kind: "step", project: "p", step: "f1", req: FIXES }));
-  test("手动开的上线会话：去待上线清单", () => assert.deepEqual(agentTarget(agent("dep"), data), { kind: "deploy", project: "p" }));
+  test("手动开的部署会话：去待部署清单", () => assert.deepEqual(agentTarget(agent("dep"), data), { kind: "deploy", project: "p" }));
   test("无关的会话：不跳", () => assert.equal(agentTarget(agent("other"), data), null));
 
   test("立项的会话：想法、候选立成需求以后去那条需求，还没立成的去项目页", () => {
@@ -647,10 +647,10 @@ describe("工作会话徽标：五种角色、五档颜色、一区挑主会话"
     ["开工的步已合并", plugin("p", "start", step("sDone")), { kind: "step", project: "p", req: "rDone", step: "sDone" }, "step", null, "success", "success"],
     ["接手的零碎修补没合并", plugin("p", "resume", step("f1")), { kind: "step", project: "p", req: FIXES, step: "f1" }, "step", null, "muted", "muted"],
     ["重派的候选", plugin("p", "reassign", step("i1")), { kind: "step", project: "p", req: CANDIDATE_STEPS, step: "i1" }, "step", null, "muted", "muted"],
-    ["上线", plugin("p", "deploy"), { kind: "deploy", project: "p" }, "deploy", null, "success", "muted"],
+    ["部署", plugin("p", "deploy"), { kind: "deploy", project: "p" }, "deploy", null, "success", "muted"],
     ["复盘", plugin("p", "review"), { kind: "project", project: "p" }, "maintenance", "review", "muted", "muted"],
     ["计划同步", plugin("p", "sync"), { kind: "project", project: "p" }, "maintenance", "sync", "success", "muted"],
-    ["上线配置", plugin("p", "configure"), { kind: "project", project: "p" }, "maintenance", "configure", "success", "muted"],
+    ["部署配置", plugin("p", "configure"), { kind: "project", project: "p" }, "maintenance", "configure", "success", "muted"],
     ["测试健康", plugin("p", "health"), { kind: "project", project: "p" }, "maintenance", "health", "muted", "muted"],
     ["初始提交", plugin("p", "initial-commit"), { kind: "project", project: "p" }, "maintenance", "initialCommit", "success", "muted"],
   ] as const)
@@ -663,7 +663,7 @@ describe("工作会话徽标：五种角色、五档颜色、一区挑主会话"
       );
     });
 
-  test("手动开的会话：pg 对上的步是露滴，上线是嫩芽；无关的、项目不在看板上的没有徽标", () => {
+  test("手动开的会话：pg 对上的步是露滴，部署是嫩芽；无关的、项目不在看板上的没有徽标", () => {
     const look = (a: LiveAgent, data: Layers) => sessionBadge(a, data, [a]) && [sessionBadge(a, data, [a])!.icon, sessionBadge(a, data, [a])!.tone];
     assert.deepEqual(look(agent("man"), done), [I.step, "success"]);
     assert.deepEqual(look(agent("dep"), done), [I.deploy, "success"]);
@@ -744,7 +744,7 @@ describe("工作会话徽标：五种角色、五档颜色、一区挑主会话"
     assert.equal(badgeLabel(ZH, fix, done), "零碎修补");
     assert.deepEqual(headerLook(ZH, fix, done), { icon: I.step, label: "步骤", title: "看板 · 步f1" });
     assert.deepEqual(headerLook(EN, badgeOf(plugin("p", "triage")), done), { icon: I.reqPlan, label: "Requirement", title: "Projects · Candidates" });
-    assert.deepEqual(headerLook(ZH, badgeOf(plugin("p", "deploy")), done), { icon: I.deploy, label: "待上线", title: "看板 · 待上线清单" });
+    assert.deepEqual(headerLook(ZH, badgeOf(plugin("p", "deploy")), done), { icon: I.deploy, label: "待部署", title: "看板 · 待部署清单" });
     assert.equal(badgeA11y(EN, badgeOf(plugin("p", "deploy")), done), "Landed, can archive. Deploy list. Opens it.");
   });
 });
@@ -757,13 +757,13 @@ describe("细化中：规划会话这一轮写过这条需求（detailingAgent�
   const next = live(planner({ turnAt: 2_000_000 }));
   const wrote = (at: number, id = "pl") => paseo(id, "record", at);
   const both = [wrote(1002, "other"), wrote(1001)];
-  const cases: [string, Live, string, SessionLink[], string | null][] = [
+  const cases: [string, LiveView, string, SessionLink[], string | null][] = [
     ["已敲定、没有步骤开工（0 步也算），这一轮写过它", live(planner()), "clarified", [wrote(1000)], "pl"],
     ["等批准、等提问框回话还在同一轮里", live(planner({ pending: 1 })), "clarified", [wrote(1001)], "pl"],
     ["pg 读不到快照时给的记录（unknown、没名字）照样拿实时快照对", live(planner()), "clarified", [{ ...wrote(1000), provider: null, name: null, status: "unknown" }], "pl"],
     ["没敲定的不算", live(planner()), "to-clarify", [wrote(1000)], null],
     ["已有步骤开工的不算", live(planner()), "in-development", [wrote(1000)], null],
-    ["上线中的不算", live(planner()), "live", [wrote(1000)], null],
+    ["部署中的不算", live(planner()), "live", [wrote(1000)], null],
     ["不是记录对上的不算", live(planner()), "clarified", [paseo("pl", "binding", 1000)], null],
     ["写在上一轮不算：会话拆完再跑一轮、没写它，不回立项段", live(planner()), "clarified", [wrote(999)], null],
     ["这一轮结束就不算", live(ended), "clarified", [wrote(1000)], null],

@@ -133,14 +133,14 @@ test("同一个项目连点两次（删需求接着删步）：第二次等第�
 });
 
 describe("界面：栏头的「删除」", () => {
-  test("只给没开工的需求：待澄清、已敲定，且名下没有开工、合并、上线的步", () => {
+  test("只给没开工的需求：待澄清、已敲定，且名下没有开工、合并、部署的步", () => {
     const cases: [string, string, string[], boolean][] = [
       ["待澄清、没步", "to-clarify", [], true],
       ["已敲定、步都没开工", "clarified", ["ready", "needs-details"], true],
       ["待澄清但名下有步开工了", "to-clarify", ["ready", "in-progress"], false],
       ["待澄清但名下有步合并了", "to-clarify", ["merged"], false],
       ["开发中", "in-development", ["in-progress"], false],
-      ["已上线", "live", ["live"], false],
+      ["已部署", "live", ["live"], false],
     ];
     for (const [name, state, steps, expect] of cases) {
       const r = { ...req("r", steps.map((s, i) => step(`s${i}`, s, { req: "r" }))), state };
@@ -174,7 +174,7 @@ describe("界面：栏头的「删除」", () => {
 });
 
 describe("界面：步骤栏头的「删除」", () => {
-  test("只给没开工的步：待细化、待开工、候选（待分流、待决策）；开工、暂停、合并、上线的不给", () => {
+  test("只给没开工的步：待细化、待开工、候选（待分流、待决策）；开工、暂停、合并、部署的不给", () => {
     const rows: [string, string | null, boolean][] = [
       ["needs-details", null, true],
       ["ready", null, true],

@@ -21,7 +21,7 @@ const ORGANIZE: ToolNeed = { tools: ["pg_sessions"], blocks: true };
 const GROUP: ToolNeed = { tools: ["pg_dispatch"], blocks: true };
 const ASK: ToolNeed = { tools: ["pg_ask", "pg_ask_resolve"], blocks: false };
 /** 当面追问的种类（server/question-scope.ts 给它们挂提问卡）；立项、澄清勾了自动不追问。 */
-const ASKING = new Set(["clarify", "promote", "detail", "digest", "discuss", "configure"]);
+const ASKING = new Set(["clarify", "promote", "detail", "digest", "discuss", "configure", "configure-release"]);
 
 type Fields = Record<string, unknown>;
 

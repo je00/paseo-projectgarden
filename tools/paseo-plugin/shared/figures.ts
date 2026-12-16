@@ -8,7 +8,7 @@ export type LocKey = (typeof LOC_KEYS)[number];
 
 /** 折线图（代码量、测试时长）和每天合并的排版尺寸；布局单测（tests/projectdata-layout.test.mts）拿它们算宽。 */
 export const CHART = {
-  /** 项目数据卡片里能用的宽（client/style.ts 的 cardInnerW）比这窄就换窄栏排法：图例挪到图上面、柱子和日期挤紧、上线记录两行。 */
+  /** 项目数据卡片里能用的宽（client/style.ts 的 cardInnerW）比这窄就换窄栏排法：图例挪到图上面、柱子和日期挤紧、部署记录两行。 */
   narrowW: 380,
   /** 卡片标题的字号（styles.blockTitle）、标题行里各样东西之间的空、换行后两行之间的空（styles.cardHeadRow）。 */
   titleSize: 14,
