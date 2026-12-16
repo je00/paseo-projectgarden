@@ -14,7 +14,8 @@ export function deliveryRecords(data: Pick<ProjectData, "no_deploy" | "no_releas
   return { deploys: !data.no_deploy, releases: data.no_release ? null : data.releases };
 }
 
-/** 一条发布记录写在哪：仓库和目标同名（整仓一个目标时常见）只写一次。 */
-export function releasePlace(record: Pick<ReleaseRecord, "repo" | "target">): string {
-  return record.repo === record.target ? record.repo : `${record.repo} · ${record.target}`;
+/** 一条发布记录的胶囊：目标名加版本（同一版本号出在几个目标上时分得开）；仓库和目标同名（整仓一个目标时常见）只写版本。 */
+export function releaseChip(record: Pick<ReleaseRecord, "repo" | "target" | "version" | "tag">): string {
+  const version = record.version ?? record.tag ?? "";
+  return record.repo === record.target ? version : `${record.target} ${version}`;
 }

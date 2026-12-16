@@ -46,7 +46,7 @@ import { problemText } from "./problem";
 import { reminderSentence } from "./reminders";
 import { bareSeconds, barDays, healthGroupTitle, lines, reviewSentence, seconds, span } from "./texts";
 import { plain } from "./words";
-import { deliveryRecords, type ReleaseRecord, releasePlace } from "./delivery-records";
+import { deliveryRecords, type ReleaseRecord, releaseChip } from "./delivery-records";
 
 
 const TREND_H = 130;
@@ -783,11 +783,11 @@ function ReleaseRow({ record, names, first, narrow }: { record: ReleaseRecord; n
   const [open, setOpen] = useState(false);
   const steps = record.steps.map((step) => names.get(step) ?? step);
   const when = record.at === null ? "" : unbroken(clock(i18n, record.at));
-  const what = [releasePlace(record), steps.length ? i18n.t("projectdata.releases.steps", { count: steps.length }) : ""].filter(Boolean).join(" · ");
+  const what = [record.repo, steps.length ? i18n.t("projectdata.releases.steps", { count: steps.length }) : ""].filter(Boolean).join(" · ");
   const rule = { borderTopWidth: first ? 0 : 1, borderTopColor: styles.rule.backgroundColor };
   const version = (
     <View style={styles.chip}>
-      <Text style={[styles.chipText, { color: styles.muted.color }]}>{record.version ?? record.tag ?? ""}</Text>
+      <Text style={[styles.chipText, { color: styles.muted.color }]}>{releaseChip(record)}</Text>
     </View>
   );
   const detail = open && steps.length ? <Text selectable style={styles.muted}>{steps.join(i18n.t("common.punct.listSep"))}</Text> : null;

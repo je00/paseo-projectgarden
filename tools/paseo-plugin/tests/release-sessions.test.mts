@@ -5,7 +5,7 @@ import { layersSchema } from "../shared/board.ts";
 import { gardenSvg } from "../shared/garden-icons.ts";
 import { toolNeed } from "../shared/hosttools.ts";
 import { cellOf } from "../shared/modes.ts";
-import { deliveryRecords, releasePlace } from "../client/delivery-records.ts";
+import { deliveryRecords, releaseChip } from "../client/delivery-records.ts";
 import { runningStageItems } from "../client/live.ts";
 import { liveIndex, overlayLayers } from "../client/overlay.ts";
 import { runRow } from "../client/runs-store.ts";
@@ -54,7 +54,7 @@ test("项目数据页：部署记录照项目开没开部署，发布记录不�
   const rel = { repo: "app", target: "app", primary: true, tag: "v1.2", version: "v1.2", at: 1, steps: ["a"] };
   for (const [no_deploy, no_release, want] of [[false, true, { deploys: true, releases: null }], [true, false, { deploys: false, releases: [rel] }]] as const)
     assert.deepEqual(deliveryRecords({ no_deploy, no_release, releases: [rel] }), want);
-  assert.deepEqual([releasePlace(rel), releasePlace({ repo: "app", target: "sdk" })], ["app", "app · sdk"]);
+  assert.deepEqual([releaseChip(rel), releaseChip({ ...rel, target: "sdk" })], ["v1.2", "sdk v1.2"]);
 });
 
 test("发布设为自动、又有待发布：不进等你处理，pg_deploy 照样拒、只部署待部署的步；派出的会话打 pg.kind", async () => {
