@@ -35,7 +35,6 @@ import {
   targetSelection,
 } from "../client/live.ts";
 import { liveNow, startLive, waitForAgent } from "../client/livefeed.ts";
-import { liveIndex, overlayLayers } from "../client/overlay.ts";
 import { badgeA11y, badgeLabel, headerLook, SESSION_ROLE_ICONS, sessionBadge, workspaceBadge } from "../client/session-badge.ts";
 import { DEPLOY, FIXES, CANDIDATE_STEPS, RESOLVED } from "../client/words.ts";
 import { agent, layersInput, live, paseo, plugin } from "./fixtures.mts";
@@ -675,72 +674,40 @@ describe("工作会话徽标：五种角色、五档颜色、一区挑主会话"
 
   test("五档优先级：出错 > 等你处理 > 进行中 > 已落地 > 灰；步的记号只在没合并时算", () => {
     const ask = { "pg.ask": { v: 1, round: 1, title: "问", count: 2, project: "p" } };
-    const tone = (stepId: string, mark: string | null, over: Partial<LiveAgent> = {}) => {
-      const data = boards().done;
+    /** extra：这一步 pg 对上的会话、总览里等你的事。 */
+    const tone = (stepId: string, mark: string | null, over: Partial<LiveAgent> = {}, extra: { sessions?: SessionLink[]; waiting?: object[] } = {}) => {
+      const data = layersSchema.parse({ ...done, overview: { ...done.overview, waiting: extra.waiting ?? [] } });
       const row = data.project_details[0]!.requirements.flatMap((r) => r.steps).concat(data.project_details[0]!.fixes.steps)
         .find((s) => s.step === stepId)!;
       row.mark = mark;
+      if (extra.sessions) row.sessions = extra.sessions;
       const a = agent("a", { labels: plugin("p", "start", step(stepId)), ...over });
       return sessionBadge(a, data, [a])?.tone;
     };
+    const run = { status: "running" };
+    const inbox = (over: object) => [{ project: "p", req: null, step: null, code: "inbox-respond", action: null, blocking_steps: [], ...over }];
+    const busy = { sessions: [{ ...paseo("a"), runtime_busy: true }] };
     const cases: [string, string | undefined, string][] = [
       ["会话出错", tone("f1", null, { status: "error" }), "danger"],
       ["合并失败压过等批准", tone("f1", "merge-failed", { pending: 1 }), "danger"],
       ["等批准", tone("f1", null, { pending: 1 }), "warning"],
       ["停在提问卡", tone("f1", null, { metadata: ask }), "warning"],
       ["停了没合并", tone("f1", "stopped-unmerged"), "warning"],
-      ["被收件箱挡着", tone("f1", "action-needed"), "warning"],
-      ["在跑时残留的停了没合并不压过进行中", tone("f1", "stopped-unmerged", { status: "running" }), "info"],
-      ["在跑时残留的旧等你处理不压过进行中", tone("f1", "action-needed", { status: "running" }), "info"],
-      ["进行中", tone("f1", null, { status: "running" }), "info"],
+      ["单独停下等你处理（文字提问）", tone("f1", "action-needed"), "warning"],
+      ["收件箱挡着这一步：在跑也土黄", tone("f1", null, run, { waiting: inbox({ step: "f1" }) }), "warning"],
+      ["收件箱挡着它的需求：在跑也土黄", tone("f1", null, run, { waiting: inbox({ req: "rDone", blocking_steps: [{ step: "f1", name: "步f1", req: null }] }) }), "warning"],
+      ["在跑时残留的停了没合并不压过进行中", tone("f1", "stopped-unmerged", run), "info"],
+      ["在跑时残留的旧等你处理不压过进行中", tone("f1", "action-needed", run), "info"],
+      ["进行中", tone("f1", null, run), "info"],
       ["后台任务在跑", tone("f1", null, { background: 1 }), "info"],
+      ["看板给了本地运行时还忙", tone("f1", null, {}, busy), "info"],
+      ["已归档的不认本地运行时还忙", tone("f1", null, { archivedAt: "2026-12-15T00:00:00Z" }, busy), "muted"],
       ["没合并的步空闲不误绿", tone("f1", null), "muted"],
       ["本轮结束没看也是灰", tone("f1", null, { attention: true }), "muted"],
       ["已合并的步留着旧记号照样绿", tone("sDone", "merge-failed"), "success"],
-      ["已合并的步在跑是蓝", tone("sDone", null, { status: "running" }), "info"],
+      ["已合并的步在跑是蓝", tone("sDone", null, run), "info"],
     ];
     assert.deepEqual(cases.map(([why, got]) => [why, got]), cases.map(([why, , want]) => [why, want]));
-  });
-
-  /** done 那份看板的总览换上这几件等你的事（零碎修补 f1 已开工、没合并）。 */
-  const waitingOn = (...waiting: object[]) =>
-    layersSchema.parse({ ...done, overview: { ...done.overview, waiting, waiting_count: waiting.length } });
-  const onF1 = plugin("p", "start", step("f1"));
-
-  test("同一步多会话不串扰：等批的旧会话土黄，在跑的蓝、空闲的灰；回话入口照指向旧会话", () => {
-    const old = agent("old", { labels: onF1, pending: 1, activeAt: 1 });
-    const running = agent("run", { labels: onF1, status: "running", activeAt: 5 });
-    const idle = agent("idle", { labels: onF1, activeAt: 3 });
-    const reply = { project: "p", req: null, step: "f1", code: "reply", action: { id: "reply", step: "f1", session_id: "old" }, blocking_steps: [] };
-    const raw = waitingOn(reply);
-    const all = [old, running, idle];
-    const data = overlayLayers(raw, liveIndex(live(...all), raw));
-    assert.deepEqual(all.map((a) => sessionBadge(a, data, all)?.tone), ["warning", "info", "muted"]);
-    assert.deepEqual(data.overview.waiting.map((w) => w.action?.session_id), ["old"]);
-    // 旧会话不在快照里（另一台设备、快照没追上），pg 给的回话指着它：空闲的那个照样灰；单独停下等你回话的照样土黄
-    const quiet = waitingOn(reply);
-    quiet.project_details[0]!.fixes.steps[0]!.mark = "action-needed";
-    assert.equal(sessionBadge(idle, quiet, [idle])?.tone, "muted");
-    assert.equal(sessionBadge(agent("old", { labels: onF1 }), quiet, [idle])?.tone, "warning");
-  });
-
-  test("步或它的需求被收件箱挡着：会话在跑也土黄", () => {
-    const inbox = (over: object) => ({ project: "p", req: null, step: null, code: "inbox-respond", action: null, blocking_steps: [], ...over });
-    const running = agent("run", { labels: onF1, status: "running" });
-    for (const item of [inbox({ step: "f1" }), inbox({ req: "rDone", blocking_steps: [{ step: "f1", name: "步f1", req: null }] })]) {
-      const raw = waitingOn(item);
-      const data = overlayLayers(raw, liveIndex(live(running), raw));
-      assert.equal(sessionBadge(running, data, [running])?.tone, "warning");
-    }
-  });
-
-  test("看板给了本地运行时还忙：空闲的会话按进行中，没给的照灰", () => {
-    const idle = agent("a", { labels: onF1 });
-    const busy = waitingOn();
-    busy.project_details[0]!.fixes.steps[0]!.sessions = [{ ...paseo("a"), runtime_busy: true }];
-    assert.equal(sessionBadge(idle, busy, [idle])?.tone, "info");
-    assert.equal(sessionBadge(idle, done, [idle])?.tone, "muted");
-    assert.equal(sessionBadge(agent("a", { labels: onF1, archivedAt: "2026-12-15T00:00:00Z" }), busy, [])?.tone, "muted");
   });
 
   test("自动推进：派出的会话还在跑是蓝，收尾了绿，停着没收尾灰", () => {

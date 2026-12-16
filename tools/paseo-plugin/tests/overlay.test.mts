@@ -8,6 +8,7 @@ import { ADVANCE_DEPLOY, ADVANCE_DONE, autoDeployExhausted, type Layers, layersS
 import { blockerLook } from "../client/detail.ts";
 import { advanceAutoDeploy, liveSnapshot, NOT_READY } from "../client/live.ts";
 import { requirementRowStatus, stageDot, stageRows } from "../client/sections.ts";
+import { sessionBadge } from "../client/session-badge.ts";
 import { rowStatus } from "../client/status.ts";
 import {
   liveIndex,
@@ -292,6 +293,25 @@ describe("整份看板叠上实时会话", () => {
       [resumed, kept].map((d) => [d.overview.waiting_count, d.rows[0].status_code, stepRowsOf(d.project_details[0])[0].mark]),
       [[0, "ready", "session-idle"], [1, "waiting", "stopped-unmerged"]],
     );
+  });
+
+  test("同一步多会话不串扰：等批的旧会话土黄，在跑的蓝、空闲的灰；回话入口照指向旧会话", () => {
+    const onF1 = plugin("p", "start", { "pg.step": "f1" });
+    const old = agent("old", { labels: onF1, pending: 1, activeAt: 1 });
+    const running = agent("run", { labels: onF1, status: "running", activeAt: 5 });
+    const idle = agent("idle", { labels: onF1, activeAt: 3 });
+    const reply = { project: "p", req: null, step: "f1", code: "reply", action: { id: "reply", step: "f1", session_id: "old" }, blocking_steps: [] };
+    const base = board();
+    const raw = layersSchema.parse({ ...base, overview: { ...base.overview, waiting: [reply], waiting_count: 1 } });
+    const all = [old, running, idle];
+    const data = overlayLayers(raw, liveIndex(live(...all), raw));
+    assert.deepEqual(all.map((a) => sessionBadge(a, data, all)?.tone), ["warning", "info", "muted"]);
+    assert.deepEqual(data.overview.waiting.map((w) => w.action?.session_id), ["old"]);
+    // 旧会话不在快照里（另一台设备、快照没追上），pg 给的回话指着它：空闲的那个照样灰；单独停下等你回话的照样土黄
+    const quiet = layersSchema.parse(raw);
+    quiet.project_details[0]!.fixes.steps[0]!.mark = "action-needed";
+    assert.equal(sessionBadge(idle, quiet, [idle])?.tone, "muted");
+    assert.equal(sessionBadge(agent("old", { labels: onF1 }), quiet, [idle])?.tone, "warning");
   });
 
   test("快照没到、没对上任何会话：原样返回", () => {
