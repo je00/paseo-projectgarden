@@ -1,6 +1,20 @@
 {
   "cases": [
     {
+      "why": "只发布的项目合并后要等正式标签",
+      "config": {"deploy": true, "release": {"mode": "manual"}, "repos": [{"name": "proj", "path": "."}]},
+      "step_repos": ["proj"],
+      "tidy_runs": 1,
+      "done": false
+    },
+    {
+      "why": "未命中版本路径的改动合并即完成",
+      "config": {"deploy": true, "release": {"mode": "manual", "targets": [{"name":"docs","tag_prefix":"doc-v","paths":["!cart/"]}]}, "repos": [{"name":"proj","path":"."}]},
+      "step_repos": ["proj"],
+      "tidy_runs": 1,
+      "done": true
+    },
+    {
       "why": "各仓库都设为不部署，全部合上以后收一次",
       "config": {"repos": [{"name": "proj", "path": ".", "deploy": true}, {"name": "api", "path": "api", "deploy": true}]},
       "step_repos": ["proj", "api"],

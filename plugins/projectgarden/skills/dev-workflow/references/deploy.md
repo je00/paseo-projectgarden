@@ -26,7 +26,7 @@ Use the same checks in a deploy session and in an auto-advance session. In a mul
 4. If a check fails and `HEAD` changed, go back to step 2 and check again, up to three runs. For a check that fails on the same commit, register a small fix with `pg step add … --fix` and stop. If main keeps moving through all three runs, stop and include the changed heads in the failure report.
 5. Read `git log <last deploy tag>..HEAD` for any steps in commit messages that require work outside the repository. For a first deployment, read the commit messages for the pending work on main.
 6. Run `pg deploy` immediately after the checks and wait for the merge lock. The command runs the configured deployment, marks the deployed commit, and closes out completed work. Its target is main when it acquires the lock.
-7. Compare each reported `Deploy <repo>: <commit>` or `上线 <repo>：<commit>` prefix to the commit checked in that repository. If it differs, rerun `pg check --all` in that shared checkout. If the check fails, record a post-deployment failure and register a repair step.
+7. Compare each reported `Deploy <repo>: <commit>` or `部署 <repo>：<commit>` prefix to the commit checked in that repository. If it differs, rerun `pg check --all` in that shared checkout. If the check fails, record a post-deployment failure and register a repair step.
 8. When guards on outbound messages, spending or account changes changed, confirm in production logs that they blocked as intended. Record a deployment failure if they did not.
 
 Keep the deployment command rerunnable. A deploy session can retry transient external checks before stopping. Auto-advance follows the failure limits in `planning.md` “Auto-advance”.

@@ -21,6 +21,7 @@ import tempfile
 import time
 
 from . import core as C
+from .delivery import bad_paths, specs, split
 from . import data_paths as DP
 from . import deprepos as D
 from . import gitrefs as GR
@@ -92,24 +93,6 @@ def parse(v):
         if not errs:
             out.append({'name': name, 'run': run, 'paths': paths})
     return out, bad
-
-
-def split(paths):
-    """段的 paths -> (正着列的, 排除的（去掉开头的 !）)。"""
-    return [p for p in paths if not p.startswith('!')], [p[1:] for p in paths if p.startswith('!')]
-
-
-def bad_paths(paths):
-    """不认的写法（原样）：同 review_paths（reviews.bad_paths），! 开头的照它后面那段认。"""
-    if not isinstance(paths, list):
-        return [paths]
-    return [p for p in paths if R.bad_paths([p[1:] if isinstance(p, str) and p.startswith('!') else p])]
-
-
-def specs(paths):
-    """git 的路径写法：正着列的同 review_paths，排除的加 exclude；只有排除的，git 当整个仓库减掉它们。"""
-    pos, neg = split(paths)
-    return R.specs(pos) + [':(top,glob,exclude)' + R.norm(p) for p in neg]
 
 
 def shown(paths):

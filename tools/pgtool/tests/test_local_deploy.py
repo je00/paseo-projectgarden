@@ -1,4 +1,5 @@
 """临时仓库覆盖纯本地的部署标记、检查凭证、审查记录和依赖检出。"""
+import json
 from pathlib import Path
 import shlex
 import unittest
@@ -17,6 +18,20 @@ class LocalProject(unittest.TestCase):
 
 
 class LocalDeploy(LocalProject):
+    def test_switching_scope_preserves_legacy_history(self):
+        p = self.p
+        p.config(repos=[{'name': 'proj', 'path': '.', 'deploy': 'true'}])
+        for ref in ('refs/tags/deploy/20261101-0012Z', 'refs/pg/deploy/20261102-0012Z'):
+            p.git(p.root, 'update-ref', ref, p.head())
+        p.pg('deploy', 'mode', 'set', 'auto', '--command', 'true', '--local', check=True)
+        for ref in ('refs/tags/deploy/20261101-0012Z', 'refs/pg/deploy/20261102-0012Z'):
+            p.git(p.root, 'update-ref', '-d', ref)
+        records = json.loads(p.pg('project-data', check=True).stdout)['deploys']
+        self.assertEqual([r['ts'] for r in records], [1793578320, 1793491920])
+        p.git(p.root, 'tag', 'deploy/20261001-1200Z')
+        p.pg('deploy', check=True)
+        self.assertFalse(self.refs(p.remote, 'refs/tags/deploy/', 'refs/pg/deploy/'))
+
     def test_同一组里的本地仓库和远端仓库各自打标记(self):
         p = self.p
         p.git(p.root, 'switch', '-qc', 'feat-x')

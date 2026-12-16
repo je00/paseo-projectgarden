@@ -36,6 +36,6 @@ MESSAGES = {
         'The spec describes how sessions and calls are classified. Coordination covers planning, '
         'deployment, and project management. Other step work outside workflow calls includes coding and testing.'
     ): (
-        '只算 Claude Code 的会话记录，钱照工具包的价目表（配置 prices 可盖写）；会话、调用怎么归类见 spec「花费」。协调是规划、上线、项目管理这些不做一步的会话；流程活之外是写和测。'
+        '只算 Claude Code 的会话记录，钱照工具包的价目表（配置 prices 可盖写）；会话、调用怎么归类见 spec「花费」。协调是规划、部署、项目管理这些不做一步的会话；流程活之外是写和测。'
     ),
 }

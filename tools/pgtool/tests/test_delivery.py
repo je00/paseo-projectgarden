@@ -1,8 +1,9 @@
 """Deployment and release facts shared by the board and the CLI."""
 import unittest
+from unittest.mock import patch
 
 from test_spec import load, schema, problems
-from pgtool import delivery as D, githistory as G, words
+from pgtool import delivery as D, deploymode, githistory as G, release, words
 from pgtool.i18n import using
 
 
@@ -24,6 +25,42 @@ class Delivery(unittest.TestCase):
         for bad in [{'deploy_scope': 'remote'}, *({'release': r} for r in self.fixture['invalid'])]:
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 D.validate(bad)
+
+    def test_legacy_repo_preserves_tag_format(self):
+        config = {'name': 'shop', 'agents': [], 'repos': [{'name': 'app', 'path': '.', 'deploy': 'old'}]}
+        args = deploymode.mode_parser()[0].parse_args(['set', 'auto', '--command', 'new'])
+        with patch.object(deploymode.C, 'ROOT', '.'):
+            deploymode._mode_change(args, config)
+        self.assertIsNone(D.scope(config, config['repos'][0]))
+
+    def test_release_commands_do_not_change_inherited_targets(self):
+        config = {'repos': [{'name': 'app', 'path': '.'}, {'name': 'docs', 'path': 'docs'}]}
+
+        def apply(group, *command):
+            args = release.parser(group)[0].parse_args(command)
+            args.group = group
+            release.change(config, args)
+
+        apply('mode', 'set', 'auto', '--command', 'publish')
+        apply('target', 'set', 'api', '--prefix', 'api-v', '--path', 'src/', '--path', '!src/doc/')
+        apply('target', 'rm', 'api', '--repo', 'docs')
+        app, docs = config['repos']
+        self.assertEqual(D.release(config, docs)['targets'][0]['name'], 'default')
+        self.assertEqual(D.release(config, app)['targets'][0]['paths'], ['src/', '!src/doc/'])
+        apply('mode', 'set', 'none', '--repo', 'docs')
+        self.assertNotIn('command', docs['release'])
+        self.assertEqual(D.release_flags(config), dict(no_release=False, release_auto=True))
+        with self.assertRaises(ValueError):
+            apply('mode', 'set', 'auto')
+
+    def test_summary_waits_for_all_steps_and_uses_main_order(self):
+        old = dict(repo='app', target='cli', primary=True, version='v1', tag='cli-v1', at=20)
+        new = dict(old, version='v2', tag='cli-v2', at=10)
+        repo = {'app': dict(versions=[old, new])}
+        steps = [dict(state='live', releases=[v]) for v in (new, old)]
+        self.assertEqual(D.summary(steps, repo)['version'], 'v2')
+        steps.append(dict(state='in-progress'))
+        self.assertIsNone(D.summary(steps, repo)['released_on'])
 
     def test_stable_tags(self):
         for tag, expected in self.fixture['tags']:

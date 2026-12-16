@@ -165,7 +165,7 @@ class Stops(Base):
         self.assertEqual(list(self.tags('api').values()), [self.main_of('api')])
         self.assertEqual(len(read(os.path.join(self.ctl, 'ran-proj')).splitlines()), 1)    # proj 没再上
         self.assertIn('这次部署的步：「收藏夹」\n', out)          # 前一回上了的 proj 合进来的步，收口这回收走，也报
-        self.assertIn('这次上了、步还没收的分支：api order', out)       # 下单在 proj 的分支还没合
+        self.assertIn('这次部署、步还没收的分支：api order', out)       # 下单在 proj 的分支还没合
 
 
 class Edges(Base):

@@ -41,14 +41,17 @@ Verify the installation with `pg --version`. Onboard a new project by running `p
 | `pg limit show [--json]`, `pg limit set <positive-integer\|default>` | Read or set the local parallel step limit. Add `--project <slug>` for a single project. See [Parallel Step Limit](../../spec/README.md#parallel-step-limit). |
 | `pg groups [--config <path>] [--layers]` | Fetch board [grouping](../../spec/README.md#grouping) for the plugin; `--layers` adds overview, project, and requirement data |
 | `pg step-data <step> [--config <path>]` | Fetch one step's sessions, dates, blockers, commits, and raw body by short name or alias; see [Four-Layer Project Data](../../spec/README.md#four-layer-project-data) |
-| `pg project-data [--config <path>]` | Output code size history, daily step merges, test duration history, deploys, code health, and housekeeping reminders. See [Project Data](../../spec/README.md#project-data) |
+| `pg project-data [--config <path>]` | Output code size history, daily step merges, test duration history, deployments, releases by version, code health, and housekeeping reminders. See [Project Data](../../spec/README.md#project-data) |
 | `pg refresh [--json] [--config <path>]` | Push pending plan commits, update Git mirrors and code health, backfill LOC cache, and prune stale records |
 | `pg timezone show [--json]`, `pg timezone set <IANA\|system>` | View or set the local time zone (follows the system by default; override per call with `PG_TZ`) |
 | `pg next [--json]`, `pg take [<step>]`, `pg start <session> <branch>` | List resumable steps then ready steps; unnamed `pg take` claims the first claimable ready step, `pg start` resumes a branch; checks prerequisites, scopes, and slot limit and records model/effort |
 | `pg pause <step> --why <reason>` | Pause a step and release its slot. Keeps local-mode branches and branches already pushed in remote mode |
 | `pg check`, `pg reviewed`, `pg land [<step>] [--dry-run]` | Manage check stamps, security-path review records, and landing into main (merge failures tracked per branch head) |
 | `pg deploy mode show`, `set`, `template` | Inspect repository deploy modes, configure project defaults or per-repo overrides, and generate a blank `DEPLOY.md` template (`pg deploy mode --help` for usage) |
-| `pg deploy`, `pg plan tidy` | Run auto-deploys and tag commits; close out moves completed steps and finished requirements into `done/` |
+| `pg deploy [--local \| --shared]` | Run configured deployments. Record on this machine with `--local` or share under `refs/pg/deploy/` with `--shared`. Older settings keep `deploy/*` tags |
+| `pg release mode show`, `set`, `template` | Configure release tracking for the project or one repository. These commands do not publish a version |
+| `pg release target set`, `rm` | Manage package paths, tag prefixes and the primary version to display |
+| `pg plan tidy` | Archive completed steps and requirements. Steps that need a release wait for version tags on every affected package |
 | `pg inbox <command>` | Register, read, resolve, reopen, or remove questions and actions. See [Inbox Files and Commands](../../spec/README.md#inbox-files-and-commands) |
 | `pg plan check` | Validate plan layout and format |
 | `pg brief`, `pg review`, `pg words` | Print startup brief, review report, and status vocabulary |

@@ -14,11 +14,12 @@ MARKS = (
     ('step', 'ready', 'Detailed', 'Step details are complete'),
     ('step', 'in-progress', 'Started', 'Work has started'),
     ('step', 'merged', 'Merged', 'All branches are merged'),
-    ('step', 'live', 'Live', 'Step deployed'),
+    ('step', 'deployed', 'Deployed', 'Step deployed'),
+    ('step', 'live', 'Released', 'All affected packages released'),
     ('req', 'to-clarify', 'Needs clarification', 'Questions are still open'),
     ('req', 'clarified', 'Confirmed', 'Intent confirmed'),
     ('req', 'in-development', 'In development', 'At least one step has started'),
-    ('req', 'live', 'Live', 'Requirement deployed'),
+    ('req', 'live', 'Released', 'Requirement released'),
     ('mark', 'action-needed', 'Action needed', 'Waiting for you'),
     ('mark', 'merge-failed', 'Merge failed', 'Session needs to fix the failure'),
     ('mark', 'session-idle', 'Session idle', 'The matched session is inactive'),
@@ -48,8 +49,9 @@ COMPLETION = {('step', 'live'), ('req', 'live'), ('branch', 'done')}
 COMPLETED_STEP = 'Completed'
 
 
-def step_cells(no_deploy=False):
-    return tuple(key for key in STEP_CELLS if not (no_deploy and key == 'merged'))
+def step_cells(no_deploy=False, no_release=True):
+    return tuple(key for key in STEP_CELLS if not (no_deploy and no_release and key == 'merged')
+                 and not ((no_deploy or no_release) and key == 'deployed'))
 
 
 # ---------- 给代理看的那层 ----------
@@ -64,8 +66,10 @@ TABLE = (
      'The branch exists on a remote or in a local worktree.'),
     ('branch', 'merged', 'Merged', 'This branch has merged into main.',
      'Main contains a merge commit for the branch.'),
-    ('branch', 'done', 'Live', 'This branch is deployed.',
-     'Its merge is on the first-parent chain of the latest deployment tag.'),
+    ('branch', 'deployed', 'Deployed', 'This branch is deployed.',
+     'Its merge is included in the latest deployment.'),
+    ('branch', 'done', 'Released', 'The branch has reached its final stage.',
+     'All required release targets include the merge.'),
     ('line', 'busy', 'Working', 'The session is active.',
      'The agent runtime reports that the matching session is busy.'),
     ('line', 'wait', 'Waiting', 'The session is waiting for a response or permission.',
@@ -110,10 +114,17 @@ def of(group):
     return {k: legacy(w) for (g, k), w in WORD.items() if g == group}
 
 
-def word(group, key, no_deploy=False):
-    if no_deploy and (group, key) in COMPLETION:
-        return t(COMPLETED_STEP if group == 'step' else 'Complete')
+def word(group, key, no_deploy=False, no_release=True):
+    if no_release and (group, key) in COMPLETION:
+        if no_deploy:
+            return t(COMPLETED_STEP if group == 'step' else 'Complete')
+        return t('Deployed')
     return t(WORD[(group, key)])
+
+
+def requirement(state, steps, project):
+    flags = [all(row[key] for row in steps) if steps else project[key] for key in ('no_deploy', 'no_release')]
+    return word('req', state, *flags)
 
 
 def rows():
@@ -128,7 +139,7 @@ def text():
         labels = t(', ').join(t('{label} ({detail})', label=t(w), detail=t(s)) for gg, k, w, s, *_ in MARKS if gg == g)
         out.append(t('  {group}: {labels}', group=t(gname), labels=labels))
     out.append(t('  Candidates are listed outside the step track.'))
-    out.append(t('  Projects without deployment have four step stages. The final stage is {label}.',
+    out.append(t('  Steps without deployment or release have four stages. The final stage is {label}.',
                  label=word('step', 'live', no_deploy=True)))
     out.append('')
     out.append(t('Agent-facing terminology (used by pg):'))

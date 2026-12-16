@@ -13,10 +13,10 @@
 - commit_msg：warn（默认，只提醒）、block（拦）、off；每个仓库装 commit-msg 钩子查提交说明（技能 commit-style），repos[] 里可单独写。
   `pg hooks` 装和查仓库 Git 钩子（hooks.py），看板对账缺了或过时的。
 - line_limit: this project's effective local parallel step limit, resolved by planstore.
-- repos 第一个是主仓库（「合了没上线」「现网」以它为准）；label 是需求和步文件认的仓库标签。
+- repos 第一个是主仓库（「合了没部署」「现网」以它为准）；label 是需求和步文件认的仓库标签。
 - 远端镜像每 2 分钟 fetch，不碰共用目录。
 
-状态从三层来（SKILL.md「状态从哪来」）：git（分支、合并、上线标记 deploy/* tag、工作副本、branch.<分支>.line），
+状态从三层来（SKILL.md「状态从哪来」）：git（分支、合并、部署标记 deploy/* tag、工作副本、branch.<分支>.line），
 代理运行时（agents.py 的适配），事件收件箱（agents.py）。这里给 layout.states 取事实。
 """
 from contextlib import contextmanager, ExitStack
@@ -37,6 +37,7 @@ from . import data_paths as D
 from . import docrefs as DR
 from . import inbox
 from . import effort as F
+from . import delivery as DV
 from . import gitrefs as B
 from . import landfacts as LF
 from . import health as H
@@ -78,6 +79,7 @@ def defaults(cfg, root):
 def read_config(project, *, plan_config=None):
     """读已验证的托管配置和本机设置，返回 (配置, 项目根)。"""
     raw, root = PS.read_managed_config(project, plan_config=plan_config)
+    DV.validate(raw)
     return defaults(raw, root), root
 
 
@@ -667,13 +669,15 @@ def layout_facts(lay, repos, wts=(), sessions=(), events=None, now=None, claims=
             tree = work.get(k, {})
             pause = pauses.get(key)
             state = branch_state(rp, branch)
-            if state not in ('done', 'merged') and (k in claims or (tree and (tree.get('line') or not pause))):
+            if state not in ('done', 'merged', 'deployed') and (k in claims or (tree and (tree.get('line') or not pause))):
                 f['claimed'] = True
             if state == 'unknown':
                 continue
-            x = {'state': {'doing': 'open', 'merged': 'merged', 'done': 'live'}[state]}
+            x = {'state': {'doing': 'open', 'merged': 'merged', 'deployed': 'deployed', 'done': 'live'}[state]}
             f['branches'][key] = x
-            if state in ('done', 'merged'):
+            if state in ('done', 'merged', 'deployed'):
+                if state != 'done':
+                    x['awaiting'] = 'release' if state == 'deployed' or branch_no_deploy(rp, branch) else 'deploy'
                 new_heads[key] = None
                 continue
             head = tree.get('head') or rp['remote_heads'].get(branch)
@@ -715,6 +719,10 @@ def step_no_deploy(step, branches, repos):
         return bool(branches)
     if any(branch in rp.get('merge_of', {}) for rp, branch in deployable):
         return all(branch_no_deploy(rp, branch) for rp, branch in deployable)
+    return plan_scope(step)
+
+
+def plan_scope(step):
     try:
         scope = layout_scope(step)
     except ValueError:
@@ -742,6 +750,7 @@ def project_rows(lay, states, repos, commits, *, with_effort=True):
         row = dict(s, name=s['title'] or n, step=n, id=n, state=cell, mark=mark, what=s['intent'], note='', branches=branches,
                    derived=True, commits=[len(hits), max(hits.values())] if hits else None,
                    no_deploy=step_no_deploy(s, branches, repos),
+                   **DV.step_fields(branches, repos, cell, plan_only=cell not in L.MERGED and plan_scope(s)),
                    waiting_after=L.waiting_after_refs(lay, s, states), detailed_by=owners.get(n, []),
                    bstates=[[tag(r).strip(), b, branch_state(repos[r], b) if r in repos else 'unknown',
                              branch_no_deploy(repos.get(r, {}), b)] for r, b in branches],
@@ -948,32 +957,11 @@ def blocks(lay, states, facts):
 
 
 def shiplog():
-    # 上线记录（可省）：「## 日期」下每行：上线时间、提交、带了哪些步。上线以 deploy/* 标记为准（下面并进来），
-    # 记录只给同一个提交补说明；打标记之前的上线、没有标记时的现网才用它
-    deploys, year, day = [], None, None
-    for l in (read(SHIPLOG) if SHIPLOG else '').split('\n'):
-        h = re.match(r'^## (\d{4})-(\d{2})-(\d{2})', l)
-        if h:
-            year, day = int(h.group(1)), (int(h.group(2)), int(h.group(3)))
-            continue
-        if not (day and l.startswith('|')) or re.match(r'^\|\s*-', l):
-            continue
-        c = cells(l)
-        t = re.match(r'^(?:(\d{1,2})-(\d{1,2})\s+)?(\d{1,2}):(\d)([\dx])', c[0]) if len(c) >= 3 else None
-        sha = re.match(r'^`?([0-9a-f]{7,40})', c[1]) if t else None
-        if not sha:
-            continue
-        mon, dd = (int(t.group(1)), int(t.group(2))) if t.group(1) else day
-        ts = clock.wall_timestamp(datetime.datetime(
-            year, mon, dd, int(t.group(3)), int(t.group(4) + t.group(5).replace('x', '0'))))
-        deploys.append((ts, sha.group(1), c[2][:300]))
-    deploys.sort()
-
-    return deploys
+    return DV.shiplog(read(SHIPLOG) if SHIPLOG else '')
 
 
 def git_repos(use_mirror=True, *, wts=None, deploys=None, roles=None, plan_only=False):
-    """分支和上线的 Git 事实，按仓库使用本地或远端主干。"""
+    """分支和部署的 Git 事实，按仓库使用本地或远端主干。"""
     repos, mains = {}, main_branch_names()
     if roles is None:
         roles = deploy_config()['roles']
@@ -982,24 +970,23 @@ def git_repos(use_mirror=True, *, wts=None, deploys=None, roles=None, plan_only=
     if deploys is None:
         deploys = shiplog()
     branch = B.gated_branches(CFG)[0]
+    local = DV.read_markers(MANAGED.state) if MANAGED else {}
     for name, shared in REPOS:
+        recorded = local.get(name, ())
         dirp, prefix, main = source(name, shared) if use_mirror and os.path.isdir(mirror(name)) else (shared, None, None)
-        refs = (ref_facts(dirp, prefix, main, plan_only=plan_only) if main else
-                ref_facts(dirp, branch=branch, plan_only=plan_only))
+        refs = (ref_facts(dirp, prefix, main, plan_only=plan_only, recorded=recorded) if main else
+                ref_facts(dirp, branch=branch, plan_only=plan_only, recorded=recorded))
         prefix, main = refs.prefix, refs.main
         merge_of, rows, empty_merges = merge_facts(dirp, main, mains=mains, plan_only=plan_only)
         role = roles[name]
-        stamp, dsha = refs.tags[-1] if refs.tags and role != 'none' else (None, None)
-        dts = int(stamp) if stamp is not None else None
-        deployed = set(git(dirp, 'rev-list', '--first-parent', dsha).split()) if dsha else set()
-        if not dsha and name == primary() and deploys and role != 'none':
-            dsha, dts = git(dirp, 'rev-parse', '-q', '--verify', deploys[-1][1]).strip() or None, deploys[-1][0]
+        delivery = DV.deployment_facts(dirp, role, refs.tags, deploys if name == primary() else ())
+        releases = DV.release_facts(name, DV.release(CFG, repo_cfg(name)), dirp, refs.head, merge_of, empty_merges)
         mirrored = dirp != shared
         repos[name] = {'dir': dirp, 'main': main, 'prefix': prefix, 'mirror': mirrored, 'head': refs.head, 'remote_heads': refs.heads,
                        'remote': mirrored or prefix == B.ORIGIN_HEADS,
                        'merged_refs': refs.merged, 'merge_of': merge_of, 'merge_rows': rows,
                        'empty_merges': empty_merges, 'open': refs.open,
-                       'open_names': {b['name'] for b in refs.open}, 'deploy': dsha, 'deploy_ts': dts, 'deployed': deployed,
+                       'open_names': {b['name'] for b in refs.open}, **delivery, **releases, 'recorded': recorded,
                        'deploy_tags': refs.tags,
                        'deploy_role': role, 'local': {w['branch'] for w in wts if w['repo'] == name}}
         for b in refs.open:
@@ -1017,6 +1004,7 @@ def collect(light=False, lay=None, use_mirror=True, *, plan_only=False, read_onl
     fetch = {} if plan_only else refresh_state().get('fetch', {})
     deployment = deploy_config()
     no_deploy = deployment['no_deploy']
+    publishing = DV.release_flags(CFG)
     deploys, wts = (shiplog() if not no_deploy else []), worktrees()
     repos = git_repos(use_mirror, wts=wts, deploys=deploys, roles=deployment['roles'], plan_only=plan_only)
 
@@ -1038,7 +1026,7 @@ def collect(light=False, lay=None, use_mirror=True, *, plan_only=False, read_onl
     groups, done_groups = project_rows(lay, states, repos, sc, with_effort=not plan_only)
     bs = blocks(lay, states, facts)
     if plan_only:
-        return {'now': now, 'deployment': deployment, 'no_deploy': no_deploy, 'repos': repos, 'worktrees': wts,
+        return {'now': now, 'deployment': deployment, 'no_deploy': no_deploy, **publishing, 'repos': repos, 'worktrees': wts,
                 'sessions': sess, 'linkable_sessions': linkable_sessions, 'events': events, 'unavailable_agents': missing,
                 'paseo_snapshot': paseo if include_session_links else None,
                 'layout': lay, 'facts': facts, 'states': states,
@@ -1046,8 +1034,8 @@ def collect(light=False, lay=None, use_mirror=True, *, plan_only=False, read_onl
                 'groups': groups, 'done_groups': done_groups, 'inbox': items, 'blocks': bs,
                 'line_limit': limit}
 
-    # 上线次数和「最近上线」以主仓库的 deploy/* 标记为准；上线记录里同一个提交的那行只补说明，对不上标记的记录（打标记之前的上线）照旧算。
-    # 记录写开始上线的时间、标记打在上完以后：几行对上同一个提交时，取标记之前（宽 10 分钟）最近的那行，都在之后取最早的
+    # 部署次数和「最近部署」以主仓库的 deploy/* 标记为准；部署记录里同一个提交的那行只补说明，对不上标记的记录（打标记之前的部署）照旧算。
+    # 记录写开始部署的时间、标记打在上完以后：几行对上同一个提交时，取标记之前（宽 10 分钟）最近的那行，都在之后取最早的
     tags = repos[primary()]['deploy_tags'] if repos and not no_deploy else []
     if tags:
         same = lambda a, b: a.startswith(b) or b.startswith(a)
@@ -1064,7 +1052,7 @@ def collect(light=False, lay=None, use_mirror=True, *, plan_only=False, read_onl
     registrations = [(r['step'], declared_branches(r)) for g in groups + done_groups for r in g['rows']]
     merges = merge_events({name: r['merge_rows'] for name, r in repos.items()}, registrations)
 
-    tot = dict.fromkeys(W.step_cells(no_deploy), 0)
+    tot = dict.fromkeys(W.step_cells(no_deploy, publishing['no_release']), 0)
     for cell, _ in states['steps'].values():
         if cell in tot:
             tot[cell] += 1
@@ -1140,7 +1128,7 @@ def collect(light=False, lay=None, use_mirror=True, *, plan_only=False, read_onl
         reminders.append(H.project_reminder(problem))
 
     return {
-        'now': now, 'deployment': deployment, 'no_deploy': no_deploy, 'fetched_at': fetched_at, 'deploy': deploy, 'deploys': deploys,
+        'now': now, 'deployment': deployment, 'no_deploy': no_deploy, **publishing, 'fetched_at': fetched_at, 'deploy': deploy, 'deploys': deploys,
         'merges': merges, 'groups': groups, 'done_groups': done_groups, 'tot': tot, 'inbox': items, 'lines': lines,
         'loc': [] if light else loc_series(repos, now, write_cache=not read_only),
         'blocks': bs, 'stale': stale,

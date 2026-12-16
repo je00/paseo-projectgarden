@@ -9,6 +9,7 @@ import stat
 import tempfile
 
 from . import attachments as A
+from . import delivery
 from . import hooks as H
 from . import layout as L
 from . import layoutgit as LG
@@ -247,6 +248,7 @@ def config(files):
         raise ValueError(t('config.json language must be en or zh'))
     if 'name' in raw and not isinstance(raw['name'], str):
         raise ValueError(t('config.json name must be a string'))
+    delivery.validate(raw)
     return raw
 
 
@@ -277,6 +279,8 @@ def validate(files, *, before=None, parents=(), assets=None, attachment_issues=(
     problems.extend(A.problems(lay, assets or {}))
     problems.extend(attachment_issues)
     if before is not None:
+        if 'config.json' in before and delivery.protected(json.loads(before['config.json'])) != delivery.protected(raw):
+            raise ValueError(t('Use pg deploy mode set or pg release to change deploy_scope and release'))
         old = L.from_files(before)
         protected = LG.protected_problems(old, lay, parents)
         if problems:

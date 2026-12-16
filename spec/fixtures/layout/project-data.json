@@ -82,6 +82,7 @@
       ["worker", ".worktreeinclude", "missing"]
     ],
     "expect": {
+      "no_release": true, "releases": [],
       "project": {"id": "样例-应用", "name": "样例 应用"},
       "no_deploy": false,
       "fetched_at": 1771122200,
@@ -192,6 +193,7 @@
       "reminder_facts": []
     },
     "expect": {
+      "no_release": true, "releases": [],
       "project": {"id": "样例空项目", "name": "样例空项目"},
       "no_deploy": true,
       "fetched_at": null,

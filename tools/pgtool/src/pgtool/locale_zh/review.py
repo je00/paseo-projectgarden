@@ -96,7 +96,7 @@ MESSAGES = {
     'fewer than 3 branches': '不足 3 个分支',
     'only one group has data': '只有一组有数据',
     '- Step merges: {count:d}': '- 步骤合并 {count:d} 次',
-    ', deployments: {count:d} (live: {d})': '，上线 {count:d} 次（现网 {d}）',
+    ', deployments: {count:d} (deployed: {d})': '，部署 {count:d} 次（现网 {d}）',
     (
         '- Code: {formatted} lines ({formatted2} in the past 7 days), tests: {formatted3} ({formatted4}), docs: {formatted5} '
         '({formatted6})'

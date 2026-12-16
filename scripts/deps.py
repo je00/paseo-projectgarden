@@ -15,9 +15,9 @@ unless the (module, part) pair is explicitly listed in PARTS for a module split 
               performance-core detection with health_times; stamps tracks tree-based push stamps;
               gitrefs selects the main ref; progress prints 1-minute keepalives; effort reads/writes start records; mdview renders
               board Markdown; words holds status phrasing tables.
-  data        clock inbox inboxcard core docrefs rules layout layoutgit githistory models modellist planstore stepstate testduration attachments
+  data        delivery clock inbox inboxcard core docrefs rules layout layoutgit githistory models modellist planstore stepstate testduration attachments
               Reads Git, plans, and sessions without touching hooks, views, or CLI commands.
-  feature     hooks review steps cost worker ui ui_parts ui_charts ui_shell how query graph planedit
+  feature     deploymode release groups hooks review steps cost worker ui ui_parts ui_charts ui_shell how query graph planedit
               planwrite reqremove stepremove blockview docview take land deploy deprepos checks reviews push seats
               modelpage planfiles plansync managedplan health_command health_reporting health_calibration health_measure projectdata
               toolchain uninstall detach attachstore plancompact
@@ -36,6 +36,7 @@ LAYERS = {'parse': 0, 'agents': 0, 'commitmsg': 0, 'bigfiles': 0, 'health': 0, '
           'quota': 0, 'data_paths': 0, 'sessiontree': 0, 'blockview': 2, 'docview': 2, 'toolchain': 2, 'uninstall': 2,
           'reqremove': 2, 'stepremove': 2, 'detach': 2, 'gitrefs': 0, 'planindex': 1, 'deploylist': 1,
           'attachments': 1, 'inboxcard': 1, 'attachstore': 2, 'plancompact': 2, 'oscompat': 0, 'oscompat_win': 0,
+          'delivery': 1, 'groups': 2, 'release': 2, 'deploymode': 2,
           'board': 3, 'cli': 3, 'plancommand': 3, 'attachcommand': 3, '__main__': 3}
 NAMES = ['standalone', 'data', 'feature', 'entry']
 # Allowed (module, part) edges within the standalone layer: health uses its split parts,

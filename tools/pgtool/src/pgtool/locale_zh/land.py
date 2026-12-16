@@ -1,6 +1,7 @@
 """Simplified Chinese messages for pgtool.land."""
 
 MESSAGES = {
+    'After merging, check affected packages and version tags before archival': '合并后按受影响的发布目标和版本标签判断能否归档',
     '"%s" (%s)': '「%s」(%s)',
     ', ': '、',
     (
@@ -57,7 +58,7 @@ MESSAGES = {
         '     没有 origin/<主干> 时直接合进本地主干。主干已有检出时要求检出干净，并一起快进。\n'
         '  7. 删依赖检出。远端模式还会删远端分支。pg 开的工作副本和本地分支一起删，别处开的留到归档工作区。放锁\n'
         '停下了照打印的「下一步」办，修好重跑同一条命令：已经合上的仓库只清理，只做没做完的。\n'
-        '各分支都合上且无需上线时（仓库不上线或空树合并），显示「已完成」并收口一次（同 pg plan tidy）。收口没成只提醒，合并仍返回 0。\n'
+        '各分支都合上且无需部署时（仓库不部署或空树合并），显示「已完成」并收口一次（同 pg plan tidy）。收口没成只提醒，合并仍返回 0。\n'
         '--dry-run 根据本机已有的 Git 引用预览各仓库的操作。\n'
         '\n'
         '读的配置键：\n'
@@ -330,7 +331,7 @@ MESSAGES = {
         'After merging, inspect the merge commits: Complete when no branch requires deployment, Merged when file '
         'changes need deployment'
     ): (
-        '都合上以后按合并提交判断：各分支均无需上线时记「已完成」，有文件改动要上线时记「已合并」'
+        '都合上以后按合并提交判断：各分支均无需部署时记「已完成」，有文件改动要部署时记「已合并」'
     ),
     'Finished merging "{title}"': '合完了「{title}」',
     '  {repo} branch {branch}: {value}': '  {repo} 分支 {branch}：{value}',

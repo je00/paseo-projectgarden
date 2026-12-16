@@ -1,9 +1,7 @@
 # -*- coding: utf-8 -*-
-"""上线命令。自动的按组跑命令、打标记，手工的上完用 --mark。上线方式和命令流程见 spec「上线」。"""
-import argparse
+"""部署命令。自动的按组跑命令、打标记，手工的上完用 --mark。部署方式和命令流程见 spec「部署」。"""
 import contextlib
 import datetime
-import json
 import os
 import shlex
 import sys
@@ -11,57 +9,38 @@ import sys
 from . import clock
 from . import core as C
 from . import data_paths as D
-from . import gitrefs as G
+from . import gitrefs as G, githistory as GH, delivery as DV
 from . import land as L
 from . import layout as A
-from . import parse as P
-from . import managedplan as MP
-from . import planfiles as PF
-from . import planstore as PS
 from . import planwrite as W
 from .githistory import merge_rows
 from .progress import run_logged, say, tail
-from .i18n import translator, using
+from .i18n import translator
 
 
 t = translator(__name__)
 
-USAGE = (
-    'Usage: pg deploy [--dry-run] or pg deploy --mark <commit> [--repo <repository>] [--dry-run] (see pg deploy '
-    '--help)'
-)
+USAGE = 'Usage: pg deploy [--mark <commit> [--repo <repository>]] [--local | --shared] [--dry-run] (see pg deploy --help)'
 HELP = (
-    'pg deploy [--dry-run]\n'
-    'pg deploy --mark <commit> [--repo <repository>] [--dry-run]\n'
+    'pg deploy [--local | --shared] [--dry-run]\n'
+    'pg deploy --mark <commit> [--repo <repository>] [--local | --shared] [--dry-run]\n'
     '\n'
-    'Deploy main, tag deployed commits, and archive completed plan entries.\n'
+    'Deploy main and archive completed steps. Each deployment group runs its lead\n'
+    "repository's command under the merge locks. Only file changes since the last\n"
+    'deployment trigger a run. Logs go to deploy-logs/. Retry after fixing failures.\n'
+    'Successful groups keep their records and skip unchanged commits on retry.\n'
     '\n'
-    'Process deployment groups in repos order. A repository that runs a deployment command is grouped with its '
-    'followers.\n'
-    '  1. Check for file changes since the latest deploy/* tag on main. Empty commits do not trigger deployment.\n'
-    '  2. Acquire the merge locks for the group, reporting once a minute while waiting.\n'
-    '  3. Fetch main when origin is configured. Where origin tracks main, fetch deployment tags and retry pushing '
-    'local deployment tags.\n'
-    '  4. Fast-forward each shared checkout and run the configured command in the lead repository. Progress is '
-    'reported once a minute and output is saved in deploy-logs/.\n'
-    '  5. On success, create UTC deploy/YYYYMMDD-HHMMZ tags and push them where origin tracks main. Reuse tags '
-    'created by the deployment command.\n'
-    '  6. Run pg plan tidy and report the commits, tags, and archived steps.\n'
-    'If a command fails, report the log and next steps. Tags from successful groups remain and those groups are '
-    'skipped on retry unless they have new changes.\n'
+    '--local records this run only on this machine. --shared uses refs/pg/deploy/\n'
+    'and pushes where origin tracks main. Otherwise each repository uses its own\n'
+    'deploy_scope. Older configurations without a scope keep deploy/* tags.\n'
+    'Use pg deploy mode set to save a scope and pg deploy mode --help for settings.\n'
     '\n'
-    '--mark <commit> tags a manually deployed commit on main and tidies the plan. --repo '
-    'defaults to the primary repository.\n'
-    '--dry-run fetches and previews commits and steps. Projects with no deployment exit immediately.\n'
-    'pg deploy mode --help explains deployment settings and the manual deployment template.\n'
+    '--mark records a manual deployment on main, defaulting to the primary repository.\n'
+    '--dry-run fetches and previews commits and steps without recording a deployment.\n'
+    'A step needing release stays open until every affected target has a version tag.\n'
     '\n'
-    'Settings: deploy and repos[].deploy select a command (with quoted {commit} and {root}), follow a repository '
-    '({"with": "<repository>"}), use DEPLOY.md ({"manual": true}), or finish at merge (true). Also reads repos[].path,'
-    ' label, land_wait_minutes (default 30), and gated (first entry is main).\n'
-    '\n'
-    'Exit status: 0 success, no changes, or deployment disabled; 1 command failed, lock timed out, or archival failed;'
-    ' 2 invalid usage or configuration, no automatic group, shared checkout unavailable, or commit off main; 3 remote '
-    'Git error or missing local repository'
+    'Exit codes are 0 for success, 1 for execution, lock or archival failure,\n'
+    '2 for usage or precondition errors and 3 for Git or repository errors.'
 )
 TRIES = 3       # 推标记撞上同名的，换名重推最多几回
 
@@ -71,7 +50,7 @@ def help_text():
 
 
 def tag_name(now, taken):
-    """这一分钟（UTC「年月日-时分Z」）的上线标记名：已经有了（别的提交）加 -2、-3……"""
+    """这一分钟（UTC「年月日-时分Z」）的部署标记名：已经有了（别的提交）加 -2、-3……"""
     base = 'deploy/' + now
     n = 2
     name = base
@@ -84,17 +63,38 @@ def stamp():
     return datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d-%H%MZ')
 
 
-def last(shared, top):
-    """top 的历史上最近的上线标记 -> (名字, 提交)；没有是 (None, None)。"""
-    p = L.git(shared, 'describe', '--tags', '--match', 'deploy/*', '--abbrev=0', top)
-    if p.returncode:
+def recorded(it):
+    return DV.read_markers(C.MANAGED.state).get(it['repo'], ())
+
+
+def last(it, top):
+    history = list(GH.markers(it['shared'], top))
+    local = sorted(recorded(it), key=lambda item: C.deploy_key(*item[:2]), reverse=True)
+    for entry in local:
+        if L.contains(it['shared'], entry[2], top):
+            history.append(entry)
+            break
+    if not history:
         return None, None
-    name = p.stdout.strip()
-    return name, L.rev(shared, 'refs/tags/' + name)
+    ref, _, sha = max(history, key=lambda item: C.deploy_key(*item[:2]))
+    return GH.marker_name(ref), sha
+
+
+def remote(it):
+    return it['scope'] != 'local' and it['ref'].startswith(G.ORIGIN_HEADS)
+
+
+def namespace(it):
+    return 'refs/pg/' if it['scope'] == 'shared' else 'refs/tags/'
+
+
+def push_marker(it, ref):
+    lease = ['--force-with-lease=' + ref + ':'] if it['scope'] == 'shared' else []
+    return L.git(it['shared'], 'push', '-q', *lease, 'origin', ref)
 
 
 def news(it, base, top):
-    """主干上自上次上线以来有文件改动的提交数。"""
+    """主干上自上次部署以来有文件改动的提交数。"""
     rng = '%s..%s' % (base, top) if base else top
     p = L.git(it['shared'], 'log', '--first-parent', '--diff-merges=first-parent', '--no-renames',
               '--format=%x00%H', '--name-only', '-z', rng, '--')
@@ -122,7 +122,7 @@ def layout_now():
 
 
 def steps(done, plan):
-    """上线的分支 [(仓库, 分支)] 对上登记的步 -> (步的名字, 对不上的分支)。"""
+    """部署的分支 [(仓库, 分支)] 对上登记的步 -> (步的名字, 对不上的分支)。"""
     lookup = {branch: step for step in plan.steps.values() for branch in C.layout_branches(step)}
     hit, seen, stray = [], set(), []
     for repo, branch in done:
@@ -136,7 +136,7 @@ def steps(done, plan):
 
 
 def say_steps(names, done, plan, roles):
-    """列出收口的步和部分仓库刚上线的分支。"""
+    """列出收口的步和部分仓库刚部署的分支。"""
     if names is None:
         hit, stray = steps(done, plan)
         say(t(
@@ -157,8 +157,7 @@ def say_steps(names, done, plan, roles):
     left = [C.tag(rp) + b for rp, b in done if (rp, b) not in branches]
     if left:
         say(t(
-            'Deployed branches whose steps are still open: {items} (other repositories remain undeployed or the branch is '
-            'unregistered)',
+            'Deployed branches whose steps are still open: {items} (pending deployment, release or registration)',
             items=t(', ').join(left),
         ))
 
@@ -166,9 +165,9 @@ def say_steps(names, done, plan, roles):
 def fetch(it, *, tags=True):
     L.fetch(it['shared'], tags=False)
     it['ref'] = G.main_ref(it['shared'], L.main_name())
-    if not tags or not it['ref'].startswith(G.ORIGIN_HEADS):
+    if not tags or not remote(it):
         return
-    p = L.git(it['shared'], 'fetch', '-q', 'origin', '+refs/tags/deploy/*:refs/tags/deploy/*')
+    p = L.git(it['shared'], 'fetch', '-q', '--no-tags', 'origin', *DV.marker_specs(it['scope']))
     if p.returncode:
         raise L.Stop(t(
             'Could not fetch deployment tags ({shared}): {error}',
@@ -177,37 +176,40 @@ def fetch(it, *, tags=True):
 
 
 def repush(it, top):
-    """本机有、远端没有、指的提交在主干里的上线标记（上次推标记没推上）：补推。"""
+    """本机有、远端没有、指的提交在主干里的部署标记（上次推标记没推上）：补推。"""
     shared = it['shared']
-    remote = {l.split()[1] for l in L.git(shared, 'ls-remote', 'origin', 'refs/tags/deploy/*').stdout.splitlines() if l.strip()}
-    for line in L.git(shared, 'for-each-ref', '--format=%(refname) %(objectname) %(*objectname)', 'refs/tags/deploy/').stdout.splitlines():
+    remote = {l.split()[1] for l in L.git(shared, 'ls-remote', 'origin', namespace(it) + 'deploy/*').stdout.splitlines() if l.strip()}
+    for line in L.git(shared, 'for-each-ref', '--format=%(refname) %(objectname) %(*objectname)', namespace(it) + 'deploy/').stdout.splitlines():
         ref, sha = line.split()[0], line.split()[-1]
         if ref in remote or not L.contains(shared, sha, top):
             continue
-        p = L.git(shared, 'push', '-q', 'origin', ref)
+        p = push_marker(it, ref)
         if p.returncode:
             raise L.Stop(t(
                 'Could not retry pushing deployment tag {ref}: {error}',
-                ref=ref[len('refs/tags/'):], error=(p.stderr or p.stdout).strip()[-300:],
+                ref=GH.marker_name(ref), error=(p.stderr or p.stdout).strip()[-300:],
             ), 3)
-        say(t('Pushed previously unpushed deployment tag {ref} ({sha})', ref=ref[len('refs/tags/'):], sha=sha[:8]))
+        say(t('Pushed previously unpushed deployment tag {ref} ({sha})', ref=GH.marker_name(ref), sha=sha[:8]))
 
 
 def deployment_tags(it, sha):
-    """找出当前模式下指向 sha 的上线标记，最近的在后。"""
-    if it['ref'].startswith(G.ORIGIN_HEADS):
+    """找出当前模式下指向 sha 的部署标记，最近的在后。"""
+    if it['scope'] == 'local':
+        names = [ref for ref, _, head in recorded(it) if head == sha]
+    elif remote(it):
         names = set()
-        for line in L.git(it['shared'], 'ls-remote', 'origin', 'refs/tags/deploy/*').stdout.splitlines():
+        for line in L.git(it['shared'], 'ls-remote', 'origin', namespace(it) + 'deploy/*').stdout.splitlines():
             parts = line.split()
             if len(parts) == 2 and parts[0] == sha:
-                names.add(parts[1].removeprefix('refs/tags/').removesuffix('^{}'))
+                names.add(GH.marker_name(parts[1]).removesuffix('^{}'))
     else:
-        names = L.git(it['shared'], 'tag', '--points-at', sha, '--list', 'deploy/*').stdout.splitlines()
+        names = [GH.marker_name(ref) for ref, _, head in GH.markers(it['shared'])
+                 if ref.startswith(namespace(it)) and head == sha]
     return sorted(names, key=lambda n: (C.deploy_key(n, 0), n))
 
 
 def ready(it, top):
-    """上线命令在共用检出里跑：先让它到 top（在主干上、干净的快进过去）；到不了停下。"""
+    """部署命令在共用检出里跑：先让它到 top（在主干上、干净的快进过去）；到不了停下。"""
     shared, m = it['shared'], L.main_name()
     if L.git(shared, 'symbolic-ref', '-q', '--short', 'HEAD').stdout.strip() != m:
         raise L.Stop(t('Deployment needs shared checkout {shared} on {m}. Switch to {m} and rerun pg deploy', shared=shared, m=m), 2)
@@ -245,28 +247,39 @@ def run(lead, fresh):
 
 
 def put_tag(it, top):
-    """在 top 打上线标记。远端模式会推送，遇同名冲突时取远端并换名重试。"""
+    """在 top 打部署标记。远端模式会推送，遇同名冲突时取远端并换名重试。"""
     shared = it['shared']
     for _ in range(TRIES):
-        taken = set(L.git(shared, 'for-each-ref', '--format=%(refname:short)', 'refs/tags/deploy/').stdout.split())
+        taken = {GH.marker_name(ref) for ref, _, _ in GH.markers(shared)}
+        taken.update(GH.marker_name(ref) for ref, _, _ in recorded(it))
         name = tag_name(stamp(), taken)
-        p = L.git(shared, 'tag', name, top)
+        if it['scope'] == 'local':
+            DV.save_markers(C.MANAGED.state, it['repo'], [(name, int(C.deploy_key(name, 0)[0]), top)])
+            return name
+        ref = namespace(it) + name
+        p = L.git(shared, 'update-ref', ref, top, '') if it['scope'] else L.git(shared, 'tag', name, top)
         if p.returncode:
             raise L.Stop(t(
                 'Could not create deployment tag {name}: {error}',
                 name=name, error=(p.stderr or p.stdout).strip()[-300:],
             ), 3)
-        if not it['ref'].startswith(G.ORIGIN_HEADS):
+        if not remote(it):
             return name
-        p = L.git(shared, 'push', '-q', 'origin', 'refs/tags/' + name)
+        p = push_marker(it, ref)
         if p.returncode == 0:
             return name
-        L.git(shared, 'tag', '-d', name)
+        L.git(shared, 'update-ref', '-d', ref, top)
         fetch(it)
     raise L.Stop(t(
         'Deployment tag push was rejected on all {TRIES:d} attempts: {error}',
         TRIES=TRIES, error=(p.stderr or p.stdout).strip()[-300:],
     ), 3)
+
+
+def marker_message(it, name, sha):
+    if it['scope'] == 'local':
+        return t('Recorded deployment on this machine for {repo}, {name} ({sha})', repo=it['repo'], name=name, sha=sha[:8])
+    return t('Recorded deployment for {repo} at refs/pg/{name} ({sha})', repo=it['repo'], name=name, sha=sha[:8])
 
 
 def locks(g, what, minutes):
@@ -284,10 +297,10 @@ def locks(g, what, minutes):
 
 
 def look(it):
-    """读主干头、上次上线和新提交数。"""
+    """读主干头、上次部署和新提交数。"""
     it['head'] = L.rev(it['shared'], it['ref'])
     if it['head']:
-        it['base_tag'], it['base'] = last(it['shared'], it['head'])
+        it['base_tag'], it['base'] = last(it, it['head'])
         it['new'] = news(it, it['base'], it['head'])
 
 
@@ -301,7 +314,7 @@ def ship(g, minutes):
             if not it['head']:
                 say(t('{repo} has no main branch commit ({ref}). Skipping', repo=it['repo'], ref=it['ref']))
                 continue
-            if it['ref'].startswith(G.ORIGIN_HEADS):
+            if remote(it):
                 repush(it, it['head'])
             if not it['new']:
                 say(t('{repo}: no new commits. Skipping', repo=it['repo']))
@@ -336,8 +349,11 @@ def ship(g, minutes):
             else:
                 it['tag'] = put_tag(it, it['head'])
                 message = ('Created and pushed deployment tag for {repo}, {tag} ({it3})'
-                           if it['ref'].startswith(G.ORIGIN_HEADS) else 'Created local deployment tag for {repo}, {tag} ({it3})')
-                say(t(message, repo=it['repo'], tag=it['tag'], it3=it['head'][:8]))
+                           if remote(it) else 'Created local deployment tag for {repo}, {tag} ({it3})')
+                if it['scope']:
+                    say(marker_message(it, it['tag'], it['head']))
+                else:
+                    say(t(message, repo=it['repo'], tag=it['tag'], it3=it['head'][:8]))
             it['merged'] = branches(it, it['base'], it['head'])
 
 
@@ -352,163 +368,13 @@ def next_steps(log):
     ))
 
 
-# ---------- 配上线方式 ----------
-
-MODE_LABELS = {'auto': 'automatic', 'manual': 'manual', 'none': 'no deployment'}
-
-
-def _show_mode():
-    deployment = C.deploy_config()
-    labels = {'run': MODE_LABELS['auto'], 'unset': 'unset', **MODE_LABELS}
-    for repo, role in deployment['roles'].items():
-        if role.startswith('with:'):
-            label = t('automatic (follows {role})', role=role.removeprefix('with:'))
-        else:
-            label = t(labels[role])
-        say(t('%s: %s') % (repo, label))
-    if deployment['bad']:
-        L.die(t('Invalid deployment configuration:\n') + '\n'.join(deployment['bad']))
-
-
-def _mode_repo(repos, value):
-    name = P.deploy_repo(repos, value)
-    if name is None:
-        L.die(t('Repository "{value}" not found. Use its name or label', value=value))
-    return name
-
-
-def _automatic_setting(args, repo, repos, current_roles):
-    command = args.command
-    if command is not None and not command.strip():
-        L.die(t('Deployment command is empty. Supply it with --command <command>'))
-    if args.follow is None:
-        if command is None:
-            L.die(t(
-                'Automatic deployment requires --command <command> or --with <repository> to follow a repository with a command',
-            ))
-        if repo is not None:
-            return command
-        if len(repos) != 1:
-            L.die(t(
-                'For a project with several repositories, use --with <repository> to select the one that runs the default '
-                'deployment command',
-            ))
-        lead = repos[0]['name']
-    else:
-        if repo is not None and command is not None:
-            L.die(t('For a single repository setting, choose either --command or --with'))
-        lead = _mode_repo(repos, args.follow)
-    if lead == repo:
-        L.die(t('Repository {repo} cannot follow itself. Configure its deployment command with --command <command>', repo=repo))
-    if command is not None:
-        next(r for r in repos if r['name'] == lead)['deploy'] = command
-    elif current_roles.get(lead) != 'run':
-        L.die(t(
-            'Repository {lead} has no deployment command. Configure it first with pg deploy mode set auto --repo {quoted} '
-            '--command <command>',
-            lead=lead, quoted=shlex.quote(lead),
-        ))
-    return {'with': args.follow if args.follow is not None else lead}
-
-
-def _mode_change(args, raw):
-    if args.mode != 'auto' and (args.command is not None or args.follow is not None):
-        L.die(t('--command and --with require auto mode'))
-    before = json.dumps(raw, ensure_ascii=False, indent=2)
-    cfg = C.defaults(raw, C.ROOT)
-    repos = cfg['repos']
-    current = C.deploy_config(cfg)
-    repo = _mode_repo(repos, args.repo) if args.repo is not None else None
-    if args.mode == 'auto':
-        value = _automatic_setting(args, repo, repos, current['roles'])
-    else:
-        value = {'manual': True} if args.mode == 'manual' else True
-    if repo is not None:
-        next(r for r in repos if r['name'] == repo)['deploy'] = value
-    else:
-        raw['deploy'] = value
-    if repo is not None or (args.mode == 'auto' and args.command is not None):
-        raw['repos'] = repos
-
-    deployment = C.deploy_config(C.defaults(raw, C.ROOT))
-    problems = [p for p in deployment['bad'] if p not in current['bad']]
-    if args.mode == 'manual':
-        affected = [repo] if repo is not None else [r['name'] for r in repos if 'deploy' not in r]
-        if any(deployment['roles'][name] != 'manual' for name in affected):
-            problems = deployment['bad']
-    if problems:
-        L.die(t('Invalid deployment configuration:\n') + '\n'.join(problems))
-    after = json.dumps(raw, ensure_ascii=False, indent=2)
-    return repo, after + '\n' if after != before else None
-
-
-def _set_mode(args):
-    rc = 0
-    project = C.MANAGED
-    with W.Lock(W.Repo()):
-        PF.recover(project)
-        PF.require_idle(project)
-        base = PF.verify_head(project)
-        files = PF.tree(project, base)
-        repo, after = _mode_change(args, json.loads(files['config.json']))
-        if after is not None:
-            rc = MP.outcome(MP.commit(project, base, files, {'config.json': after}, t('docs(plan): set deployment mode\n')))
-    scope = t('Project default') if repo is None else t('Repository {repo} ', repo=repo)
-    say(t('{scope} set to {MODE_LABELS}', scope=scope, MODE_LABELS=t(MODE_LABELS[args.mode])))
-    return rc
-
-
-def mode_parser():
-    parser = argparse.ArgumentParser(prog='pg deploy mode', description=t('View or configure deployment mode.'))
-    actions = parser.add_subparsers(dest='action', required=True)
-    actions.add_parser('show', help=t('Show the effective deployment mode for each repository'))
-    setter = actions.add_parser('set', help=t('Configure deployment mode'), allow_abbrev=False,
-                                description=t(
-                                    'Set the project default when no repository is specified. Repository settings take '
-                                    'precedence.',
-                                ))
-    setter.add_argument('mode', choices=MODE_LABELS, help=t('auto for automatic, manual for manual, none for no deployment'))
-    setter.add_argument('--repo', metavar=t('repository'), help=t('Name or label of the repository to configure'))
-    setter.add_argument('--command', metavar=t('command'), help=t('Command for automatic deployment'))
-    setter.add_argument('--with', dest='follow', metavar=t('repository'),
-                        help=t(
-                            'Repository that runs the automatic deployment command. Required when setting the default for '
-                            'multiple repositories',
-                        ))
-    actions.add_parser('template', help=t('Print a blank template to complete and save as DEPLOY.md in the repository root'))
-    return parser, actions.choices
-
-
-def mode(argv, config):
-    parser, _ = mode_parser()
-    args = parser.parse_args(argv)
-    try:
-        if args.action == 'template':
-            if config:
-                C.load_config(config, read_only=True)
-            lang = PS.project_language(C.CFG.get('language') if config else None)
-            with using(lang):
-                print(t('# Deployment instructions\n') + ''.join('\n## %s\n' % title for title in P.DEPLOY_SECTIONS[lang]),
-                      end='')
-            return
-        if not config:
-            L.die(t('Project configuration not found. Run from a registered project or use --config <path>'))
-        C.load_config(config)
-        if args.action == 'show':
-            _show_mode()
-        else:
-            return _set_mode(args)
-    except (OSError, ValueError) as e:
-        L.die(t('Could not read or write project configuration ({e})', e=e))
-
-
 # ---------- 入口 ----------
 
 def items(deployment):
-    """各自动仓库及分组，按配置先后。参与上线的仓库不在本机时停下。"""
+    """各自动仓库及分组，按配置先后。参与部署的仓库不在本机时停下。"""
     roles = deployment['roles']
     auto = {name for group in deployment['groups'] for name in group}
-    its = {n: {'repo': n, 'shared': path, 'role': roles[n], 'cmd': C.repo_cfg(n).get('deploy'),
+    its = {n: {'repo': n, 'shared': path, 'scope': DV.scope(C.CFG, C.repo_cfg(n)), 'role': roles[n], 'cmd': C.repo_cfg(n).get('deploy'),
                'head': '', 'new': 0, 'tag': None, 'own': False, 'base': None, 'base_tag': None, 'merged': []}
            for n, path in C.REPOS if n in auto}
     missing = [n for n, it in its.items() if not it['shared'] or not os.path.isdir(it['shared'])]
@@ -518,10 +384,12 @@ def items(deployment):
 
 
 def how(it):
-    """上线完了那几行里一个仓库怎么上的。"""
+    """部署完了那几行里一个仓库怎么部署的。"""
     if not it['tag']:
         return t('no new commits, skipped')
     way = t('ran the deployment command') if it['role'] == 'run' else t('deployed with the command for {it}', it=it['role'][len('with:'):])
+    if it['scope']:
+        return marker_message(it, it['tag'], it['head'])
     return t(
         'commit {it}, tag {tag} ({way}{value})',
         it=it['head'][:8], tag=it['tag'], way=way, value=t(', tag created by the deployment command') if it['own'] else '',
@@ -568,7 +436,7 @@ def preview(groups):
             'Acquire merge lock ({items}). Wait up to {wait:g} minutes if held',
             items=t(', ').join(str(D.checked_path(L.state_dir(), D.land_lock(it['repo']))) for it in g), wait=wait,
         )]
-        remotes = [it['repo'] for it in g if it['ref'].startswith(G.ORIGIN_HEADS)]
+        remotes = [it['repo'] for it in g if remote(it) and not it['scope']]
         if remotes:
             steps_.append(t('Fetch remote main and deployment tags for {items} and retry pushing local deployment tags',
                             items=t(', ').join(remotes)))
@@ -583,10 +451,17 @@ def preview(groups):
               items=t(', ').join(it['shared'] for it in g if it['head']), L=L.main_name()),
             t('Run {cmd} in {shared} (substitute {{commit}} with {value}). Stop on failure before tagging or archival',
               shared=lead['shared'], cmd=lead['cmd'], value=(lead['head'] or '?')[:8]),
-            t('Create deploy/YYYYMMDD-HHMMZ tags for {names}. Reuse tags made by the deployment command for '
-              'the same commit. Add -2 if the minute is taken', names=names),
         ])
-        pushed = [it['repo'] for it in fresh if it['ref'].startswith(G.ORIGIN_HEADS)]
+        old = [it['repo'] for it in fresh if not it['scope']]
+        if old:
+            steps_.append(t('Create deploy/YYYYMMDD-HHMMZ tags for {names}. Reuse tags made by the deployment command for '
+                            'the same commit. Add -2 if the minute is taken', names=t(', ').join(old)))
+        for it in fresh:
+            if it['scope'] == 'local':
+                steps_.append(t('Record {repo} on this machine only', repo=it['repo']))
+            elif it['scope'] == 'shared':
+                steps_.append(t('Record {repo} under refs/pg/deploy/ and share when tracking origin', repo=it['repo']))
+        pushed = [it['repo'] for it in fresh if remote(it) and not it['scope']]
         if pushed:
             steps_.append(t('Push deployment tags for {items}', items=t(', ').join(pushed)))
         for i, s in enumerate(steps_, 1):
@@ -614,7 +489,7 @@ def finish(rc):
 
 
 def mark(commit, repo, dry, roles):
-    """给指定仓库的主干提交打上线标记并收口。默认标记主仓库，远端模式会推送标签。"""
+    """给指定仓库的主干提交打部署标记并收口。默认标记主仓库，远端模式会推送标签。"""
     name = next((n for n, _ in C.REPOS if repo in (n, C.LABELS.get(n))), None) if repo else C.primary()
     if not name:
         L.die(t('Repository "{repo}" not found. Use the name or label from repos', repo=repo), 2)
@@ -624,7 +499,7 @@ def mark(commit, repo, dry, roles):
     shared = dict(C.REPOS)[name]
     if not shared or not os.path.isdir(shared):
         L.die(t('Cannot tag deployment: repository {name} is unavailable locally (repos[].path)', name=name), 3)
-    it = {'repo': name, 'shared': shared}
+    it = {'repo': name, 'shared': shared, 'scope': DV.scope(C.CFG, C.repo_cfg(name))}
     try:
         with contextlib.ExitStack() if dry else locks([it], t('Tag deployment'), float(C.CFG.get('land_wait_minutes', 30))):
             fetch(it, tags=not dry)
@@ -638,22 +513,25 @@ def mark(commit, repo, dry, roles):
                 ), 2)
             have = deployment_tags(it, sha)
             if dry:
-                message = ('would receive a pushed deploy/YYYYMMDD-HHMMZ tag' if it['ref'].startswith(G.ORIGIN_HEADS)
+                message = ('would receive a pushed deploy/YYYYMMDD-HHMMZ tag' if remote(it)
                            else 'would receive a local deploy/YYYYMMDD-HHMMZ tag')
+                if it['scope']:
+                    message = 'would be recorded on this machine' if it['scope'] == 'local' else 'would be recorded in refs/pg/deploy/'
                 say(t(
                     'pg deploy --mark --dry-run previews commit {sha} in {name}, which {value}. Planned close-out uses pg plan tidy',
                     name=name, sha=sha[:8], value=t('already has deployment tag {have}', have=have[-1]) if have else t(message),
                 ))
                 return 0
-            base_tag, base = last(shared, sha)
+            base_tag, base = last(it, sha)
             if have:
                 say(t('Commit {sha} in {name} already has deployment tag {have}', name=name, sha=sha[:8], have=have[-1]))
             else:
                 tag = put_tag(it, sha)
                 message = ('Created and pushed deployment tag {tag} for {name} commit {sha} (last deployment {base_tag})'
-                           if it['ref'].startswith(G.ORIGIN_HEADS) else
+                           if remote(it) else
                            'Created local deployment tag {tag} for {name} commit {sha} (last deployment {base_tag})')
-                say(t(message, name=name, sha=sha[:8], tag=tag, base_tag=base_tag or t('none')))
+                say(marker_message(it, tag, sha) if it['scope'] else
+                    t(message, name=name, sha=sha[:8], tag=tag, base_tag=base_tag or t('none')))
             merged = branches(it, base, sha) if base != sha else []
     except L.Stop as e:
         L.die(e.msg, e.code)
@@ -665,24 +543,30 @@ def mark(commit, repo, dry, roles):
 def opts(args):
     """-> (dry, --mark 的提交, --repo)。不认的停下。"""
     dry, commit, repo, rest = False, None, None, list(args)
+    override = None
     while rest:
         a = rest.pop(0)
         if a == '--dry-run':
             dry = True
+        elif a in ('--local', '--shared') and not override:
+            override = a[2:]
         elif a in ('--mark', '--repo') and rest and not rest[0].startswith('-'):
             commit, repo = (rest.pop(0), repo) if a == '--mark' else (commit, rest.pop(0))
         else:
             L.die(t(USAGE))
     if repo and not commit:
         L.die(t(USAGE))
-    return dry, commit, repo
+    return dry, commit, repo, override
 
 
 def main(args):
     if '-h' in args or '--help' in args:
         print(help_text())
         return 0
-    dry, commit, repo = opts(args)
+    dry, commit, repo, override = opts(args)
+    if override:
+        for row in C.CFG['repos']:
+            row['deploy_scope'] = override
     if not dry:
         W.fetch(W.Repo())
     deployment = C.deploy_config()
@@ -717,7 +601,7 @@ def main(args):
     shipped = [it for it in its if it['tag']]
     if not shipped:
         say(t('No new commits to deploy'))
-        return 0
+        return 0 if DV.release_flags(C.CFG)['no_release'] else finish(W.auto_tidy()[0])
     rc, ids = W.auto_tidy()
     say(t('Deployment complete:'))
     for it in its:

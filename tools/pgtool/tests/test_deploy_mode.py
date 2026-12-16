@@ -98,6 +98,11 @@ class DeployModeCommand(unittest.TestCase):
                        'steps/cart.md': step_file('cart', 'Cart', req='shop', scope=['cart/'])},
                       repos=[{'name': 'app', 'path': '.', 'deploy': 'true'}])
         run = lambda *args: p.pg(*args, check=True).stdout
+        config = Path(p.plan_path('config.json'))
+        before = config.read_text()
+        config.write_text(json.dumps(dict(json.loads(before), release={'mode': 'manual'})))
+        self.assertNotEqual(p.pg('plan', 'push', 'config.json').returncode, 0)
+        config.write_text(before)
         run('release', 'mode', 'set', 'manual')
         run('release', 'target', 'set', 'api', '--prefix', 'api-v', '--path', 'cart/')
         run('release', 'target', 'set', 'ui', '--prefix', 'ui-v', '--path', '**/*.js', '--primary')
@@ -117,6 +122,10 @@ class DeployModeCommand(unittest.TestCase):
         info = board()
         self.assertEqual(info['overview']['waiting_count'], 0)
         self.assertEqual(info['rows'][0]['stage'], 'release')
+        detail = json.loads(run('step-data', 'cart'))
+        self.assertEqual([s['state'] for s in detail['track']][-3:], ['merged', 'deployed', 'live'])
+        self.assertTrue(detail['deployed_on'])
+        self.assertIsNone(detail['released_on'])
         details = info['project_details'][0]
         self.assertEqual(details['deploy_list']['total'], 0)
         self.assertEqual(details['release_list']['total'], 1)
@@ -133,6 +142,7 @@ class DeployModeCommand(unittest.TestCase):
         req = info['project_details'][0]['requirements'][0]
         self.assertEqual([r['tag'] for r in req['releases']], ['api-v1', 'ui-v2'])
         self.assertEqual(req['version'], 'v2')
+        self.assertEqual({r['tag'] for r in json.loads(run('project-data'))['releases']}, {'api-v1', 'ui-v2'})
         run('deploy', 'mode', 'set', 'auto', '--command', 'true', '--shared')
         p.commit(p.root, 'notes', 'change', 'docs: change')
         p.git(p.root, 'push', '-q', 'origin', 'main')

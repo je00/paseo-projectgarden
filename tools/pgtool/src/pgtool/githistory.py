@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""更新 Git 镜像，从 Git 历史取代码量、合并点、上线标记和合并流。"""
+"""更新 Git 镜像，从 Git 历史取代码量、合并点、部署标记和合并流。"""
 import datetime
 import json
 import os
@@ -379,12 +379,28 @@ def flow(repos, events):
 RefFacts = namedtuple('RefFacts', 'head heads open merged tags prefix main')
 
 
-def ref_facts(dirp, prefix='', main='', *, branch=None, plan_only=False):
-    """一次读主干、分支和上线标记，一次读已合并的分支。"""
-    branches, tags = {}, []
+DEPLOY_REFS = ('refs/tags/deploy/', 'refs/pg/deploy/')
+
+
+def marker_name(ref):
+    return ref.removeprefix('refs/tags/').removeprefix('refs/pg/')
+
+
+def markers(directory, top=None):
+    fmt = '%(refname)%00%(creatordate:unix)%00%(objectname)%00%(*objectname)'
+    limit = ['--merged', top] if top else []
+    for line in git(directory, 'for-each-ref', *limit, '--format=' + fmt, *DEPLOY_REFS).splitlines():
+        ref, at, sha, peeled = line.split('\0')
+        if at:
+            yield ref, int(at), peeled or sha
+
+
+def ref_facts(dirp, prefix='', main='', *, branch=None, plan_only=False, recorded=()):
+    """一次读主干、分支和部署标记，一次读已合并的分支。"""
+    branches, tags = {}, {(deploy_key(ref, at), sha) for ref, at, sha in recorded}
     fmt = '%00'.join('%(' + atom + ')' for atom in ('refname', 'objectname', '*objectname',
                      'creatordate:unix', 'committerdate:unix', 'objectname:short', 'refname:short', 'subject'))
-    patterns = ['refs/tags/deploy/']
+    patterns = list(DEPLOY_REFS)
     if branch:
         patterns += [GR.ORIGIN_HEADS, GR.LOCAL_HEADS]
     elif prefix:
@@ -393,9 +409,9 @@ def ref_facts(dirp, prefix='', main='', *, branch=None, plan_only=False):
         if not line:
             continue
         ref, sha, peeled, created, committed, short, name, subject = line.split('\0', 7)
-        if ref.startswith('refs/tags/deploy/'):
+        if ref.startswith(DEPLOY_REFS):
             if created:
-                tags.append((deploy_key(name, created), peeled or sha))
+                tags.add((deploy_key(ref, created), peeled or sha))
         else:
             branches[ref] = sha, committed, short, subject
     if branch:
@@ -438,10 +454,26 @@ def branch_no_deploy(rp, b):
     return rp.get('deploy_role') == 'none' or rp.get('merge_of', {}).get(b) in rp.get('empty_merges', {})
 
 
+def branch_releases(rp, b):
+    return rp.get('release_by_merge', {}).get(rp['merge_of'].get(b), ())
+
+
+def awaiting(rp, b):
+    releases = branch_releases(rp, b)
+    if releases and all(item['tag'] for item in releases):
+        return None
+    if not branch_no_deploy(rp, b) and rp['merge_of'][b] not in rp['deployed']:
+        return 'deploy'
+    return 'release' if releases else None
+
+
 def branch_state(rp, b):
     """分支的 Git 状态，照 spec「git 历史的操作」。"""
     if b in rp['merge_of']:
-        return 'done' if branch_no_deploy(rp, b) or rp['merge_of'][b] in rp['deployed'] else 'merged'
+        wait = awaiting(rp, b)
+        if wait == 'release' and not branch_no_deploy(rp, b):
+            return 'deployed'
+        return 'merged' if wait else 'done'
     if b in rp.get('remote_heads', rp.get('open_names', ())) or b in rp.get('local', ()):
         return 'doing'
     return 'unknown'
@@ -463,10 +495,13 @@ def archived_branches(repos, branches):
 
 
 def completion_time(rp, b):
-    """分支完成时刻：不上线的仓库和空树合并取合并时间，其余取第一次上线时间。"""
+    """分支完成时刻：不部署的仓库和空树合并取合并时间，其余取第一次部署时间。"""
     m = rp['merge_of'].get(b)
     if not m:
         return None
+    releases = branch_releases(rp, b)
+    if releases:
+        return max(r['at'] for r in releases) if all(r['tag'] for r in releases) else None
     if m in rp.get('empty_merges', {}):
         return rp['empty_merges'][m]
     if rp.get('deploy_role') == 'none':
@@ -476,7 +511,7 @@ def completion_time(rp, b):
 
 
 def deployed_time(rp, merge):
-    """合并提交第一次进入上线标记的时刻，旧记录取 Git 事实的回退值。"""
+    """合并提交第一次进入部署标记的时刻，旧记录取 Git 事实的回退值。"""
     return _deployment(rp, merge).at
 
 
@@ -485,7 +520,7 @@ StepHistory = namedtuple('StepHistory', 'merged_at deployment branch_commits')
 
 
 def first_deployment(refs, fallback=None):
-    """从包含合并提交的标签里沿用 ref_facts 的排序，取最早的上线。"""
+    """从包含合并提交的标签里沿用 ref_facts 的排序，取最早的部署。"""
     first = min(((deploy_key(name, created), peeled or sha, ref)
                  for ref, name, created, sha, peeled in refs if created), default=None)
     if first is None:
@@ -495,9 +530,14 @@ def first_deployment(refs, fallback=None):
 
 
 def _deployment(rp, merge):
-    fmt = '%(refname)%00%(refname:short)%00%(creatordate:unix)%00%(objectname)%00%(*objectname)'
-    refs = git(rp['dir'], 'for-each-ref', '--contains', merge, '--format=' + fmt, 'refs/tags/deploy/')
-    return first_deployment((line.split('\0') for line in refs.splitlines()), rp.get('deploy_ts'))
+    fmt = '%(refname)%00%(refname)%00%(creatordate:unix)%00%(objectname)%00%(*objectname)'
+    refs = git(rp['dir'], 'for-each-ref', '--contains', merge, '--format=' + fmt, *DEPLOY_REFS)
+    rows = [line.split('\0') for line in refs.splitlines()]
+    for ref, at, sha in sorted(rp.get('recorded', ()), key=lambda r: deploy_key(*r[:2])):
+        if is_ancestor(rp['dir'], merge, sha):
+            rows.append((ref, ref, at, sha, ''))
+            break
+    return first_deployment(rows, rp.get('deploy_ts'))
 
 
 def deployment_cell(deployment, merged_at):
@@ -509,7 +549,7 @@ def deployment_cell(deployment, merged_at):
 
 
 def step_history(repos, branches, worktrees):
-    """一步各分支的非合并提交、合并时刻和上线记录。"""
+    """一步各分支的非合并提交、合并时刻和部署记录。"""
     local = {(w['repo'], w['branch']): w['head'] for w in worktrees}
     commits, merged, deployed = {}, [], []
     missing = Deployment(None, None)
@@ -548,7 +588,7 @@ DEPLOY_NAME = re.compile(r'^deploy/(\d{8}-\d{4})(Z)?(?:-(\d+))?$')
 
 def deploy_minute(name):
     """Decode a UTC tag or a legacy UTC+8 tag, including numbered tags."""
-    match = DEPLOY_NAME.fullmatch(name.removeprefix('refs/tags/'))
+    match = DEPLOY_NAME.fullmatch(marker_name(name))
     if not match:
         return None
     minute, utc, _ = match.groups()
@@ -561,20 +601,20 @@ def deploy_minute(name):
 
 def deploy_key(name, ts):
     """Order deployment tags by instant, then by the numeric suffix."""
-    name = name.removeprefix('refs/tags/')
+    name = marker_name(name)
     minute, match = deploy_minute(name), DEPLOY_NAME.fullmatch(name)
     sequence = (match[3] or '1') if match else '1'
     return minute.timestamp() if minute else int(ts), int(sequence)
 
 
 def deploy_tags(dirp):
-    """仓库里的上线标记 deploy/*，旧的在前（同一分钟按序号，deploy_key）：[(上线时间, 提交)]。时刻从标签名读取，带 Z 为 UTC，旧标签为 UTC+8。
-    名字里读不出的用标记自己的时间（附注标签是打标签的时间，轻量标签只有被标那个提交的时间，可能早于上线）。"""
+    """仓库里的部署标记 deploy/*，旧的在前（同一分钟按序号，deploy_key）：[(部署时间, 提交)]。时刻从标签名读取，带 Z 为 UTC，旧标签为 UTC+8。
+    名字里读不出的用标记自己的时间（附注标签是打标签的时间，轻量标签只有被标那个提交的时间，可能早于部署）。"""
     return ref_facts(dirp).tags
 
 
 def deploy_commit(dirp, prefix_refs):
-    """最近一次上线：仓库里最新的 deploy/* 标记指的提交，和上线时间（deploy_tags）。没有返回 (None, None)。"""
+    """最近一次部署：仓库里最新的 deploy/* 标记指的提交，和部署时间（deploy_tags）。没有返回 (None, None)。"""
     tags = deploy_tags(dirp)
     return (tags[-1][1], int(tags[-1][0])) if tags else (None, None)
 

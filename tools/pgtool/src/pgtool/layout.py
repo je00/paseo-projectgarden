@@ -625,13 +625,19 @@ def branches(step, main_repo, labels=None):
     return list(dict.fromkeys(default + overrides))
 
 
+MERGED = ('merged', 'deployed', 'live')
+
+
 def _cell(step, facts, main_repo, labels):
     if step['in_done']:
         return 'live'
-    states = [facts.get('branches', {}).get('%s:%s' % b, {}).get('state') for b in branches(step, main_repo, labels)]
+    entries = [facts.get('branches', {}).get('%s:%s' % b, {}) for b in branches(step, main_repo, labels)]
+    states = [b.get('state') for b in entries]
     if all(s == 'live' for s in states):
         return 'live'
-    if all(s in ('merged', 'live') for s in states):
+    if all(s in MERGED for s in states):
+        if 'deployed' in states and not any(b['state'] == 'merged' and b.get('awaiting') != 'release' for b in entries):
+            return 'deployed'
         return 'merged'
     if facts.get('claimed') or any(states):
         return 'in-progress'
@@ -692,7 +698,7 @@ def requirement_state(req, cells=()):
         return 'to-clarify'
     if cells and all(c == 'live' for c in cells):
         return 'live'
-    return 'in-development' if any(c in ('in-progress', 'merged', 'live') for c in cells) else 'clarified'
+    return 'in-development' if any(c in ('in-progress', *MERGED) for c in cells) else 'clarified'
 
 
 def states(lay, facts, main_repo, labels=None):
@@ -710,7 +716,7 @@ def states(lay, facts, main_repo, labels=None):
 
 def waiting_after(step, states):
     """按声明顺序给仍未合进主干的前置步短名。"""
-    return [name for name in step['after'] if states['steps'][name][0] not in ('merged', 'live')]
+    return [name for name in step['after'] if states['steps'][name][0] not in MERGED]
 
 
 def step_ref(step):
@@ -742,7 +748,7 @@ def detailed_by(lay, states):
     targets = {step['path']: name for name, step in lay.steps.items() if cells[name][0] == 'needs-details'}
     owners = {}
     active = (step for step in lay.steps.values()
-              if not step['in_done'] and cells[step['name']][0] not in ('merged', 'live'))
+              if not step['in_done'] and cells[step['name']][0] not in MERGED)
     for target, step in _detailing_links(active, targets):
         owners.setdefault(target, []).append(step_ref(step))
     return owners

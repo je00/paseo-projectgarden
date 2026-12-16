@@ -44,10 +44,11 @@ def merged_branch(subj, *, mains=MAINS):
 DEPLOY_HEADINGS = ('Pre-deployment checks', 'Deployment procedure', 'Verification', 'Rollback')
 DEPLOY_SECTIONS = {'en': DEPLOY_HEADINGS, 'zh': tuple(legacy(title) for title in DEPLOY_HEADINGS)}
 DEPLOY_ALIASES = dict(zip(DEPLOY_SECTIONS['zh'], DEPLOY_HEADINGS))
+DEPLOY_ALIASES.update({'上线前查什么': DEPLOY_HEADINGS[0], '怎么上': DEPLOY_HEADINGS[1]})
 
 
 def _deploy_manual_problems(text):
-    """检查仓库根的上线说明，逐节指出缺标题或没有正文。"""
+    """检查仓库根的部署说明，逐节指出缺标题或没有正文。"""
     if text is None:
         return [t('Cannot read DEPLOY.md. Use UTF-8')]
     sections = {}
@@ -78,7 +79,7 @@ def _deploy_manual_problems(text):
 
 
 def deploy_repo(repos, want, exclude=None):
-    """按配置顺序认仓库名或标签，仓库只能跟着其他仓库上线。"""
+    """按配置顺序认仓库名或标签，仓库只能跟着其他仓库部署。"""
     return next((r['name'] for r in repos if r['name'] != exclude and want in (r['name'], r.get('label'))), None)
 
 
@@ -95,7 +96,7 @@ def _deploy_manual(value):
 
 
 def deploy_roles(repos, default=None, manuals=None):
-    """照约定「上线方式」认项目默认、仓库盖写和 DEPLOY.md，给自动上线分组。"""
+    """照约定「部署方式」认项目默认、仓库盖写和 DEPLOY.md，给自动部署分组。"""
     manuals = manuals or {}
     names = [r['name'] for r in repos]
     roles, follows, bad = {}, {}, []
@@ -240,7 +241,7 @@ def owner_branch(fname, branches):
 
 
 MACHINE = None           # 范围里共用的机器或环境写「机器:<名>」
-ROLES = ('planning', 'deploy', 'project management', '规划', '上线', '项目管理')     # 配置没写 roles 时的固定角色：一步一个会话的协调会话；老做法的主线由项目写进 roles
+ROLES = ('planning', 'deploy', 'project management', '规划', '部署', '上线', '项目管理')     # 配置没写 roles 时的固定角色：一步一个会话的协调会话；老做法的主线由项目写进 roles
 
 
 def roles(cfg):
@@ -319,13 +320,14 @@ def resident_planning(name, project=''):
             and session_task(name).casefold() in ('', '当面规划', 'interactive'))
 
 
-DEPLOY_SESSION_NAMES = ('上线', 'deploy')
+DEPLOY_SESSION_NAMES = ('部署', '上线', 'deploy')
 
 SESSION_KINDS = {
     **dict.fromkeys(PLANNING_SESSION_NAMES, 'plan'),
     '复盘': 'plan', 'review': 'plan',
     '配测试健康': 'plan', 'test health setup': 'plan',
-    '配上线方式': 'deploy', 'deploy setup': 'deploy',
+    '配部署方式': 'deploy', '配上线方式': 'deploy',
+    '配发布方式': 'deploy', 'release setup': 'deploy', 'deploy setup': 'deploy',
     **dict.fromkeys(DEPLOY_SESSION_NAMES, 'deploy'),
 }
 
