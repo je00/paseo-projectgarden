@@ -1,7 +1,7 @@
 {
   "name": "projectgarden",
   "version": "6.11.0",
-  "description": "Project Garden skills for requirements, plans, and code health (projectgarden-rules), one step per session (dev-workflow), and commit messages (commit-style).",
+  "description": "Project Garden skills for requirements, plans, and code health (projectgarden-rules), one step per session (dev-workflow), commit messages (commit-style), writing agent instructions (write-docs), decision-tree grilling (pg-grill), and domain modeling and ADRs (pg-domain-modeling).",
   "license": "Apache-2.0",
   "author": {
     "name": "Project Garden maintainers"
@@ -10,6 +10,9 @@
     "delivery",
     "planning",
     "multi-agent",
-    "commits"
+    "commits",
+    "grilling",
+    "domain-modeling",
+    "documentation"
   ]
 }
