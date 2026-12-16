@@ -8,7 +8,7 @@ Start a release session from **Release** on the Projects page (or by hand) and f
 | `pgtool` | the `pg` command | `pgtool-v` | `tools/pgtool/` |
 | `plugins/projectgarden` | marketplace plugin | `projectgarden--v` | `plugins/projectgarden/` |
 
-The `projectgarden` plugin includes `write-docs`. A tracked `plugins/write-docs` entry refers to the retired standalone plugin and its existing `write-docs--v` tags; it normally shows no changes.
+The `projectgarden` plugin includes `write-docs`. The retired standalone `write-docs` plugin is no longer a target; its old `write-docs--v` tags stay.
 
 The primary target's paths include the `pgtool` source and the built-in skills because the npm package bundles them. A step touching those paths counts as Released only once every affected target has a version tag on a `main` commit that contains its merge. Steps that touch none of these paths finish at deployment. Local skill links pick up changes immediately; marketplace and npm installs need a new version.
 
