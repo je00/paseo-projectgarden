@@ -98,9 +98,9 @@ test("发布设为自动、又有待发布：不进等你处理，pg_deploy 照�
   const f = advance("end", { board: "deploy", groups: [{ req: null, title: null, stage: "deploy", steps: [{ req: null, step: "dep", name: "dep" }] }] });
   assert.deepEqual((await f.run("pg_deploy", { action: "start" })).deploy?.pending, ["dep"]);
   assert.deepEqual(f.creates.map((c) => c.input.labels?.["pg.kind"]).filter((k) => k === "release"), []);
-  for (const [kind, doc] of [["configure-release", "deploy"], ["release", "release"]] as const) {
+  for (const kind of ["configure-release", "release"] as const) {
     assert.equal((await f.click({ kind })).ok, true);
     const { labels, prompt } = f.creates.at(-1)!.input;
-    assert.deepEqual([labels?.["pg.kind"], labels?.["pg.key"], prompt?.includes(`references/${doc}.md`)], [kind, `${kind}:p`, true]);
+    assert.deepEqual([labels?.["pg.kind"], labels?.["pg.key"], prompt?.includes("references/release.md")], [kind, `${kind}:p`, true]);
   }
 });

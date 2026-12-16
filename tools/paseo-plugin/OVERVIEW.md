@@ -1,6 +1,6 @@
 # Project Garden
 
-The Projects page shows requirements, work steps, check results, and the Paseo sessions working on them. Use the board to open plans, dispatch planning or development sessions, and follow progress through merge, deployment, and versioned releases.
+The Projects page shows requirements, work steps, check results, and the Paseo sessions working on them. Use the board to open plans, dispatch planning, development, deploy or release sessions, and follow progress through merge, deployment, and versioned releases.
 
 The plugin combines local project plans, Git history, and Paseo session activity. The board recognizes a step’s merge when an ordinary merge commit on the main branch names the step’s branch. This requires a merge commit, so squash, rebase, and fast-forward merges leave the step open.
 

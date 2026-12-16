@@ -130,7 +130,7 @@ export interface SessionWords {
   initialCommit: { intro(project: string): string; next: string };
   /** 「等你配置」横幅派的配部署方式；scope 接在第 2 条下面，讲本机还是共享记部署。 */
   configure: { intro(project: string): string; next: string; scope: string; end: string };
-  /** 项目数据页发布记录处的「配发布方式」：照 deploy.md「Setting the release method」配，配置本身不发布。 */
+  /** 项目数据页发布记录处的「配发布方式」：照 release.md「Setting the release method」配，配置本身不发布。 */
   configureRelease: { intro(project: string): string; next: string; end: string };
   release: { intro(project: string, mode: "auto" | "manual"): string; next: Record<"auto" | "manual", string>; end: string };
   /** 项目数据页顶上的「复盘」：照规则技能的清单走一遍，最后 pg review --mark 记一笔（页上的「最近复盘」照它）。 */
@@ -351,7 +351,7 @@ const zh: SessionWords = {
   },
   configureRelease: {
     intro: (project) => `你来给项目「${project}」配发布方式。`,
-    next: "2. 照技能 dev-workflow `references/deploy.md`「Setting the release method」配好（`pg release mode show` 看现在的，改用 `pg release mode set`、`pg release target set` 或 `pg release target rm`），找不到依据的直接提问确认。只配置，不发布任何版本；自动推进从不发布。",
+    next: "2. 照技能 dev-workflow `references/release.md`「Setting the release method」配好（`pg release mode show` 看现在的，改用 `pg release mode set`、`pg release target set` 或 `pg release target rm`），找不到依据的直接提问确认。只配置，不发布任何版本；自动推进从不发布。",
     end: "3. 配完说清每个仓库的发布方式、发布目标和依据，然后结束。",
   },
   release: {
@@ -594,7 +594,7 @@ const en: SessionWords = {
   },
   configureRelease: {
     intro: (project) => `Set up the release method for project “${project}”.`,
-    next: "2. Configure it following “Setting the release method” in the dev-workflow skill's `references/deploy.md` (`pg release mode show` shows the current one; change it with `pg release mode set`, `pg release target set` or `pg release target rm`); where you find nothing to go on, ask the Owner directly. Only configure; don't publish any version. Auto-advance never publishes.",
+    next: "2. Configure it following “Setting the release method” in the dev-workflow skill's `references/release.md` (`pg release mode show` shows the current one; change it with `pg release mode set`, `pg release target set` or `pg release target rm`); where you find nothing to go on, ask the Owner directly. Only configure; don't publish any version. Auto-advance never publishes.",
     end: "3. Report each repo's release method, targets and evidence, then stop.",
   },
   release: {
