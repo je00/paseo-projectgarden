@@ -31,7 +31,6 @@ COMPATIBILITY = {
     'tools/pgtool/tests/test_layers.py': ("'holder': '上线有关的步骤'", "'holder': '打上线标记（旧锁）'"),
     'docs/adr/0008-paseo-live-session-overlay.md': ('Overlay Live Paseo Session State',),
     'docs/adr/0014-detailing-from-live-turns.md': ('the Live Overlay',),
-    'docs/adr/0024-paseo-theme-color-tokens.md': ('Live and merged share',),
 }
 
 

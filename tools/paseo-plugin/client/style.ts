@@ -282,18 +282,20 @@ export interface GardenNode {
   spin: RailSpin;
 }
 
-/** 时间轴五段各画哪个园艺图标：想法种子、立项铲子培土、开发露滴润土、部署嫩芽、落地一树双花（不部署的项目也是）。 */
+/** 时间轴各段画哪个园艺图标：想法种子、立项铲子培土、开发露滴润土、部署嫩芽、发布简笔五瓣花、落地一树双花（开不开部署、发布都是）。 */
 export function stageGarden(stage: TimelineStage): GardenIcon {
   if (stage === "ideas") return "seed";
   if (stage === "promote") return "tilling";
   if (stage === "develop") return "watering";
   if (stage === "deploy") return "sprout";
+  if (stage === "release") return "blossom";
   return "garden";
 }
 
 /**
  * 段头画成竖轨上的什么节点（园艺图标照 stageGarden）：空段柔化灰（stageMuted，比 dotMuted 淡一档），「想法」段有想法主题主色，等你的警告橙，开发中主题主色，
- * 待部署清晰成功色（mergedText，对页面 ≥ 4.5），落地成功绿；spin 给了亮出转圈外环（sections.ts stageSpin）：蓝转时图标也换运行蓝，橙图转时留橙、外环运行蓝。
+ * 青点按段取三阶绿：部署段待部署浅绿（deployText）、发布段待发布中绿（releaseText），都对页面 ≥ 4.5；落地满成功绿。
+ * spin 给了亮出转圈外环（sections.ts stageSpin）：蓝转时图标也换运行蓝，橙图转时留橙、外环运行蓝。
  */
 export function stageNode(stage: TimelineStage, dot: StageDot, spin: RailSpin, p: Palette): GardenNode {
   const garden = stageGarden(stage);
@@ -301,17 +303,23 @@ export function stageNode(stage: TimelineStage, dot: StageDot, spin: RailSpin, p
   if (stage === "ideas") return { garden, color: p.accent, spin: null };
   if (dot === "orange") return { garden, color: p.warning, spin };
   if (dot === "blue") return { garden, color: spin ? p.info : p.accent, spin };
-  if (dot === "teal") return { garden, color: p.mergedText, spin };
+  if (dot === "teal") return { garden, color: stage === "release" ? p.releaseText : p.deployText, spin };
   return { garden, color: p.success, spin: null };
 }
 
 /**
- * 需求栏栏头三段条筛着某一段时的配色：吸顶提示条左边竖条和圆点（accent，跟条上那段同色）、淡底（tint）、字（text）；
- * 条上筛着那段外圈的描边（ring）跟字同色，在页面上也 ≥ 4.5。
+ * 需求栏栏头进度条筛着某一段时的配色：吸顶提示条左边竖条和圆点（accent，跟条上那段同色）、淡底（tint）、字（text）；
+ * 条上筛着那段外圈的描边（ring）跟字同色，在页面上也 ≥ 4.5。只开一个阶段的三段条用 merged；部署、发布都开的四段条用
+ * deploy（待部署浅绿）、release（待发布中绿），已落地用 done。
  */
-export function filterTone(p: Palette, kind: "done" | "merged" | "rest"): { accent: string; tint: string; text: string; ring: string } {
+export function filterTone(
+  p: Palette,
+  kind: "done" | "merged" | "deploy" | "release" | "rest",
+): { accent: string; tint: string; text: string; ring: string } {
   if (kind === "done") return { accent: p.success, tint: p.successTint, text: p.successText, ring: p.successText };
   if (kind === "merged") return { accent: p.mergedText, tint: p.mergedTint, text: p.mergedText, ring: p.mergedText };
+  if (kind === "deploy") return { accent: p.deployText, tint: p.deployTint, text: p.deployText, ring: p.deployText };
+  if (kind === "release") return { accent: p.releaseText, tint: p.mergedTint, text: p.releaseText, ring: p.releaseText };
   return { accent: p.accent, tint: p.accentTint, text: p.accentText, ring: p.accentText };
 }
 

@@ -185,6 +185,18 @@ export interface Palette {
   mergedBorder: string;
   mergedHalo: string;
 
+  // ---- 部署、发布都开时的三阶绿：待部署浅绿、待发布中绿、已落地满绿（success、successText） ----
+  /** 待部署的字和独立图形件（图标、圆点、竖条）：在页面、卡片、选中行和 deployTint 叠在这三种底上都 ≥ 4.5。 */
+  deployText: string;
+  /** 待部署的淡底（比 mergedTint 再淡一档）。 */
+  deployTint: string;
+  /** 只给四段进度条的待部署段：比 releaseBar 浅一档（对页面约 2，单独画发灰，独立图形用 deployText）。 */
+  deployBar: string;
+  /** 待发布的字和独立图形件：在页面、卡片、选中行和 mergedTint 叠在这三种底上都 ≥ 4.5。 */
+  releaseText: string;
+  /** 只给四段进度条的待发布段：夹在 deployBar 和 success 之间，相邻两段对比 ≥ 1.45（段间另画 1px 分隔）。 */
+  releaseBar: string;
+
   // ---- 警告：待你处理、异常、同波范围重叠 ----
   warning: string;
   warningText: string;
@@ -223,6 +235,7 @@ export function derivePalette(c: ThemeColors): Palette {
 
   const successTint = withAlpha(c.statusSuccess, dark ? 0.16 : 0.11);
   const mergedTint = withAlpha(c.statusSuccess, dark ? 0.1 : 0.07);
+  const deployTint = withAlpha(c.statusSuccess, dark ? 0.07 : 0.05);
   const warningTint = withAlpha(c.statusWarning, dark ? 0.13 : 0.08);
   const dangerTint = withAlpha(c.statusDanger, dark ? 0.14 : 0.08);
   const mutedStrong = readableOn(c.foregroundMuted, c.surface2, c.surface0, ink);
@@ -273,6 +286,13 @@ export function derivePalette(c: ThemeColors): Palette {
     mergedTint,
     mergedBorder: withAlpha(c.statusSuccess, dark ? 0.4 : 0.32),
     mergedHalo: withAlpha(c.statusSuccess, dark ? 0.16 : 0.12),
+
+    // 三阶字色往次要字色混（待部署混一半、待发布混四分之一）再托到 4.5；三档彼此很近，区分靠图标和文字
+    deployText: textOn(mix(c.statusSuccess, c.foregroundMuted, 0.5), deployTint),
+    deployTint,
+    deployBar: mix(c.statusSuccess, c.surface1, dark ? 0.66 : 0.56),
+    releaseText: textOn(mix(c.statusSuccess, c.foregroundMuted, 0.25), mergedTint),
+    releaseBar: mix(c.statusSuccess, c.surface1, dark ? 0.42 : 0.26),
 
     warning: c.statusWarning,
     warningText: textOn(c.statusWarning, warningTint),
