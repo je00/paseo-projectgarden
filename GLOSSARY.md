@@ -85,17 +85,17 @@ A task-based **Planning Session** that records resolved inbox items, details con
 **Auto-advance** (`zh-CN`: 自动推进):
 A task-based **Planning Session** that dispatches eligible **Steps** in successive waves. When automatic deployment is enabled, that session also deploys according to **Deploy at the end** or **Deploy as items finish**.
 
-**Deploy at the end** (`zh-CN`: 统一上线):
+**Deploy at the end** (`zh-CN`: 统一部署):
 The **Auto-advance** timing for deployment after the run's work and approvals settle.
 
-**Deploy as items finish** (`zh-CN`: 尽快上线):
+**Deploy as items finish** (`zh-CN`: 尽快部署):
 The **Auto-advance** timing for deployment once a **Requirement** is fully merged or a small fix is merged. The session first dispatches the **Steps** it can start or resume.
 
 **Reopen** (auto-advance, `zh-CN`: 拾回):
 The Owner's authorization to continue a finished **Auto-advance** run in its original **Planning Session**.
 
 **Step** (`zh-CN`: 步骤; counter/demonstrative: 步, e.g. 共 12 步, 这一步):
-An independently deliverable unit of work under a requirement or registered as standalone work. The **Step** track has five stages, or four when the **Step** needs no deployment.
+An independently deliverable unit of work under a requirement or registered as standalone work. The track has four stages plus one each for **Deploy** and **Release** when the **Step** needs them.
 _Avoid_: Task (when referring to a Step), Patch (as a step-detail eyebrow), 步（独立作名词时）、任务（指代步骤时）、修补（作步骤详情眉标时）
 
 **Registered** (`zh-CN`: 已登记):
@@ -108,10 +108,15 @@ The stage after a **Step** has complete details and before work starts. Blockers
 The stage after work on a **Step** has started and before its branches have all merged. It includes paused steps.
 
 **Merged** (`zh-CN`: 已合并):
-The stage after a **Step**'s branches have all merged and before deployment.
+The stage after all branches of a **Step** have merged while it awaits **Deploy** or **Release**.
 
-**Live** (`zh-CN`: 已上线):
-The final stage after a **Step** has been deployed.
+**Deployed** (`zh-CN`: 已部署):
+A **Step** installed in the project's own environment. It is final unless a **Release** is still due.
+_Avoid_: Live, 已上线
+
+**Released** (`zh-CN`: 已发布):
+The final stage of a **Step** included in a published version of every affected **Release Target**.
+_Avoid_: Live, 已上线
 
 **Idea** (`zh-CN`: 想法):
 A short proposal recorded by the Owner in a **Project** before promotion. Its text can span several lines.
@@ -144,14 +149,19 @@ The **Project** timeline section for requirements awaiting confirmation and conf
 **Develop** (`zh-CN`: 开发):
 The **Project** timeline section for confirmed requirements with step planning finished or work already started and at least one **Step** still to merge. It includes unfinished small fixes before merge.
 
-**Deploy** (timeline stage, `zh-CN`: 上线):
-The **Project** timeline section for project deployment and requirements whose **Steps** are all merged and still need deployment. The project deployment row (**Ready to Deploy**, **Deploying**, or a deploy session in **Needs Reply**) is a card of its own above the card that lists those requirements. When merged **Steps** awaiting deployment belong to requirements or small fixes still in other sections, that card says how many and points to the **Deploy List**. While the **Project** is **Auto-deploy Queued**, the card says so and names the **Auto-advance** deployment timing; the stage icon stays the deploy colour.
+**Deploy** (timeline stage, `zh-CN`: 部署):
+The optional stage for installing merged work in the project's own environment.
+_Avoid_: 上线
+
+**Release** (`zh-CN`: 发布):
+The optional stage for publishing a version to users, after **Deploy** when enabled and before **Deliver**. Waiting for a version adds nothing to **Needs You**.
+_Avoid_: 上线
 
 **Deliver** (`zh-CN`: 落地):
-The **Project** timeline section for completed requirements.
+The **Project** timeline section for completed requirements, with the primary affected version when available.
 
 **Project timeline** (`zh-CN`: 项目时间轴):
-The path from **Ideas** (seed) through **Promote** (trowel), **Develop** (water droplets over soil), and **Deploy** (sprout) to **Deliver** (tree with flowers). For a **Project** without deployment, the four-stage path also ends at **Deliver** with the tree with flowers.
+The four, five or six stages from **Ideas** through **Promote** and **Develop** to **Deliver**. **Deploy** (sprout) and **Release** (five-petal flower) independently extend the path between **Develop** and **Deliver**.
 _Avoid_: Landed
 
 **Triage** (`zh-CN`: 分流; button when only **Needs Decision** remains: **Re-triage** / 重新分流):
@@ -197,7 +207,7 @@ An opt-in option in the **Needs Answers** clarification dispatch dialog that let
 
 **AI-drafted** (`zh-CN`: AI 拟定):
 A badge on a requirement (and on an active **Auto-promote** or **Auto-clarify** session) indicating that it carries AI-made decisions not yet checked by the Owner.
-_Avoid_: Auto (on a requirement; collides with the **Automatic** deploy method), Auto-decided, 自动（用于需求标记时，与上线方式 **Automatic** 撞词）、自动定
+_Avoid_: Auto (on a requirement; collides with the **Automatic** deploy method), Auto-decided, 自动（用于需求标记时，与部署方式 **Automatic** 撞词）、自动定
 
 **Detailing** (`zh-CN`: 细化中):
 The status of a running **Planning Session** that is breaking a confirmed requirement into **Steps**. On a requirement row it means no **Step** has started and a **Planning Session**'s current turn has written the requirement page or one of its step files; the row stays in **Promote** until that turn ends, with a clickable session line under the item ("Detailing: <session name>") that opens the session. On the requirement detail card for a requirement with no **Steps** it stays a button. A **Step** that hasn't started can be detailed on its own, in a fix or in a requirement that is already in **Develop**. The item stays in **Develop** with a line for that **Step** under it ("Detailing: <step name>", or turn finished, or waiting for a reply), and the step list gives the **Step** a spinner and a "Detailing" button that opens the session. Detailing a **Step** doesn't count as a running **Step** in the project's in-progress count.
@@ -232,19 +242,28 @@ The status of an inbox item whose **Discuss** session is running. Until that ses
 A **Needs You** item for a **Step** with an unhandled merge failure or session error and no active session handling it.
 _Avoid_: Stuck, Merge failed, Paused (as the action-needed state), 卡住、合并失败、已暂停
 
-**Ready to Deploy** (`zh-CN`: 等你上线; action: Deploy / 上线):
+**Ready to Deploy** (`zh-CN`: 等你部署; action: Deploy / 部署):
 A **Needs You** item for a **Project** with merged but undeployed **Steps**, neither **Deploying** nor waiting on a deploy session in **Needs Reply**. It appears once per **Project**, as the card at the top of **Deploy**. While the **Project** is **Auto-deploy Queued**, it shows as that instead and is not counted in **Needs You**.
+_Avoid_: 等你上线
 
-**Auto-deploy Queued** (`zh-CN`: 待自动上线; action: Manual deploy / 手动上线):
+**Auto-deploy Queued** (`zh-CN`: 待自动部署; action: Manual deploy / 手动部署):
 A **Project** with merged but undeployed **Steps** while an **Auto-advance** run with automatic deployment is still working, not deploying or waiting for deploy approval, and has not used up its automatic retries. Under **Deploy as items finish** this holds even when the waiting **Steps** belong to requirements not yet fully merged. The card at the top of **Deploy** reads “Auto-deploy queued: N steps” with the run's timing below it; it and the **Deploy List** and **Step** deploy buttons become a secondary outlined “Manual deploy”, and the **Project** leaves the **Needs You** count. Clicking “Manual deploy” first asks: “Open session” goes to the run, “Deploy now” continues to the usual deploy dialog. Once the run finishes, stops working, or its automatic deployment fails after the last retry, the **Project** is back to **Ready to Deploy**.
+_Avoid_: 待自动上线
 
-**Deploying** (`zh-CN`: 上线中):
+**Deploying** (`zh-CN`: 部署中):
 A **Project** with a deployment in progress through **Auto-advance**, a deploy session, or a deploy command. Its deployment row is at the top of **Deploy**.
-_Avoid_: Releasing, Publishing, 部署中、发布中
+_Avoid_: Releasing, Publishing, 上线中、发布中
 
-**Deploy List** (`zh-CN`: 待上线清单):
+**Deploy List** (`zh-CN`: 待部署清单):
 The list of all merged, undeployed **Steps** in a **Project**, grouped by requirement with a "Deploy" entry point.
-_Avoid_: Pending deploy, Waiting deploy list, 去等上线、等上线清单
+_Avoid_: Pending deploy, Waiting deploy list, 待上线清单、去等上线、等上线清单
+
+**Deployment history** (`zh-CN`: 部署记录):
+Past deployments of a **Project** to its own environment.
+_Avoid_: 上线记录
+
+**Release List** (`zh-CN`: 待发布清单):
+The merged or deployed **Steps** awaiting publication and the **Release Targets** they affect.
 
 **Needs Setup** (`zh-CN`: 等你配置; action: Configure / 配置):
 A **Needs You** item for a **Project** that has not yet chosen a **Deploy Method**. On the **Project** pane it is a banner above the timeline, not a timeline row.
@@ -299,11 +318,11 @@ Inbox items the Owner has answered or marked done, whose outcomes are waiting to
 A plan sync state where local and remote changes need reconciliation. The board can dispatch a **Planning Session** to resolve it.
 
 **Completed** (`zh-CN`: 已完成):
-The final **Step** stage upon merge in projects without deployment.
+The final **Step** stage upon merge when neither **Deploy** nor **Release** is required.
 _Avoid_: Done, Recently finished, 做完、最近完成
 
 **Project Data** (`zh-CN`: 项目数据):
-The metrics tab beside "Requirements" on a **Project** page, opening with the **Review** button and the date of the last **Review**, then showing codebase size, test duration in CPU seconds, daily merges, deploy history, **Code Health**, and reconciliation notes.
+The metrics tab beside "Requirements" on a **Project** page, opening with the **Review** button and the date of the last **Review**, then showing codebase size, test duration in CPU seconds, daily merges, deployment and release history, **Code Health**, and reconciliation notes.
 _Avoid_: Transparency, Activity, Details, 透明度、动态、详情
 
 **Dependency Graph** (`zh-CN`: 依赖图):
@@ -322,27 +341,37 @@ A registered **Step**, including a standalone fix or an archived step, contribut
 The per-machine table of which model, and optionally which permission mode, each kind of session uses: a local default table plus per-project overrides of single cells. The settings page groups it into three tabs: Steps (`zh-CN`: 步骤开发), Planning & ops (`zh-CN`: 规划与运维) and Default modes (`zh-CN`: 默认权限).
 
 **Session Cell** (`zh-CN`: 会话格):
-A **Model Table** cell for sessions that are not step work: Planning (`zh-CN`: 规划), Promote & clarify (`zh-CN`: 立项与澄清), Step detailing (`zh-CN`: 步骤细化), Retrospective (`zh-CN`: 复盘) and Deploy & setup (`zh-CN`: 上线与配置). When unset, the first three follow Planning and Deploy & setup follows the Fallback (`zh-CN`: 兜底); in the local default table a set one can be restored to following.
+A **Model Table** cell for sessions that are not step work: Planning (`zh-CN`: 规划), Promote & clarify (`zh-CN`: 立项与澄清), Step detailing (`zh-CN`: 步骤细化), Retrospective (`zh-CN`: 复盘) and Deploy & release, including setup (`zh-CN`: 部署与发布). When unset, the first three follow Planning and Deploy & release follows the Fallback (`zh-CN`: 兜底); in the local default table a set one can be restored to following.
 _Avoid_: Planning row (for all five), 规划格（泛指五格时）
 
 **Cell Mode** (`zh-CN`: 单格权限):
 A permission mode saved on one **Model Table** cell for the provider it currently uses. It applies before the provider's default mode, is ignored once the cell switches provider, and does not exist for review cells.
 _Avoid_: Mode override row, 权限覆盖表
 
-### Deploying
+### Deployment and release
 
-**Deploy Method** (`zh-CN`: 上线方式):
-How a **Project** turns merged **Steps** into live changes—one of **Automatic**, **Manual**, or **None**.
+**Deploy Method** (`zh-CN`: 部署方式):
+How a **Project** or repository installs merged work in its own environment. The choices are **Automatic**, **Manual** and **None**.
+_Avoid_: 上线方式
+
+**Deploy Scope** (`zh-CN`: 部署范围):
+Who sees a deployment record. **Local** (`zh-CN`: 本机) keeps it on the deploying machine and **Shared** (`zh-CN`: 共享, default) synchronizes it with the team.
+
+**Release Method** (`zh-CN`: 发布方式):
+How a **Project** or repository publishes versions to users. The choices are **Automatic**, **Manual** and **None**.
+
+**Release Target** (`zh-CN`: 发布目标):
+An independently versioned package in a repository, identified by its paths and version tag prefix. The primary affected target supplies the version shown in **Deliver**, falling back to the first affected target.
 
 **Automatic** (`zh-CN`: 自动):
-A **Deploy Method** where the **Project** configures a deploy command run by the deploy session.
+A **Deploy Method** or **Release Method** with a command for the corresponding stage.
 
 **Manual** (`zh-CN`: 手工):
-A **Deploy Method** where the **Project** provides a `DEPLOY.md` guide following the standard template, which the deploy session follows and then marks as deployed.
+A **Deploy Method** or **Release Method** where a session follows the project's instructions.
 
-**None** (`zh-CN`: 不上线):
-A **Deploy Method** where merging completes a **Step** and no deploy labels appear in the UI; the default for newly onboarded **Projects**.
-_Avoid_: Live on merge, 合进主干就算生效
+**None** (`zh-CN`: 不部署 / 不发布):
+The default for each optional stage in a new **Project**. The **Step** skips that stage.
+_Avoid_: 不上线, Live on merge, 合进主干就算生效
 
 ### Code Health
 
