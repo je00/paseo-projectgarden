@@ -1,5 +1,12 @@
 # pgtool changes
 
+## 28.3.0
+
+- Convention version 143: fetches Paseo session lists and pending approval prompts in parallel under a shared 3-second deadline instead of sequentially within 0.8 seconds.
+- Convention version 144: separates deployment scope (`deploy_scope`: `local`, `shared` via `refs/pg/deploy/`, or legacy `deploy/*` tags) from release mode, adds `pg release mode` and `pg release target` configuration commands, derives multi-target release progress and package versions from Git, and recognizes external version tags and shared deploys from other machines on `pg refresh`.
+- Convention version 145: manages all six built-in skills (`projectgarden-rules`, `dev-workflow`, `commit-style`, `write-docs`, `pg-grill`, and `pg-domain-modeling`) in `pg toolchain`, defaults `pg req confirm` to `pg-grill`, and checks conflicts across all six skills during installation.
+- Convention version 146: adds `pg release status` to inventory changed targets, pending steps awaiting deployment or release, suggested next versions, and changelog drafts; adds `pg release` automatic publishing and `pg release --mark <tag>` with remote tag verification before archiving; validates four-section `RELEASE.md` guides and supports an independent `read_first.release` reading list for release sessions.
+
 ## 28.2.3
 
 - Quota allocation reads each holder record in one operation and ignores incomplete records. Previously, a reader could combine bytes from two records during a slot handoff and mistake another process for an ancestor.

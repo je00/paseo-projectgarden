@@ -1,5 +1,15 @@
 # Project Garden Paseo plugin changes
 
+## 0.3.0
+
+- Two-stage Deploy and Release delivery: the project timeline now adapts to 4, 5, or 6 stages based on each project's Deploy and Release configuration, with a 5-petal blossom Release stage icon, three-step green progress (awaiting deploy, awaiting release, released), and version pills on landed requirements.
+- Release workflow on the board: added the Release stage entry card, awaiting-release step list, one-click Release session dispatch, "Set up releases" session dispatch, Deploy and Release history records on Project data, and sidebar release indicators. Updated UI labels and "How it works" help to Deploy and Release terminology.
+- Built-in skills and toolchain: bundled all six built-in skills (`projectgarden-rules`, `dev-workflow`, `commit-style`, `write-docs`, `pg-grill`, and `pg-domain-modeling`) into the plugin package and toolchain setup, defaulting requirement confirmation to `pg-grill` with explicit fallback rules.
+- Crisp image previews and native lightbox: image cards in descriptions and question cards now render at readable fitted widths (two-up on wide screens for narrow or portrait images, with expand and collapse for tall images). Clicking an image in a question card opens Paseo's native zoomable image viewer directly over the dialog (with a full-screen fallback on mobile and unsupported browsers), fixing quick/held Esc handling and close-button clickability on the fallback overlay.
+- Board deletion and layout fixes: added Delete for unstarted steps and requirements in detail headers with a shared preview/confirmation dialog showing affected steps, inbox items, and attachment changes plus running-session guards; moved the desktop delete button to the eyebrow row so long titles stay readable in narrow columns, and fixed initial horizontal scrolling when opening the board directly to a step column.
+- Session tracking and auto-advance: auto-advance now links spawned step sessions to its planning session and detaches unarchived steps on finish; fixed running session badges turning amber due to stale sessions or markers.
+- Bundles `pg` 28.3.0 (including parallel Paseo session/approval reads, `pg release` inventory and verification, quota holder read fix, and missing Codex sessions directory handling) and the `projectgarden` 6.11.0 skills.
+
 ## 0.2.0
 
 - Upgraded the sidebar seed icon and Command Center entry into a full Ideas management panel: capture ideas, list promoting requirements below ideas, switch projects from a single-row project picker with in-panel search, edit ideas inline, multi-select to group or promote, cap panel height in short windows, and fix Esc handling for inline edits.
