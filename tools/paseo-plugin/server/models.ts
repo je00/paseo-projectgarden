@@ -26,6 +26,7 @@ const queue = makeQueue();
 
 /** 删除计划数据也删掉了磁盘上的模型清单，下一次接入或安装会重新同步。 */
 export function forgetModelListSync(): void {
+  offered = [];
   syncedAt = null;
   syncError = null;
   lastInput = undefined;
@@ -45,9 +46,13 @@ function errorText(caught: unknown): string {
 
 const syncDeps = { maySync: modelsMaySync, write: runPgInput };
 
-async function record(next: Offered[], signal?: AbortSignal, deps = syncDeps): Promise<void> {
-  // 定时取的 CLI 清单少了模式详情。页面继续用打开时从 SDK 取的完整清单。
-  if (!signal) offered = next;
+async function record(
+  next: Offered[],
+  { fromSdk = false, signal }: { fromSdk?: boolean; signal?: AbortSignal } = {},
+  deps = syncDeps,
+): Promise<void> {
+  // CLI 清单少了模式详情、档显示名和折叠标记，且启动时各家可能还在初始化；页面只用从 SDK 取的完整清单。
+  if (fromSdk) offered = next;
   try {
     // 取模型可能等很久，写之前重新检查，防止同时清理时又建回数据目录。
     await withToolchainLock(async () => {
@@ -77,16 +82,19 @@ async function record(next: Offered[], signal?: AbortSignal, deps = syncDeps): P
 }
 
 /** 打开「模型表」时：从 Paseo 取一份当前快照。 */
-async function syncFromPaseo(paseo: Paseo): Promise<void> {
+async function syncFromPaseo(
+  paseo: Paseo,
+  deps: { read?: typeof readOffered; sync?: typeof syncDeps } = {},
+): Promise<void> {
   let next: Offered[];
   try {
-    next = await readOffered(paseo);
+    next = await (deps.read ?? readOffered)(paseo);
   } catch (caught) {
     syncError = problem("paseo-models-failed", {}, errorText(caught));
     console.error(`[models] could not get the model list from Paseo: ${errorText(caught)}`);
     return;
   }
-  await record(next);
+  await record(next, { fromSdk: true }, deps.sync ?? syncDeps);
 }
 
 async function cliJson(cli: string, args: string[], signal?: AbortSignal): Promise<unknown> {
@@ -101,8 +109,8 @@ const cliDeps: CliDeps = { ...syncDeps, command: () => findPaseoCli(), read: cli
  * 插件启动时手里没有 SDK：调 Paseo 命令行取同一份清单。先 `paseo provider ls --json` 看有哪几家、
  * 哪几家没启用、用不了，再逐家 `paseo provider models <家> --json`（还在认的也取）。
  */
-export function syncAtStart(): Promise<void> {
-  return syncFromCliOnce();
+export function syncAtStart(deps: CliDeps = cliDeps): Promise<void> {
+  return syncFromCliOnce(undefined, deps);
 }
 
 export function syncOnRefresh(signal: AbortSignal, deps: CliDeps = cliDeps): Promise<void> {
@@ -138,17 +146,23 @@ async function syncFromCli(signal: AbortSignal | undefined, deps: CliDeps): Prom
       }
     }),
   );
-  if (!signal?.aborted) await record(next, signal, deps);
+  if (!signal?.aborted) await record(next, { signal }, deps);
 }
 
 export async function getModelTable(
   { project, sync }: RpcInput<typeof modelTableRpc>,
   { paseo }: PluginHandlerContext,
+  deps: { read?: typeof readOffered; show?: (project: string | null) => Promise<string>; sync?: typeof syncDeps } = {},
 ): Promise<RpcOutput<typeof modelTableRpc>> {
-  if (sync || !offered.length) await queue("model-list", () => syncFromPaseo(paseo));
+  if (sync || !offered.length) {
+    await queue("model-list", async () => {
+      if (sync || !offered.length) await syncFromPaseo(paseo, deps);
+    });
+  }
   const base = { project, offered, syncedAt, syncError };
   try {
-    const shown = JSON.parse(await runPg(modelTableArgs(project, "show"))) as {
+    const raw = await (deps.show ? deps.show(project) : runPg(modelTableArgs(project, "show")));
+    const shown = JSON.parse(raw) as {
       cells?: Record<string, Cell>;
       model_list?: unknown;
     };

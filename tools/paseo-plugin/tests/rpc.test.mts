@@ -88,6 +88,71 @@ test("lost job state reports a failure without restarting the operation", async 
   assert.equal(starts, 1);
 });
 
+test("async jobs use long-lived server.paseo when present and fall back to context.paseo on older hosts", async (t) => {
+  const longLived = { id: "server-paseo" } as unknown as PluginHandlerContext["paseo"];
+  let scopedClosed = false;
+  const scoped = {
+    get state() {
+      if (scopedClosed) throw new Error("Daemon client closed");
+      return "open";
+    },
+  } as unknown as PluginHandlerContext["paseo"];
+
+  const handlers = new Map<string, (input: unknown) => unknown>();
+  const jobs = rpcJobs({
+    paseo: longLived,
+    handle<Input>(contract: PluginRpcContract<ZodType<Input>>, run: (input: Input, ctx: PluginHandlerContext) => unknown) {
+      handlers.set(contract.name, (input) => {
+        scopedClosed = false;
+        try {
+          return run(contract.input.parse(input), { paseo: scoped });
+        } finally {
+          scopedClosed = true;
+        }
+      });
+    },
+  } as Pick<PluginServerContext, "handle"> & { paseo: PluginHandlerContext["paseo"] });
+  t.after(jobs.stop);
+
+  let seen: PluginHandlerContext["paseo"] | undefined;
+  jobs.handle(countRpc, async ({ count }, { paseo }) => {
+    seen = paseo;
+    return { count: count + 1 };
+  });
+
+  const wire = jobRpc(countRpc);
+  const out = await callRpcJob(
+    async (request) => wire.output.parse(handlers.get(wire.name)!(request)),
+    { count: "7" },
+    () => new Promise((resolve) => setImmediate(resolve)),
+  );
+  assert.deepEqual(out, { count: "8" });
+  assert.equal(seen, longLived);
+
+  // 旧版宿主没有 server.paseo 时沿用 context.paseo。
+  const legacyHandlers = new Map<string, (input: unknown) => unknown>();
+  const legacyPaseo = { id: "legacy-paseo" } as unknown as PluginHandlerContext["paseo"];
+  const legacyJobs = rpcJobs({
+    handle<Input>(contract: PluginRpcContract<ZodType<Input>>, run: (input: Input, ctx: PluginHandlerContext) => unknown) {
+      legacyHandlers.set(contract.name, (input) => run(contract.input.parse(input), { paseo: legacyPaseo }));
+    },
+  } as Pick<PluginServerContext, "handle">);
+  t.after(legacyJobs.stop);
+
+  let legacySeen: PluginHandlerContext["paseo"] | undefined;
+  legacyJobs.handle(countRpc, async ({ count }, { paseo }) => {
+    legacySeen = paseo;
+    return { count: count + 2 };
+  });
+  const legacyOut = await callRpcJob(
+    async (request) => wire.output.parse(legacyHandlers.get(wire.name)!(request)),
+    { count: "7" },
+    () => new Promise((resolve) => setImmediate(resolve)),
+  );
+  assert.deepEqual(legacyOut, { count: "9" });
+  assert.equal(legacySeen, legacyPaseo);
+});
+
 test("server RPCs only bypass the job boundary for in-memory starts and status reads", () => {
   const sources = ["../index.server.ts", "../server/questions.ts"].map((file) =>
     readFileSync(new URL(file, import.meta.url), "utf8"),

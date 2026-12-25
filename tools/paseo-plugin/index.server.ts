@@ -1,4 +1,4 @@
-import type { PluginServerContext } from "@getpaseo/plugin/server";
+import type { PluginHandlerContext, PluginServerContext } from "@getpaseo/plugin/server";
 import { getBoard, getStep, startRefreshing } from "./server/board";
 import { ideaDeps, ideaHandlers } from "./server/ideas";
 import { triageDeps, triageHandlers } from "./server/triage";
@@ -64,6 +64,11 @@ export default function contribute(server: PluginServerContext) {
   const jobs = rpcJobs(server);
   const questions = registerQuestions(server, jobs);
   const planner = registerPlannerTools(server);
+  const hostPaseo = (server as { paseo?: PluginHandlerContext["paseo"] }).paseo;
+  if (hostPaseo) {
+    questions.setPaseo(hostPaseo);
+    planner.setPaseo(hostPaseo);
+  }
   // 设置「模型表」页上选的「派出去用哪个模式」，起会话时读
   provideModeSettings(server.registerSettings(DISPATCH_MODES));
   // 澄清方式、各项目自动部署开关与时机由客户端读写，登记后各设备共用主机设置。
@@ -160,7 +165,7 @@ export default function contribute(server: PluginServerContext) {
     return result;
   });
   // 同意过的主机先刷新工具链，模型清单只在同意或接入项目后交给 pg。
-  void toolchain.start().then(syncAtStart);
+  void toolchain.start().then(() => syncAtStart());
   // 四层数据每分钟重算；每 2 分钟给每个项目跑一轮 pg refresh（取远端、检查代码健康，网页看板删了以后就靠它）
   const removePgPathHook = process.platform === "win32" ? server.addHook("agent.open.before", async ({ request }) => {
     const env = await agentPgEnv(request.env);

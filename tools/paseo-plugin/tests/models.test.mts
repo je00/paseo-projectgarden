@@ -34,7 +34,7 @@ import {
   tabOf,
 } from "../client/models-view.ts";
 import { rowLabel, rowName, rowProblemText, typeName, valueIssueText, valueLabel } from "../client/texts.ts";
-import { forgetModelListSync, syncOnRefresh } from "../server/models.ts";
+import { forgetModelListSync, getModelTable, syncAtStart, syncOnRefresh } from "../server/models.ts";
 import * as dispatch from "../server/dispatch.ts";
 import { offeredFromSnapshot, type Snapshot } from "../server/providers.ts";
 import { EN, ZH } from "./i18n.mts";
@@ -366,6 +366,50 @@ describe("交给 pg 的清单", () => {
     const both = { a: model, b: model };
     const disabled = { a: { available: false }, b: model };
     assert.deepEqual(writes, [both, disabled, disabled, both, { b: model }].map((input) => [["models", "list-set", "--snapshot"], input]));
+  });
+  test("启动 CLI 同步不占页面清单，打开模型表仍走 SDK 取完整清单并合并并发请求", async (t) => {
+    t.after(forgetModelListSync);
+    const writes: unknown[][] = [];
+    const write = async (args: string[], input: string) => {
+      writes.push([args, JSON.parse(input)]);
+      return "";
+    };
+    const syncDeps = { maySync: async () => true, write };
+    // 启动时 CLI 读到两家未就绪：交给 pg，但不写入页面用的 offered。
+    await syncAtStart({
+      ...syncDeps,
+      command: () => "paseo",
+      read: async (_cli, args) => args[1] === "ls"
+        ? [{ provider: "a", label: "Alpha", status: "unavailable", enabled: "Enabled" }]
+        : [],
+    });
+    assert.equal(writes.length, 1);
+
+    let sdkReads = 0;
+    const sdkOffered: Offered[] = [
+      group("a", {
+        label: "Alpha",
+        mode: MODE,
+        modes: [MODE],
+        models: [{ id: "m1", name: "Model 1", efforts: ["high"], defaultEffort: "high", effortLabels: { high: "High" } }],
+      }),
+    ];
+    const read = async () => {
+      sdkReads += 1;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      return sdkOffered;
+    };
+    const show = async () => JSON.stringify({ cells: {}, model_list: {} });
+    const ctx = { paseo: {} as never };
+    const [first, second] = await Promise.all([
+      getModelTable({ project: null, sync: true }, ctx, { read, show, sync: syncDeps }),
+      getModelTable({ project: null, sync: false }, ctx, { read, show, sync: syncDeps }),
+    ]);
+    assert.equal(sdkReads, 1);
+    assert.deepEqual(first.offered, sdkOffered);
+    assert.deepEqual(second.offered, sdkOffered);
+    assert.equal(first.syncError, null);
+    assert.equal(writes.length, 2);
   });
   test("交整份快照：能用的交模型，用不了的交不可用（带显示名），还在认的交 null", () => {
     const input = listInput([...DOWN, group("claude2")]);
