@@ -1,5 +1,11 @@
 # Project Garden Paseo plugin changes
 
+## 0.3.1
+
+- Fixed compatibility with Paseo 0.22+ caller-scoped RPC contexts: asynchronous RPC jobs now use the long-lived plugin-level `server.paseo` client (falling back to `context.paseo` on older Paseo hosts), preventing `Daemon client closed` failures when reading provider models, dispatching sessions, listing project icons, or handling question cards and planner callbacks.
+- Kept startup CLI model-list synchronization separate from the Model Table's in-memory SDK snapshot and deduplicated concurrent initial Model Table loads, so providers still warming up at daemon start cannot leave the Model Table stuck with stale unavailable entries.
+- Continues to bundle `pg` 28.3.0 and the `projectgarden` 6.11.0 built-in skills.
+
 ## 0.3.0
 
 - Two-stage Deploy and Release delivery: the project timeline now adapts to 4, 5, or 6 stages based on each project's Deploy and Release configuration, with a 5-petal blossom Release stage icon, three-step green progress (awaiting deploy, awaiting release, released), and version pills on landed requirements.
