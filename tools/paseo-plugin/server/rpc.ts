@@ -6,8 +6,13 @@ import { type JobReply, jobRpc } from "../shared/rpc";
 
 const RESULT_TTL_MS = 60_000;
 
+type JobServer = Pick<PluginServerContext, "handle"> & {
+  /** Paseo 0.22+ 在 contribute(server) 传入插件级长连 paseo；单次 RPC 的 context.paseo 在处理函数返回后即关闭。 */
+  paseo?: PluginHandlerContext["paseo"];
+};
+
 /** 每个入口只认自己起的任务；工作沿用原来的超时和排队，状态查询只读内存。 */
-export function rpcJobs(server: Pick<PluginServerContext, "handle">) {
+export function rpcJobs(server: JobServer) {
   const prune: Array<(now: number) => void> = [];
   const sweep = (now: number) => prune.forEach((drop) => drop(now));
   const timer = setInterval(() => sweep(Date.now()), RESULT_TTL_MS).unref();
@@ -36,7 +41,9 @@ export function rpcJobs(server: Pick<PluginServerContext, "handle">) {
         job.reply = result;
         job.expiresAt = Date.now() + RESULT_TTL_MS;
       };
-      void Promise.resolve().then(() => run(request.input, context)).then(
+      // 任务在 RPC 返回后异步执行，优先用插件级长连 server.paseo；旧版宿主没有时沿用 context.paseo。
+      const jobContext: PluginHandlerContext = server.paseo ? { ...context, paseo: server.paseo } : context;
+      void Promise.resolve().then(() => run(request.input, jobContext)).then(
         (value) => finish({ state: "done", value }),
         (caught: unknown) => finish({ state: "failed", error: caught instanceof Error ? caught.message : String(caught) }),
       );
