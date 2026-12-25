@@ -19,6 +19,8 @@ import {
   mix,
   mutexSteps,
   nodeLook,
+  type NodeRuntime,
+  nodeRuntimes,
   onChain,
   overlapLines,
   RAIL,
@@ -27,6 +29,7 @@ import {
   reqOptions,
   rhythm,
   roleOf,
+  runningCount,
   unlocks,
   waveId,
 } from "../client/graphlayout.ts";
@@ -177,15 +180,52 @@ describe("行上写什么", () => {
     assert.deepEqual(nodeLook(node({ req_confirmed: false, startable: true })), { status: "unclear", tone: "muted", fill: false, ring: false, spin: false, faint: true });
   });
 
-  test("已开工的看记号：在做、合并中转圈，待你处理橙色实心带外圈，别的空心", () => {
-    const look = (mark: string | null) => nodeLook(node({ state: "in-progress", mark }));
-    assert.deepEqual([look("developing"), look(null), look("merging")].map((l) => [l.status, l.tone, l.spin, l.ring]), [
-      ["running", "blue", true, false],
-      ["running", "blue", true, false],
-      ["merging", "blue", true, false],
-    ]);
-    assert.deepEqual([look("action-needed").status, look("action-needed").tone, look("action-needed").fill, look("action-needed").ring, look("action-needed").spin], ["waiting", "orange", true, true, false]);
-    for (const mark of ["paused", "session-idle", "merge-failed", "in-review"]) assert.deepEqual([look(mark).status, look(mark).fill, look(mark).spin], [mark, false, false]);
+  /** 状态字、字色、左边画什么：转圈（dual 是橙心蓝环）、橙点加外圈、实心、空心。 */
+  const drawn = (over: object, runtime?: NodeRuntime) => {
+    const l = nodeLook(node(over), runtime);
+    return [l.status, l.tone, l.spin ? (l.core === "orange" ? "dual" : "spin") : l.ring ? "ring" : l.fill ? "dot" : "hollow"].join(" ");
+  };
+
+  test("已开工的：在跑一律转圈、留着原记号的字；停下回到静态点；没给运行态照记号猜", () => {
+    const cases: [string | null, string, string, string][] = [
+      // 记号、在跑、停着、没给运行态
+      ["developing", "running info spin", "started muted hollow", "running info spin"],
+      [null, "running info spin", "started muted hollow", "running info spin"],
+      ["merging", "merging info spin", "merging muted hollow", "merging info spin"],
+      ["in-review", "in-review info spin", "in-review muted hollow", "in-review muted hollow"],
+      ["merge-failed", "merge-failed muted spin", "merge-failed muted hollow", "merge-failed muted hollow"],
+      ["action-needed", "waiting orange dual", "waiting orange ring", "waiting orange ring"],
+      ["stopped-unmerged", "running info spin", "stopped-unmerged orange ring", "stopped-unmerged orange ring"],
+      ["paused", "running info spin", "paused muted hollow", "paused muted hollow"],
+      ["session-idle", "running info spin", "session-idle muted hollow", "session-idle muted hollow"],
+    ];
+    for (const [mark, ...want] of cases)
+      assert.deepEqual([{ running: true }, { running: false }, undefined].map((r) => drawn({ state: "in-progress", mark }, r)), want, String(mark));
+  });
+
+  test("没开工的步上有会话：在跑转圈写细化中或进行中，等你画橙点；需求没澄清的照旧弱化；没有会话的可开工留主题主色", () => {
+    const session = (state: "run" | "wait", detail: boolean): NodeRuntime => ({ running: false, session: { state, detail } });
+    for (const over of [{ state: "needs-details" }, { state: "candidate" }, { startable: true }, { blocker_codes: ["after"] }])
+      assert.deepEqual([session("run", true), session("run", false), session("wait", true)].map((r) => drawn(over, r)), ["detailing info spin", "running info spin", "waiting orange ring"]);
+    assert.equal(drawn({ req_confirmed: false }, session("run", true)), "unclear muted hollow");
+    assert.equal(drawn({ startable: true }, { running: false, session: null }), "ready blue dot");
+  });
+
+  test("进行中几步只数已开工真在跑的；待你处理数等你处理、停了没合并和等你的未开工会话", () => {
+    const rows: [string, string, string | null, boolean, ("run" | "wait")?][] = [
+      ["a", "in-progress", "in-review", true], ["b", "in-progress", "merge-failed", true], ["c", "in-progress", "action-needed", true],
+      ["d", "in-progress", "developing", false], ["e", "in-progress", "stopped-unmerged", false],
+      ["f", "needs-details", null, false, "run"], ["g", "ready", null, false, "wait"],
+    ];
+    const graph = { ...FULL, nodes: rows.map(([step, state, mark]) => ({ ...FULL.nodes[0]!, ...node({ step, state, mark }) })) } as Graph;
+    const runtimes = nodeRuntimes(rows.map(([step, , , running]) => ({ step, running })), Object.fromEntries(rows.flatMap(([step, , , , state]) => (state ? [[step, { state, detail: true }]] : []))));
+    assert.deepEqual([runningCount(graph, rows.map(([s]) => s), runtimes), runningCount(graph, ["a", "f"], runtimes)], [3, 1]);
+    assert.deepEqual([rhythm(graph, runtimes).waiting, rhythm(graph).waiting], [3, 2]);
+  });
+
+  test("源码：运行中的字用运行蓝、可开工用主题主色；待你处理又在跑的转圈给橙心，重叠圈画在转圈外面", () => {
+    const source = readFileSync(new URL("../client/graph.tsx", import.meta.url), "utf8");
+    for (const re of [/info: paint\.p\.infoText, blue: paint\.p\.accentText/, /r=\{11\}[\s\S]*<Spinner coreColor=\{look\.core === "orange" \? paint\.p\.warning : undefined\} \/>/]) assert.match(source, re);
   });
 
   test("待开工的：能领写待开工，等前置的不写，别的写挡着的原因", () => {

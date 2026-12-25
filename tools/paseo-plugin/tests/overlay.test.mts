@@ -11,6 +11,7 @@ import { requirementRowStatus, stageDot, stageRows } from "../client/sections.ts
 import { sessionBadge } from "../client/session-badge.ts";
 import { rowStatus } from "../client/status.ts";
 import {
+  graphStepSessions,
   liveIndex,
   NO_LIVE,
   overlayLayers,
@@ -460,6 +461,10 @@ describe("单步细化：没开工的步上的会话不算进行中的步", () =
     assert.deepEqual(steps.map(look), [["run", true, null], ["run", false, null], ["wait", true, null], ["idle", true, 3], ["idle", true, null]]);
     assert.deepEqual(stepSessions(snapshot, "p", steps).map((x) => x.step), ["a", "b", "c", "d"]);
     assert.deepEqual([step("a", "in-progress"), step("a", "merged"), step("x", "needs-details")].map(look), [null, null, null]);
+    // 依赖图只收在跑、等你的（停在提问卡上的算等你）；普通对象，useLive 按 JSON 比得出变没变
+    const graph = { a: { state: "run", detail: true }, b: { state: "run", detail: false }, c: { state: "wait", detail: true }, d: { state: "wait", detail: true } };
+    assert.equal(JSON.stringify(graphStepSessions(snapshot, "p", [...steps, step("x", "in-progress")])), JSON.stringify(graph));
+    assert.deepEqual(graphStepSessions(live(detailOn("a", { metadata: ask })), "p", [step("a", "in-progress"), step("a", "needs-details")]), { a: graph.d });
   });
 });
 

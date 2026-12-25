@@ -592,6 +592,24 @@ export function stepSessions(live: LiveView, project: string, steps: readonly St
   });
 }
 
+/** 依赖图上没开工的步挂着的会话：在跑，或者在等你（等批准、停在提问卡上）；detail 是细化会话。 */
+export interface GraphSession {
+  state: "run" | "wait";
+  detail: boolean;
+}
+
+/** 依赖图要画的、没开工的步上在跑和等你的会话，按步的短名收（本轮结束、空闲、出错的不收）。给普通对象，不给 Map：useLive 按 JSON 比。 */
+export function graphStepSessions(live: LiveView, project: string, steps: readonly StepRow[]): Record<string, GraphSession> {
+  const out: Record<string, GraphSession> = {};
+  for (const step of steps) {
+    const s = stepSession(live, project, step);
+    if (!s) continue;
+    if (s.ask !== null || s.state === "wait") out[step.step] = { state: "wait", detail: s.detail };
+    else if (s.state === "run") out[step.step] = { state: "run", detail: s.detail };
+  }
+  return out;
+}
+
 /**
  * 时间轴各段有没有会话真在跑（liveState 是 run，不含空闲、本轮结束、等回话，停在提问卡上的也不算）：「立项」「开发」看段里需求的规划会话
  * （澄清、细化）、名下在跑的步（叠过实时会话的）和名下没开工的步上在跑的单步细化会话，「部署」看项目在部署、部署会话在跑
