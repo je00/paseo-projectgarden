@@ -68,7 +68,13 @@ export async function resolvePg(env = process.env, bundled = false, deps = pgDep
   };
 }
 
-/** 到点被停掉的抛 pg-timeout；execFile 自己只报 Command failed，看不出是超时。输出超限也会停掉进程，照旧原样抛。 */
+/** execFile 抛的错：到点被停掉的它只报 Command failed，看不出是超时，换成 pg-timeout。输出超限也会停掉进程，跟别的错一样原样交回。 */
+export function pgFailure(caught: unknown, timeout: number): unknown {
+  const { killed, code, stderr } = caught as { killed?: boolean; code?: unknown; stderr?: string };
+  if (!killed || code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") return caught;
+  return new ProblemError(problem("pg-timeout", { seconds: Math.round(timeout / 1000) }, stderr?.trim() || null));
+}
+
 export async function runPg(args: string[], timeout = TIMEOUT_MS, lang?: PgLang | null): Promise<string> {
   const invocation = await resolvePg(envFor(lang));
   try {
@@ -77,9 +83,7 @@ export async function runPg(args: string[], timeout = TIMEOUT_MS, lang?: PgLang 
     });
     return stdout;
   } catch (caught) {
-    const { killed, code, stderr } = caught as { killed?: boolean; code?: unknown; stderr?: string };
-    if (!killed || code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") throw caught;
-    throw new ProblemError(problem("pg-timeout", { seconds: Math.round(timeout / 1000) }, stderr?.trim() || null));
+    throw pgFailure(caught, timeout);
   }
 }
 

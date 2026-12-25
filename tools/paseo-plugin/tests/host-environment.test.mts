@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { problemText } from "../client/problem.ts";
 import { findPaseoCli } from "../server/paseo-cli.ts";
 import { findPgLauncher, findPython, hasGit } from "../server/pg-launcher.ts";
-import { pgProblem, resolvePg, resultProblem } from "../server/pg.ts";
+import { pgError, pgFailure, pgProblem, resolvePg, resultProblem } from "../server/pg.ts";
 import { agentPgEnv } from "../server/toolchain.ts";
 import { EN, ZH } from "./i18n.mts";
 
@@ -101,4 +101,16 @@ test("查全 Python 和 Git，按缺失项给出双语安装指引", async (t) =
   assert.match(ZH.t("toolchain.windows.path"), /外部终端.*用户 Path/);
   assert.match(EN.t("toolchain.windows.cleanup"), /copies.*Pre-uninstall cleanup/);
   assert.match(ZH.t("toolchain.windows.cleanup"), /副本.*卸载前清理/);
+});
+
+test("pg 到点被停说成超时，自己出错和输出超限照旧报原话", () => {
+  const failed = (extra: object) => pgFailure(Object.assign(new Error("Command failed: pg groups"), { killed: false, code: 1, stderr: "" }, extra), 120_000);
+  const late = failed({ killed: true, code: null, signal: "SIGTERM" });
+  assert.deepEqual(pgProblem(late), { code: "pg-timeout", params: { seconds: 120 }, detail: null });
+  assert.equal(problemText(ZH, pgProblem(late)), "pg 跑了 120 秒没完");
+  assert.equal(problemText(EN, pgProblem(late)), "pg timed out after 120 seconds");
+  assert.equal(pgError(late), "pg timed out after 120 seconds");
+  assert.deepEqual(pgProblem(failed({ stderr: "first\nplan is broken\n" })), { code: "pg-failed", params: {}, detail: "plan is broken" });
+  const flooded = Object.assign(new RangeError("stdout maxBuffer length exceeded"), { killed: true, code: "ERR_CHILD_PROCESS_STDIO_MAXBUFFER", stderr: "" });
+  assert.equal(pgFailure(flooded, 120_000), flooded);
 });

@@ -3,7 +3,8 @@
 // 远端是临时目录里的裸仓库，临时 HOME 和 PASEO_HOME。
 // 跑法：npm test。
 import assert from "node:assert/strict";
-import { rmSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { after, test } from "node:test";
 import { fakePg, pgEnv } from "./pgenv.mts";
 
@@ -14,7 +15,7 @@ const shared = await import("../shared/sync.ts");
 const { confirmOrigin, pickSync, saveCustom, syncBanner, syncSetArgs, planSyncSchema } = shared;
 const server = await import("../server/sync.ts");
 const { pushSync, setSync, syncDefault, handleSyncDefault, handleSyncPush, handleSyncSet } = server;
-const { getBoard, refresh } = await import("../server/board.ts");
+const { freshData, getBoard, refresh } = await import("../server/board.ts");
 const { inboxDeps } = await import("../server/inbox.ts");
 const { runPgResult } = await import("../server/pg.ts");
 type PortfolioProject = Awaited<ReturnType<typeof import("../server/projects.ts").portfolio>>[number];
@@ -260,7 +261,7 @@ test("真 pg：全局「确认的私有仓默认开启同步」改了读得回",
   assert.deepEqual(await handleSyncDefault({ on: false }), { on: false, error: null });
 });
 
-// 放最后：把 pg 换成只报 PG_LANG、参数和标准输入的替身（退出码 3），后面不能再用真 pg
+// 从这里起：把 pg 换成只报 PG_LANG、参数和标准输入的替身（退出码 3），后面不能再用真 pg
 test("界面语言交给 pg：改东西的设 PG_LANG，后台的不设；收件箱备注经标准输入原样到 pg", async () => {
   fakePg(env.profile, `
 import os
@@ -277,4 +278,31 @@ sys.exit(3)
   const done = await inboxDeps.run(["inbox", "done", "check", "--rev", "0123456789ab"], note, "en");
   assert.equal(done.code, 3);
   assert.equal(done.stderr, `lang=en inbox done check --rev 0123456789ab\n${note}`);
+});
+
+test("看板超时留着上次的数据，派活前的重取说得出是超时，好了就清掉", async () => {
+  const last = await getBoard();
+  assert.ok(last.data);
+  const layers = join(env.profile, "layers.json");
+  fakePg(env.profile, `
+import pathlib
+import sys
+import time
+layers = pathlib.Path.home() / "layers.json"
+if not layers.exists():
+    time.sleep(5)  # wait: 装跑不完的 pg，等着被停掉
+sys.stdout.buffer.write(layers.read_bytes())
+`);
+  await refresh(1_000);
+  const stale = await getBoard();
+  assert.equal(stale.data, last.data);
+  assert.equal(stale.at, last.at);
+  assert.equal(stale.error?.code, "pg-timeout");
+  assert.deepEqual(await freshData(1_000), {
+    error: { code: "board-unavailable", params: {}, detail: "pg timed out after 1 seconds" },
+  });
+
+  writeFileSync(layers, JSON.stringify(last.data));
+  assert.ok("data" in (await freshData()));
+  assert.equal((await getBoard()).error, null);
 });
