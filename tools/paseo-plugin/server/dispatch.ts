@@ -58,7 +58,7 @@ import {
 import { projectLang } from "./i18n/lang";
 import { SESSION_WORDS } from "./i18n/session";
 import { reopenMessage } from "./i18n/planner";
-import { git, pgProblem, ProblemError, runPg, toProblem } from "./pg";
+import { git, pgProblem, ProblemError, problemReason, runPg, toProblem } from "./pg";
 import type { PortfolioProject } from "./projects";
 import { savedModes } from "./modes";
 import { offeredModes, readOffered } from "./providers";
@@ -650,7 +650,7 @@ async function openForStep(paseo: Paseo, board: typeof dispatchBoard, project: P
   try {
     branches = await board.branchesOf(project, target, kind, lang);
   } catch (caught) {
-    return problem("step-branches-failed", {}, pgProblem(caught).detail);
+    return problem("step-branches-failed", {}, problemReason(pgProblem(caught)));
   }
   const opened = await openStepWorkspace(workspaceDeps(paseo, board.git), {
     root: project.root,

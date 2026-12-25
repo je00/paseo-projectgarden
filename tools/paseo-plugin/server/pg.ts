@@ -17,11 +17,16 @@ export function envFor(lang?: PgLang | null): NodeJS.ProcessEnv {
   return lang ? { ...process.env, PG_LANG: lang } : process.env;
 }
 
+/** 只带得走一句原话的地方（日志、包进别的代号）用：外部原话；超时没有原话，补一句等了多久。 */
+export function problemReason(problem: Problem): string | null {
+  return problem.detail ?? (problem.code === "pg-timeout" ? `pg timed out after ${problem.params.seconds} seconds` : null);
+}
+
 /** 出错时带着代号抛：调用的一方用 toProblem 原样取回。 */
 export class ProblemError extends Error {
   readonly problem: Problem;
   constructor(problem: Problem) {
-    super(problem.detail ?? problem.code);
+    super(problemReason(problem) ?? problem.code);
     this.problem = problem;
   }
 }
@@ -63,12 +68,19 @@ export async function resolvePg(env = process.env, bundled = false, deps = pgDep
   };
 }
 
+/** 到点被停掉的抛 pg-timeout；execFile 自己只报 Command failed，看不出是超时。输出超限也会停掉进程，照旧原样抛。 */
 export async function runPg(args: string[], timeout = TIMEOUT_MS, lang?: PgLang | null): Promise<string> {
   const invocation = await resolvePg(envFor(lang));
-  const { stdout } = await execCommand(invocation.command, [...invocation.prefix, ...args], {
-    timeout, maxBuffer: 64 * 1024 * 1024, cwd: homedir(), env: invocation.env,
-  });
-  return stdout;
+  try {
+    const { stdout } = await execCommand(invocation.command, [...invocation.prefix, ...args], {
+      timeout, maxBuffer: 64 * 1024 * 1024, cwd: homedir(), env: invocation.env,
+    });
+    return stdout;
+  } catch (caught) {
+    const { killed, code, stderr } = caught as { killed?: boolean; code?: unknown; stderr?: string };
+    if (!killed || code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") throw caught;
+    throw new ProblemError(problem("pg-timeout", { seconds: Math.round(timeout / 1000) }, stderr?.trim() || null));
+  }
 }
 
 /** 跑一条要从标准输入收数据的 pg 命令（pg models list-set）。退出码不是 0 时带着标准错误报错。 */

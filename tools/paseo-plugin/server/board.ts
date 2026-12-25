@@ -5,11 +5,16 @@ import type { boardRpc, StepData, StepRow, stepRpc } from "../shared/board";
 import { layersSchema, type Layers, stepDataSchema, stepRowsOf } from "../shared/board";
 import { orderIdeas } from "../shared/ideas";
 import { type Problem, problem } from "../shared/problem";
-import { pgError, pgProblem, ProblemError, runPg } from "./pg";
+import { pgError, pgProblem, ProblemError, problemReason, runPg } from "./pg";
 import { portfolio, type PortfolioProject } from "./projects";
 
 const REFRESH_MS = 60_000;
 const STEP_TTL_MS = 20_000;
+/**
+ * 机器忙时 pg groups --layers 会超过一分钟。Paseo 的插件工具调用最多等 10 分钟，一次派发最坏要读两趟看板、
+ * 建工作区和会话（各 60 秒）、等认领（180 秒），所以这里不能再往上放。
+ */
+const BOARD_TIMEOUT_MS = 120_000;
 
 let data: Layers | null = null;
 let at: number | null = null;
@@ -18,10 +23,10 @@ let running: Promise<void> | null = null;
 /** 步的详情（pg step-data），按「项目/步」存一小会儿。 */
 const steps = new Map<string, { at: number; loading: Promise<StepData> }>();
 
-export function refresh(): Promise<void> {
+export function refresh(timeout = BOARD_TIMEOUT_MS): Promise<void> {
   running ??= (async () => {
     try {
-      data = layersSchema.parse(JSON.parse(await runPg(["groups", "--layers"])));
+      data = layersSchema.parse(JSON.parse(await runPg(["groups", "--layers"], timeout)));
       at = Date.now();
       error = null;
     } catch (caught) {
@@ -60,10 +65,10 @@ export async function getBoard(input: RpcInput<typeof boardRpc> = {}) {
 /**
  * 起会话前用：正在跑的那趟可能是点之前就开始算的，等它完再取一趟；没取到就说没取到，不拿上一份凑。
  */
-export async function freshData(): Promise<{ data: Layers } | { error: Problem }> {
+export async function freshData(timeout = BOARD_TIMEOUT_MS): Promise<{ data: Layers } | { error: Problem }> {
   await running;
-  await refresh();
-  if (error || !data) return { error: problem("board-unavailable", {}, error?.detail ?? null) };
+  await refresh(timeout);
+  if (error || !data) return { error: problem("board-unavailable", {}, error && problemReason(error)) };
   return { data };
 }
 
