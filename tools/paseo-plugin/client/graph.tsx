@@ -9,7 +9,7 @@
 import { Icon, Modal, TextInput } from "@getpaseo/plugin/client/ui";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import type { Graph, GraphNode } from "../shared/board";
+import { type Graph, type GraphNode, stepRowsOf } from "../shared/board";
 import { Card } from "./card";
 import {
   type Chain,
@@ -25,6 +25,7 @@ import {
   mutexSteps,
   type NodeLook,
   nodeLook,
+  nodeRuntimes,
   type NodeStatus,
   overlapLines,
   RAIL,
@@ -36,11 +37,15 @@ import {
   rhythm,
   type RowRole,
   roleOf,
+  runningCount,
+  type Runtimes,
   type Slug,
   unlocks,
   type WaveNo,
 } from "./graphlayout";
 import { type Key, useI18n } from "./i18n";
+import { useLive } from "./livefeed";
+import { graphStepSessions } from "./overlay";
 import { OnBar, Pane, Spinner, useBoardContext } from "./parts";
 import { isDarkTheme, type Styles } from "./style";
 
@@ -70,7 +75,10 @@ function useLook(project: string): [Look, (change: (now: Look) => Look) => void]
 const STATUS_KEY = {
   unclear: "graph.status.unclear",
   waiting: "common.group.action-needed",
+  "stopped-unmerged": "common.mark.stopped-unmerged",
   running: "common.status.running",
+  detailing: "common.status.detailing",
+  started: "common.state.in-progress",
   paused: "common.mark.paused",
   "session-idle": "common.mark.session-idle",
   merging: "common.mark.merging",
@@ -150,7 +158,11 @@ export function GraphPane({
 }) {
   const i18n = useI18n();
   const { data, styles, compact, selection, go } = useBoardContext();
-  const full = data.project_details.find((p) => p.id === project)?.graph ?? null;
+  const detail = data.project_details.find((p) => p.id === project);
+  const full = detail?.graph ?? null;
+  // 已开工的步在不在跑看叠过实时会话的行；没开工的步上的会话（单步细化、刚派出去）另取
+  const stepRows = detail ? stepRowsOf(detail) : [];
+  const sessions = useLive((live) => graphStepSessions(live, project, stepRows));
   const [look, setLook] = useLook(project);
   // 鼠标停在哪个圆点上（轨道点的 id）；滚动时清掉，停下 SCROLL_QUIET_MS 前不认新的悬停
   const [dot, setDot] = useState(null as string | null);
@@ -198,6 +210,7 @@ export function GraphPane({
   const rows: RowsContext = {
     graph,
     full,
+    runtimes: nodeRuntimes(stepRows, sessions),
     req,
     paint,
     chain,
@@ -214,6 +227,7 @@ export function GraphPane({
     <GraphTop
       full={full}
       graph={graph}
+      runtimes={rows.runtimes}
       req={req}
       crossOn={look.cross}
       crossCount={cross.size}
@@ -264,6 +278,8 @@ export function GraphPane({
 interface RowsContext {
   graph: Graph;
   full: Graph;
+  /** 每步此刻在不在跑、没开工的步上有没有会话。 */
+  runtimes: Runtimes;
   /** 筛的哪条需求：这条需求的步行上不再写需求名。 */
   req: string | null;
   paint: Paint;
@@ -286,6 +302,7 @@ interface RowsContext {
 function GraphTop({
   full,
   graph,
+  runtimes,
   req,
   crossOn,
   crossCount,
@@ -296,6 +313,7 @@ function GraphTop({
 }: {
   full: Graph;
   graph: Graph;
+  runtimes: Runtimes;
   req: string | null;
   crossOn: boolean;
   crossCount: number;
@@ -306,7 +324,7 @@ function GraphTop({
 }) {
   const i18n = useI18n();
   const { styles } = useBoardContext();
-  const r = rhythm(graph);
+  const r = rhythm(graph, runtimes);
   const own = req === null ? 0 : graph.nodes.filter((n) => n.req === req).length;
   const figures: [string, string, string][] = [[i18n.t("graph.summary.seats"), `${r.used}/${r.limit}`, r.used >= r.limit ? paint.p.warningText : paint.text]];
   figures.push([i18n.t("graph.summary.startable"), String(r.startable), r.startable ? paint.p.accentText : paint.text]);
@@ -571,7 +589,7 @@ function Loose({
 }) {
   const i18n = useI18n();
   const { styles, compact } = useBoardContext();
-  const sub = counts(rows.graph, steps, i18n).join(" · ");
+  const sub = counts(rows, steps, i18n).join(" · ");
   const row = compact ? 56 : 52;
   return (
     <View style={styles.groupBlock}>
@@ -591,10 +609,9 @@ function Loose({
 }
 
 /** 一组步里进行中几步、可开工几步（是 0 的不写）。 */
-function counts(graph: Graph, steps: readonly Slug[], i18n: I18n): string[] {
-  const nodes = graph.nodes.filter((n) => steps.includes(n.step));
-  const running = nodes.filter((n) => nodeLook(n).spin).length;
-  const ready = nodes.filter((n) => n.startable).length;
+function counts({ graph, runtimes }: Pick<RowsContext, "graph" | "runtimes">, steps: readonly Slug[], i18n: I18n): string[] {
+  const running = runningCount(graph, steps, runtimes);
+  const ready = graph.nodes.filter((n) => n.startable && steps.includes(n.step)).length;
   return [running ? i18n.t("graph.waveRunning", { count: running }) : null, ready ? i18n.t("graph.waveReady", { count: ready }) : null].filter((x) => x !== null);
 }
 
@@ -700,7 +717,7 @@ function WaveCard({
   const { graph, paint } = rows;
   const nodes = wave.steps.map((s) => graph.nodes.find((n) => n.step === s)!);
   const first = wave.wave === 1;
-  const sub = first ? [i18n.t("graph.waveNow"), ...counts(graph, wave.steps, i18n)] : [i18n.t("graph.waveAfter", { n: wave.wave - 1 })];
+  const sub = first ? [i18n.t("graph.waveNow"), ...counts(rows, wave.steps, i18n)] : [i18n.t("graph.waveAfter", { n: wave.wave - 1 })];
   const title = i18n.t("graph.wave", { n: wave.wave });
   // 折起来的波次里（第一张连同底部的独立步骤）有选中的步或它链上的步：整张卡片描主色细边
   const inside = index === 0 ? [...wave.steps, ...graph.independent] : wave.steps;
@@ -755,7 +772,7 @@ function IndepPart({ rail, rows, shut, alone, onToggle }: { rail: Rail; rows: Ro
   const { graph, paint } = rows;
   const steps = graph.independent;
   const title = i18n.t("graph.indep");
-  const ready = counts(graph, steps, i18n);
+  const ready = counts(rows, steps, i18n);
   const hit = shut && steps.some((s) => roleOf(rows.chain, s) === "far");
   return (
     <>
@@ -820,11 +837,11 @@ function StepLine({ node, rows, left, height, first, dotX }: { node: GraphNode; 
   const i18n = useI18n();
   const { styles } = useBoardContext();
   const { paint } = rows;
-  const look = nodeLook(node);
+  const look = nodeLook(node, rows.runtimes.get(node.step));
   const on = node.step === rows.focus;
   const role = on ? "focus" : roleOf(rows.chain, node.step);
   const status = look.status === null ? null : i18n.t(STATUS_KEY[look.status]);
-  const tone = { blue: paint.p.accentText, orange: paint.p.warningText, amber: paint.p.warningText, muted: paint.muted }[look.tone];
+  const tone = { info: paint.p.infoText, blue: paint.p.accentText, orange: paint.p.warningText, amber: paint.p.warningText, muted: paint.muted }[look.tone];
   const kids = rows.kids.get(node.step) ?? 0;
   const crossed = rows.cross.has(node.step);
   const mutex = rows.mutex.has(node.step) && look.status !== "overlap";
@@ -886,8 +903,8 @@ function StepLine({ node, rows, left, height, first, dotX }: { node: GraphNode; 
 // ---------- 轨道 ----------
 
 /**
- * 一步的圆点，按执行状态：进行中、合并中是 Paseo 侧栏那样的主题主色转圈（垫一块卡片底色的小圆，轨道线不穿过去）；
- * 待你处理警告色实心加一圈警告色；此刻可开工主题主色实心；别的中性灰空心（需求没澄清的再淡一点）。
+ * 一步的圆点，按执行状态：会话在跑的是 Paseo 侧栏那样的运行蓝转圈（垫一块卡片底色的小圆，轨道线不穿过去），待你处理又在跑的中间点换警告色；
+ * 待你处理、停了没合并警告色实心加一圈警告色；此刻可开工主题主色实心；别的中性灰空心（需求没澄清的再淡一点）。
  * 亮起的（链上）放大、空心的描主色，焦点再大一号；范围重叠的另一端描重叠色（转圈的外面套一圈重叠色）。
  */
 function NodeDot({ x, y, look, role, lit, focus, paint }: { x: number; y: number; look: NodeLook; role: RowRole | null; lit: boolean; focus?: boolean; paint: Paint }) {
@@ -900,7 +917,7 @@ function NodeDot({ x, y, look, role, lit, focus, paint }: { x: number; y: number
           pointerEvents="none"
           style={{ position: "absolute", left: x - 9, top: y - 9, width: 18, height: 18, borderRadius: 9, backgroundColor: paint.card, alignItems: "center", justifyContent: "center" }}
         >
-          <Spinner />
+          <Spinner coreColor={look.core === "orange" ? paint.p.warning : undefined} />
         </View>
       </>
     );
@@ -1008,7 +1025,7 @@ function RailLayer({ rail, rows, onWave }: { rail: Rail; rows: RowsContext; onWa
     const on = lit.items.has(item.id);
     const focus = lit.focus === item.id;
     if (item.kind === "step")
-      return <NodeDot key={item.id} x={x} y={item.y} look={nodeLook(nodes.get(item.id)!)} role={roleOf(chain, item.id)} lit={on} focus={focus} paint={paint} />;
+      return <NodeDot key={item.id} x={x} y={item.y} look={nodeLook(nodes.get(item.id)!, rows.runtimes.get(item.id))} role={roleOf(chain, item.id)} lit={on} focus={focus} paint={paint} />;
     const hit = hitBy(item);
     // 收起的独立子区：平时不画（免得像多出一波），被焦点的范围重叠命中才显出重叠色的小双圈
     if (item.kind === "indep")

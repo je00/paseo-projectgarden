@@ -1,7 +1,8 @@
 // 「依赖图」标签不碰界面的算法：按需求筛选和需求选择列表、选中链路和圆点悬停的高亮、一行写什么状态、顶上的节奏摘要、轨道布局。
 // 波次、独立与否、范围重叠全照 pg 给的（shared/board.ts graphSchema，跟 pg graph --json 同一份），这里不重算。
 // 轨道的行高、卡片边、波次间距都是定数，坐标全靠算，不量布局。不引 react、react-native，离线测试直接引。
-import type { Graph, GraphEdge, GraphNode } from "../shared/board";
+import type { Graph, GraphEdge, GraphNode, StepRow } from "../shared/board";
+import type { GraphSession } from "./overlay";
 import { PROJECT_ROW } from "./style";
 
 /** 步的短名、波次号（泛型参数写类型别名，过插件的网页写法审计）。 */
@@ -155,11 +156,14 @@ export function railLit(rail: Pick<Rail, "items" | "edges" | "itemOf">, graph: G
   return { edges: new Set(edges.map(edgeKey)), items, focus: rail.itemOf.get(chain.focus) ?? null, overlap };
 }
 
-/** 一行右边的状态：照 StepRow 的格、记号、阻塞写；等前置合并的不写（波次已经说了）。 */
+/** 一行右边的状态：照 StepRow 的格、记号、阻塞和实时会话写；等前置合并的不写（波次已经说了）。 */
 export type NodeStatus =
   | "unclear"
   | "waiting"
+  | "stopped-unmerged"
   | "running"
+  | "detailing"
+  | "started"
   | "paused"
   | "session-idle"
   | "merging"
@@ -172,21 +176,36 @@ export type NodeStatus =
   | "blocked"
   | "candidate";
 
+/** 一步此刻的运行态：running 是已开工的步在不在跑（叠过实时会话的 StepRow.running），session 是没开工的步上在跑、等你的会话。 */
+export interface NodeRuntime {
+  running?: boolean;
+  session?: GraphSession | null;
+}
+export type Runtimes = ReadonlyMap<Slug, NodeRuntime>;
+
+export function nodeRuntimes(steps: readonly Pick<StepRow, "step" | "running">[], sessions: Readonly<Record<Slug, GraphSession>>): Runtimes {
+  return new Map(steps.map((s) => [s.step, { running: s.running, session: sessions[s.step] ?? null }]));
+}
+
 export interface NodeLook {
   status: NodeStatus | null;
-  tone: "blue" | "orange" | "amber" | "muted";
+  /** 状态字的色：info 是运行蓝（会话在跑），blue 是主题主色（静止的可开工）。 */
+  tone: "info" | "blue" | "orange" | "amber" | "muted";
   /** 轨道上的圆点：实心（待开工、待你处理）还是空心；转圈的不画圆点。 */
   fill: boolean;
-  /** 圆点外再套一圈橙：待你处理。 */
+  /** 圆点外再套一圈橙：待你处理、停了没合并。 */
   ring: boolean;
-  /** 进行中、合并中：圆点换成 Paseo 侧栏一样的蓝色转圈。 */
+  /** 会话在跑：圆点换成 Paseo 侧栏一样的蓝色转圈。 */
   spin: boolean;
+  /** 转圈中间的点：待你处理的步会话还在跑时是橙的，不给就跟环同色。 */
+  core?: "orange";
   /** 需求还没澄清、被已确认的步依赖带出来的：整行弱化。 */
   faint: boolean;
 }
 
 const MARKS: Record<string, NodeStatus> = {
   "action-needed": "waiting",
+  "stopped-unmerged": "stopped-unmerged",
   "session-idle": "session-idle",
   paused: "paused",
   merging: "merging",
@@ -194,32 +213,58 @@ const MARKS: Record<string, NodeStatus> = {
   "in-review": "in-review",
 };
 const BLOCKERS: Record<string, NodeStatus> = { overlap: "overlap", full: "full", clarify: "unclear" };
+/** 说会话停着的记号：会话真在跑时过期，改写进行中（跟 client/overlay.ts overlayStep 一个口径）。 */
+const RESTING: ReadonlySet<NodeStatus> = new Set(["paused", "session-idle", "stopped-unmerged"]);
 
-export function nodeLook(node: Pick<GraphNode, "req_confirmed" | "state" | "mark" | "startable" | "blocker_codes">): NodeLook {
-  const quiet = { tone: "muted", fill: false, ring: false, spin: false, faint: false } as const;
-  if (!node.req_confirmed) return { ...quiet, status: "unclear", faint: true };
-  if (node.state === "in-progress") {
-    const status = (node.mark && MARKS[node.mark]) || "running";
-    if (status === "waiting") return { status, tone: "orange", fill: true, ring: true, spin: false, faint: false };
-    if (status === "running" || status === "merging") return { status, tone: "blue", fill: true, ring: false, spin: true, faint: false };
-    return { ...quiet, status };
+const QUIET = { tone: "muted", fill: false, ring: false, spin: false, faint: false } as const;
+const NEEDS_YOU = { tone: "orange", fill: true, ring: true, spin: false, faint: false } as const;
+const SPINNING = { tone: "info", fill: true, ring: false, spin: true, faint: false } as const;
+
+/** 已开工的一步：转不转照 running，没给时照记号猜（开发中、合并中算在跑）。会话停了、记号还没重算的写「已开工」，不假转。 */
+function startedLook(mark: string | null, running: boolean | undefined): NodeLook {
+  const status = (mark && MARKS[mark]) || "running";
+  const spin: boolean = running ?? (status === "running" || status === "merging");
+  if (spin) {
+    if (status === "waiting") return { ...SPINNING, status, tone: "orange", core: "orange" };
+    if (status === "merge-failed") return { ...SPINNING, status, tone: "muted" };
+    return { ...SPINNING, status: RESTING.has(status) ? "running" : status };
   }
-  if (node.state === "needs-details") return { ...quiet, status: "needs-details" };
-  if (node.state === "candidate") return { ...quiet, status: "candidate" };
+  if (status === "waiting" || status === "stopped-unmerged") return { ...NEEDS_YOU, status };
+  return { ...QUIET, status: status === "running" ? "started" : status };
+}
+
+export function nodeLook(node: Pick<GraphNode, "req_confirmed" | "state" | "mark" | "startable" | "blocker_codes">, runtime?: NodeRuntime): NodeLook {
+  if (!node.req_confirmed) return { ...QUIET, status: "unclear", faint: true };
+  if (node.state === "in-progress") return startedLook(node.mark, runtime?.running);
+  const session = runtime?.session;
+  if (session) return session.state === "wait" ? { ...NEEDS_YOU, status: "waiting" } : { ...SPINNING, status: session.detail ? "detailing" : "running" };
+  if (node.state === "needs-details") return { ...QUIET, status: "needs-details" };
+  if (node.state === "candidate") return { ...QUIET, status: "candidate" };
   if (node.startable) return { status: "ready", tone: "blue", fill: true, ring: false, spin: false, faint: false };
   const codes = node.blocker_codes;
-  if (codes.includes("after")) return { ...quiet, status: null };
+  if (codes.includes("after")) return { ...QUIET, status: null };
   const status = codes.length ? (BLOCKERS[codes[0]!] ?? "blocked") : null;
-  return { ...quiet, status, tone: status === "overlap" ? "amber" : "muted" };
+  return { ...QUIET, status, tone: status === "overlap" ? "amber" : "muted" };
+}
+
+/** steps 里进行中几步：已开工、会话真在跑的（待审查、合并失败、待你处理的也算）；没开工的步上在跑的会话不算，跟左栏一个口径。 */
+export function runningCount(graph: Pick<Graph, "nodes">, steps: readonly Slug[], runtimes?: Runtimes): number {
+  return graph.nodes.filter((n) => n.state === "in-progress" && steps.includes(n.step) && nodeLook(n, runtimes?.get(n.step)).spin).length;
+}
+
+/** 这一步等不等你：已开工的看记号（需求没澄清也算），没开工的看它的会话停没停在等你上。 */
+function needsYou(node: GraphNode, runtime: NodeRuntime | undefined): boolean {
+  const { status } = node.state === "in-progress" ? startedLook(node.mark, runtime?.running) : nodeLook(node, runtime);
+  return status === "waiting" || status === "stopped-unmerged";
 }
 
 /** 顶上的节奏摘要：并行上限占用、此刻可开工几步、待你处理几步、依赖链几波（按眼下画的这张图数）。 */
-export function rhythm(graph: Graph): { used: number; limit: number; startable: number; waiting: number; waves: number } {
+export function rhythm(graph: Graph, runtimes?: Runtimes): { used: number; limit: number; startable: number; waiting: number; waves: number } {
   return {
     used: graph.seats.used,
     limit: graph.seats.limit,
     startable: graph.nodes.filter((n) => n.startable).length,
-    waiting: graph.nodes.filter((n) => n.state === "in-progress" && n.mark === "action-needed").length,
+    waiting: graph.nodes.filter((n) => needsYou(n, runtimes?.get(n.step))).length,
     waves: graph.waves.length,
   };
 }
