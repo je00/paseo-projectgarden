@@ -840,12 +840,14 @@ export interface Capture {
 
 export function createCaptureStore() {
   let shown: Capture = { open: false, seq: 0, owner: null };
-  const hosts: string[] = [];
+  const hosts: { readonly id: string; readonly visible: () => boolean }[] = [];
   const listeners = new Set<Listener>();
   const set = (next: Partial<Capture>) => {
     shown = { ...shown, ...next };
     for (const listener of [...listeners]) listener();
   };
+  /** 排最前的看得见的宿主；一个都看不见是 null。 */
+  const seen = () => hosts.find((host) => host.visible())?.id ?? null;
   return {
     get: () => shown,
     subscribe(listener: Listener) {
@@ -854,19 +856,21 @@ export function createCaptureStore() {
         listeners.delete(listener);
       };
     },
-    open: () => set({ open: true, seq: shown.seq + 1 }),
+    open: () => set({ open: true, seq: shown.seq + 1, owner: seen() }),
     close: () => set({ open: false }),
-    /** 挂一个画框的；返回撤掉的函数。 */
-    host(id: string): () => void {
-      hosts.push(id);
-      set({ owner: hosts[0] ?? null });
+    /** 挂一个能画框的（visible：它现在看不看得见）；返回撤掉的函数。 */
+    host(id: string, visible: () => boolean = () => true): () => void {
+      const host = { id, visible };
+      hosts.push(host);
+      if (shown.open && shown.owner === null) set({ owner: seen() });
       return () => {
-        const at = hosts.indexOf(id);
+        const at = hosts.indexOf(host);
         if (at >= 0) hosts.splice(at, 1);
-        set({ owner: hosts[0] ?? null });
+        if (shown.owner !== id) return;
+        const owner = seen();
+        set({ owner, open: shown.open && owner !== null });
       };
     },
-    hasHost: () => hosts.length > 0,
   };
 }
 
@@ -1068,24 +1072,30 @@ export function handOff(close: () => void, run: () => void, later: Later = realL
 }
 
 /**
- * 面板派会话交给谁：侧栏「项目」行和看板各页各挂一个全局派发宿主（client/dispatch.tsx SidebarDispatchHost），只有排在最前的那个画确认框、
- * 接派发（owner）；它撤了换下一个。Run 是宿主交来的那份起会话控制器。
+ * 面板派会话交给谁：侧栏「项目」行、看板各页和会话页各挂一个全局派发宿主（client/dispatch.tsx SidebarDispatchHost），只有一个画确认框、
+ * 接派发（owner）：先是排在最前的，派之前它看不见就换成看得见的（pick）；它撤了换下一个。Run 是宿主交来的那份起会话控制器。
  */
 export function createDispatchBridge<Run>() {
-  const hosts: { id: string; run: Run }[] = [];
-  let owner: { id: string; run: Run } | null = null;
+  type Host = { readonly id: string; readonly run: Run; readonly visible: () => boolean };
+  const hosts: Host[] = [];
+  let owner: Host | null = null;
   const listeners = new Set<Listener>();
-  const settle = () => {
-    const next = hosts[0] ?? null;
+  const settle = (next: Host | null) => {
     if (next === owner) return;
     owner = next;
     for (const listener of [...listeners]) listener();
   };
+  const seen = () => hosts.find((host) => host.visible()) ?? null;
   return {
     /** 此刻画确认框的那个宿主（没挂是 null）。 */
     owner: (): string | null => owner?.id ?? null,
     /** 它的控制器（没挂是 null）。 */
     run: (): Run | null => owner?.run ?? null,
+    /** 要派了：画确认框的那个看不见就换成排最前的看得见的（都看不见不换），返回它的控制器。 */
+    pick(): Run | null {
+      if (owner && !owner.visible()) settle(seen() ?? owner);
+      return owner?.run ?? null;
+    },
     subscribe(listener: Listener) {
       listeners.add(listener);
       return () => {
@@ -1093,14 +1103,14 @@ export function createDispatchBridge<Run>() {
       };
     },
     /** 挂一个宿主；返回撤掉的函数。 */
-    host(id: string, run: Run): () => void {
-      const entry = { id, run };
+    host(id: string, run: Run, visible: () => boolean = () => true): () => void {
+      const entry = { id, run, visible };
       hosts.push(entry);
-      settle();
+      settle(owner ?? entry);
       return () => {
         const at = hosts.indexOf(entry);
         if (at >= 0) hosts.splice(at, 1);
-        settle();
+        if (owner === entry) settle(seen() ?? hosts[0] ?? null);
       };
     },
   };

@@ -1,8 +1,18 @@
 // 只有网页端才有的东西放这里（scripts/check 的跨平台检查只放过这个文件）：用之前先看有没有，手机原生端一律当没有。
 // 现在有：地址路径，这一下按完了没有，最近一下是鼠标还是手指，按在了某几块外面，整页按「/」，多行输入框里的字要多高、光标挪到末尾、聚焦不滚，
-// 是不是网页端，选项里有没有拖选出的字，附件预览的 blob: 地址、下载、沙盒帧、图的原始宽高，提问卡看图浮窗的层、按键（Esc、左右方向键）和缩放拖拽手势，
+// 是不是网页端，弹框宿主看不看得见，选项里有没有拖选出的字，附件预览的 blob: 地址、下载、沙盒帧、图的原始宽高，提问卡看图浮窗的层、按键（Esc、左右方向键）和缩放拖拽手势，
 // 挂在页面最上层的浮层（侧栏进行中悬浮菜单），跟 Paseo 原生运行环同相的转圈。
 import { createElement, type ReactElement, type ReactNode } from "react";
+
+/**
+ * 画弹框的宿主现在看不看得见（client/onscreen.tsx），element 是它那个量位置的空元素。网页端切走的标签页 Paseo 会冻住：ref 摘掉了、
+ * 挂载时登记的还在，算看不见；display:none 盖住的（收起的侧栏）量不到任何盒子。原生端的弹窗不看宿主显没显示，一律算看得见。
+ */
+export function shownOnScreen(web: boolean, element: unknown): boolean {
+  if (!web) return true;
+  const node = element as { getClientRects?(): { length: number } } | null | undefined;
+  return !!node && (!node.getClientRects || node.getClientRects().length > 0);
+}
 
 /** 网页端此刻的地址路径（「记想法」从里面认所在的工作区）；手机原生端没有地址，给 null。 */
 export function currentPath(): string | null {
