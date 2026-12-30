@@ -9,13 +9,14 @@
 // 手机上翻题固定在抽屉顶部（标题下面、正文上面），跟底栏的提交分开，免得点错。
 // 整轮：跟时间线卡片同一套题目和底栏（client/question-form.tsx QuestionPanel inDialog）；点某题「详情」在弹窗里原地切到单题，
 // 顶栏左边「‹ 全部题目」、底栏「完成」都回到整轮。看板上点「答复」「修改」也开整轮（答给收件箱，文字版的正文照旧用 Paseo 的 Markdown 排，表格、路径链接都在）。
-// 弹层里点开的要先收起弹层，所以弹窗不画在卡片里：时间线卡片、侧栏「项目」行和看板屏各挂一个宿主，只有排在最前的那个画（owner）。
+// 弹层里点开的要先收起弹层，所以弹窗不画在卡片里：时间线卡片、侧栏「项目」行和看板屏各挂一个宿主，打开时挑排最前的、看得见的那个画（owner）。
+// 看不看得见要紧：窄窗网页端收起的侧栏是 display:none，在那里面开的底部抽屉会被 Paseo 当场收掉。
 // 宿主一直挂着，顺带把提问卡草稿的设置交给 client/question-store.ts（client/memory.tsx useQuestionDraftSettings）：
 // 弹层关了、换了界面，存草稿也拿得到新的 revision。
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Modal, ScrollView } from "@getpaseo/plugin/client/ui";
-import { type ReactNode, useEffect, useMemo } from "react";
-import { Pressable, Text, View } from "react-native";
+import { type ReactNode, useEffect, useMemo, useRef } from "react";
+import { Platform, Pressable, Text, View } from "react-native";
 import { useLangT } from "./i18n/hooks";
 import { BoardMarkdown } from "./parts";
 import { WideDialog } from "./dialog";
@@ -43,6 +44,7 @@ import {
   draftFromReply,
   hostQuestionDetail,
   isAnswered,
+  type QuestionDetail,
   type QuestionDraft,
   type QuestionTarget,
   type QuestionView,
@@ -60,16 +62,33 @@ let hosts = 0;
 /** 文字版那一题的正文：整段 Markdown。 */
 const fullBody = (text: string) => <BoardMarkdown>{text}</BoardMarkdown>;
 
-/** 挂在时间线卡片、侧栏「项目」行和看板屏里：排在最前的那个画弹窗。 */
+/** 网页端被 display:none 盖住的元素量不到任何盒子。原生端的弹窗不看宿主显没显示，一律算看得见。 */
+function onScreen(node: unknown): boolean {
+  const element = node as { getClientRects?(): { length: number } } | null;
+  return Platform.OS !== "web" || !element?.getClientRects || element.getClientRects().length > 0;
+}
+
+/** 挂在时间线卡片、侧栏「项目」行和看板屏里：打开时挑中的那个（owner）画弹窗。 */
 export function QuestionDetailHost({ theme, compact }: { theme: PluginTheme; compact: boolean }) {
   useQuestionDraftSettings();
+  const id = useMemo(() => `question-host-${++hosts}`, []);
+  const marker = useRef<View>(null);
+  const detail = useQuestionDetail();
+  useEffect(() => hostQuestionDetail(id, () => onScreen(marker.current)), [id]);
+  // 量「看不看得见」用的空元素，不占版面
+  return (
+    <>
+      <View ref={marker} style={{ position: "absolute" }} />
+      {detail.owner === id ? <DetailDialog theme={theme} compact={compact} detail={detail} /> : null}
+    </>
+  );
+}
+
+function DetailDialog({ theme, compact, detail }: { theme: PluginTheme; compact: boolean; detail: QuestionDetail }) {
   const s = useQuestionStyles(theme, compact);
   const { t } = useLangT();
-  const id = useMemo(() => `question-host-${++hosts}`, []);
-  const detail = useQuestionDetail();
-  useEffect(() => hostQuestionDetail(id), [id]);
   const { round, target } = detail;
-  if (detail.owner !== id || !round || !target) return null;
+  if (!round || !target) return null;
   const question = round.questions[detail.index];
   const whole = detail.mode === "round";
   const eyebrow = whole
