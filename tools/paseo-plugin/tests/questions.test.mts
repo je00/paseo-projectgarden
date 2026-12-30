@@ -5,6 +5,7 @@ import {
   questionCardSchema, questionReplySchema, questionRoundRpc, questionRoundSchema, resolveInputSchema, submitQuestionRpc,
 } from "../shared/questions.ts";
 import { canAsk, isQuestionPermission, matchingQuestionProject } from "../server/question-scope.ts";
+import { questionWords } from "../server/i18n/questions.ts";
 import { plugin, questionInput } from "./fixtures.mts";
 
 test("question tools and timeline enforce the versioned shape", () => {
@@ -169,4 +170,9 @@ test("only this plugin's two tool permission requests match", () => {
   for (const name of ["pg_ask", "mcp__other__pg_ask", "mcp__paseo__pg_ask_more", "mcp__paseo__pg_dispatch"]) {
     assert.equal(isQuestionPermission({ kind: "tool", name }), false, name);
   }
+});
+
+test("中英文提问提示词都要求把要复制的命令写成代码块", () => {
+  assert.match(questionWords("en").prompt, /command[^.]*fenced Markdown code block[^.]*detail or reason/);
+  assert.match(questionWords("zh").prompt, /命令[^。]*detail[^。]*reason[^。]*代码块/);
 });
