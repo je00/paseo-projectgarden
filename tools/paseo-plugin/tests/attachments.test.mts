@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import {
   attachmentSchema, bodyLinks, CARD_NATIVE_BYTES, CARD_NATIVE_IMAGE_MAX, CARD_TEXT_MAX, CARD_WEB_IMAGE_MAX, cardInline, cardPreview, fileTabWorkspace,
-  formatSize, imageFrame, isMarkdown, opensLightbox, parseAttachmentPath, plainLabel, previewKind, previewMode, splitBody, svgShell, typeLabel,
+  FIT, fitSize, formatSize, imageFrame, isMarkdown, lightboxGallery, opensLightbox, panZoom, scaleZoom, swipeStep, ZOOM_MAX, parseAttachmentPath, plainLabel, previewKind, previewMode, splitBody, svgShell, typeLabel,
 } from "../shared/attachments.ts";
 
 const spec = JSON.parse(readFileSync(new URL("../../../spec/fixtures/attachments.json", import.meta.url), "utf8")) as {
@@ -149,4 +149,43 @@ test("开内置文件标签还是插件预览：宿主有工作区布局、取�
   for (const [layout, workspace, expected] of rows) assert.equal(fileTabWorkspace(layout, workspace), expected, `${layout} ${workspace}`);
   const shell = svgShell("<svg viewBox=\"0 0 1 1\"></svg>", "var(--bg)");
   assert.deepEqual([shell.includes("background:var(--bg)"), shell.endsWith("<svg viewBox=\"0 0 1 1\"></svg>"), /<script/i.test(shell)], [true, true, false]);
+});
+
+describe("看图浮窗", () => {
+  const item = (name: string) => ({ path: `${name.endsWith("!") ? "draft:" : "assets/"}steps/s/${name.replace("!", "")}` });
+  const round = ["a.png", "notes.md", "lost.png!", "b.jpg", "a.png", "c.svg"].map(item);
+  const own = ["d.png", "e.png"].map(item);
+
+  test("一组图：去重、跳过非图和取不到的草稿，各组只切自己的，点开的那张总在", () => {
+    const gone = new Set([item("lost.png!").path]);
+    const rows: Array<[typeof round, string, boolean, string[], number]> = [
+      [round, "a.png", true, ["a.png", "b.jpg", "c.svg"], 0],
+      [round, "c.svg", true, ["a.png", "b.jpg", "c.svg"], 2],
+      [round, "b.jpg", false, ["a.png", "b.jpg"], 1],
+      [own, "e.png", true, ["d.png", "e.png"], 1],
+      [round, "lost.png!", true, ["a.png", "lost.png", "b.jpg", "c.svg"], 1],
+      [own, "a.png", true, ["a.png"], 0],
+    ];
+    for (const [group, name, web, names, index] of rows) {
+      const got = lightboxGallery(group, item(name), web, gone);
+      assert.deepEqual([got.list.map((each) => each.path.split("/").at(-1)), got.index], [names, index], `${name} ${web}`);
+    }
+  });
+
+  test("缩放钳在 1x 到上限、指针下那点不动，平移不拖出图边，回到 1x 居中", () => {
+    const stage = { width: 400, height: 300 };
+    const image = fitSize({ width: 200, height: 100 }, stage);
+    assert.deepEqual(image, { width: 400, height: 200 });
+    const twice = scaleZoom(FIT, 2, { x: 100, y: 0 }, image, stage);
+    assert.deepEqual(twice, { scale: 2, x: -100, y: 0 });
+    assert.equal(scaleZoom(twice, 100, { x: 0, y: 0 }, image, stage).scale, ZOOM_MAX);
+    assert.deepEqual(scaleZoom(twice, 0.1, { x: 0, y: 0 }, image, stage), FIT);
+    assert.deepEqual(panZoom(twice, -999, 999, image, stage), { scale: 2, x: -200, y: 50 });
+    assert.deepEqual(panZoom(FIT, 50, 50, image, stage), FIT);
+  });
+
+  test("左右划：够远且明显横着才切", () => {
+    const rows: Array<[number, number, number]> = [[-80, 10, 1], [80, -10, -1], [30, 0, 0], [80, 70, 0], [0, 200, 0]];
+    for (const [dx, dy, step] of rows) assert.equal(swipeStep(dx, dy), step, `${dx},${dy}`);
+  });
 });

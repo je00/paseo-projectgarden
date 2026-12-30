@@ -1,5 +1,5 @@
-// 步骤栏头右上的「删除」（协议 shared/step-rm.ts，纯逻辑 client/step-rm.ts；文件名不跟它同名，免得 ./step-rm 认错）。按钮和确认框是
-// 跟删需求共用的壳（client/rm-dialog.tsx）；这里只管护栏、阻断码怎么说、删成后去哪。读看板那一行（步骤详情可能还没到）。
+// 「步骤说明」末尾的「删除步骤」（协议 shared/step-rm.ts，纯逻辑 client/step-rm.ts；文件名不跟它同名，免得 ./step-rm 认错）。链接和确认框是
+// 跟删需求共用的壳（client/rm-dialog.tsx）；这里只管护栏、阻断码怎么说、删成后去哪。读看板那一行。
 // 删成后桌面不跳（步骤栏自己顺延到视图的首个步骤或收起），手机回删之前记下的上级页（client/step-rm.ts landing）。
 import type { StepRow } from "../shared/board";
 import { stepRmPreviewRpc, stepRmRpc } from "../shared/step-rm";
@@ -11,7 +11,7 @@ import { useRpcJob } from "./rpc";
 import { stepHome } from "./sections";
 import { landing, stepGuard } from "./step-rm";
 
-/** 栏头右上的「删除」：只给没开工的步（stepRemovable 由栏头判，不可删的不画这个组件）。 */
+/** 说明正文末尾的「删除步骤」：只给没开工的步（stepRemovable 由步骤栏判，不可删的不画这个组件）。 */
 export function StepRmButton({ project, row }: { project: string; row: StepRow }) {
   const { data, compact, go } = useBoardContext();
   const parent = row.req ? (data.project_details.find((p) => p.id === project)?.requirements.find((r) => r.req === row.req) ?? null) : null;

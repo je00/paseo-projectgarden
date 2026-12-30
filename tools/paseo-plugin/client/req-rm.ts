@@ -1,4 +1,4 @@
-// 需求栏头「删除」的纯逻辑（界面在 client/req-rm-button.tsx）：哪些需求给按钮，关联的会话此刻让不让删。不引 react，离线测试直接引。
+// 「删除需求」的纯逻辑（界面在 client/req-rm-button.tsx）：哪些需求给按钮，关联的会话此刻让不让删。不引 react，离线测试直接引。
 // 删步的护栏（client/step-rm.ts）只借这里的 planAgents 看所属需求自己的规划会话。
 import type { Requirement } from "../shared/board";
 import { type LiveView, type LiveAgent, liveState, planAgent, planLinked, stepLinked } from "./live";

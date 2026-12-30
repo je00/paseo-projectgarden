@@ -1,8 +1,9 @@
-// 栏头右上的「删除」和确认框，删需求（client/req-rm-button.tsx）、删步（client/step-rm-button.tsx）共用这一个壳，各自只给两条 RPC、
-// 护栏结果、词条命名空间、阻断码怎么说和删成后去哪。关联的会话在跑时禁用，桌面悬停、点一下都说为什么。确认框打开就取 pg 的预览：
+// 说明页末尾的「删除需求 / 删除步骤」灰字链接和确认框，删需求（client/req-rm-button.tsx）、删步（client/step-rm-button.tsx）共用这一个壳，各自只给两条 RPC、
+// 护栏结果、词条命名空间、阻断码怎么说和删成后去哪。链接自己带左右下留白（跟正文左缘对齐），不给的项什么都不占。桌面悬停变红；
+// 关联的会话在跑时禁用、不变红，桌面悬停、点一下都说为什么。确认框打开就取 pg 的预览：
 // 删不了列原因、不给确认；删得了分段列连带删掉的步、删掉的事项、只移出关联的事项、附件怎么变，下面一个可不填的原因。
-// 看板重取时被删的那项没了，按钮连同确认框跟着卸掉，所以删除不走 useMutation 的回调（组件卸了就不调），用一段 async 跑完。
-// 手机上 Modal 挪到看板外面画、读不到 BoardContext，框里把按钮这层的看板上下文再提供一次。
+// 看板重取时被删的那项没了，链接连同确认框跟着卸掉，所以删除不走 useMutation 的回调（组件卸了就不调），用一段 async 跑完。
+// 手机上 Modal 挪到看板外面画、读不到 BoardContext，框里把链接这层的看板上下文再提供一次。
 import { Modal, TextInput, useToast } from "@getpaseo/plugin/client/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
@@ -53,29 +54,41 @@ export function RmButton(spec: RmSpec) {
   const i18n = useI18n();
   const toast = useToast();
   const board = useBoardContext();
-  const styles = board.styles;
+  const { styles, compact } = board;
+  const [hovered, setHovered] = useState(false);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const running = guard === "run";
   const why = i18n.t(`${scope}.rm.running`);
   const tip = useTip(`${scope}-rm:${project}/${id}`, running ? why : "");
+  const lit = hovered && !running;
   return (
     <>
       <Pressable
         ref={tip.ref}
-        onHoverIn={running ? tip.onHoverIn : undefined}
-        onHoverOut={tip.onHoverOut}
+        onHoverIn={() => {
+          setHovered(true);
+          if (running) tip.onHoverIn();
+        }}
+        onHoverOut={() => {
+          setHovered(false);
+          tip.onHoverOut();
+        }}
         accessibilityRole="button"
         accessibilityLabel={i18n.t(`${scope}.rm.a11y`, { name: quote(i18n, title) })}
         accessibilityHint={running ? why : undefined}
         accessibilityState={{ disabled: running }}
         hitSlop={4}
-        // 跟栏头标题行一样高（24），有没有这个按钮栏头都不跳
-        style={[styles.busy, { paddingVertical: 2 }, running ? { opacity: 0.45 } : styles.buttonDanger]}
+        // 手机上留够点按的高度；宽度只到字为止，不让整行都能点
+        style={[
+          { alignSelf: "flex-start", justifyContent: "center", marginHorizontal: styles.body.padding, marginBottom: styles.body.padding },
+          compact ? { minHeight: 36 } : null,
+          running ? { opacity: 0.45 } : null,
+        ]}
         // 在跑时不开确认框，弹一句为什么（手机上没有悬停）
         onPress={() => (running ? toast.show(why, { variant: "info" }) : setOpen(true))}
       >
-        <Text style={[styles.busyText, running ? null : styles.buttonDangerText]}>{i18n.t("requirement.rm.button")}</Text>
+        <Text style={[styles.small, lit ? { color: styles.p.dangerText, textDecorationLine: "underline" } : null]}>{i18n.t(`${scope}.rm.title`)}</Text>
       </Pressable>
       <Modal title={i18n.t(`${scope}.rm.title`)} open={open} onOpenChange={(next) => (next || busy ? null : setOpen(false))}>
         <Modal.Content>

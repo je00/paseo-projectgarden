@@ -1,4 +1,4 @@
-// 步骤栏头的「删除」（client/step-rm-button.tsx）：界面和服务端之间的约定，跟删需求（shared/req-rm.ts）一一对应。预览照
+// 看板的「删除步骤」（client/step-rm-button.tsx）：界面和服务端之间的约定，跟删需求（shared/req-rm.ts）一一对应。预览照
 // pg step rm --preview --json 原样读进来（样例在 spec/fixtures/layout/step-rm.json，跟 pg 共用）；执行把预览的 rev 原样交回，
 // pg 在计划锁里重算，清单变了就拒。理由留空由服务端按项目语言给默认句（server/i18n/step-rm.ts）。
 import { defineRpc } from "@getpaseo/plugin";

@@ -15,7 +15,7 @@ import {
   isMarkdown, type PathSet,
 } from "../shared/attachments";
 import {
-  AttachmentRow, ClearImage, DraftChip, NoticeBar, OpenAction, openLabel, TypeChip, useAttachmentScope, useAvailableWidth,
+  AttachmentContext, AttachmentRow, ClearImage, DraftChip, NoticeBar, OpenAction, openLabel, TypeChip, useAttachmentScope, useAvailableWidth,
 } from "./attachment-cards";
 import { canOpenTabs, openAttachment, useOpening } from "./attachment-open";
 import { AttachmentScope } from "./attachment-preview";
@@ -106,6 +106,8 @@ function AskList({ ask, items, round }: { ask: AskValue; items: readonly Attachm
   const scope = useAttachmentScope()!;
   const i18n = useI18n();
   const [available, measure] = useAvailableWidth();
+  // 这一组里点开的图只在组内前后切：公共附件和每道题的各是一组
+  const grouped = useMemo(() => ({ ...scope, open: (item: AttachmentLike) => scope.open(item, items) }), [scope, items]);
   // 一个折行的行：图卡自己定占半行还是整行，别的占整行
   const one = (item: AttachmentLike) => {
     const status = ask.status?.get(item.path)?.status;
@@ -117,9 +119,11 @@ function AskList({ ask, items, round }: { ask: AskValue; items: readonly Attachm
     return full(shape === "text" ? <InlineText item={item} /> : <AttachmentRow boxed item={item} sub={formatSize(item.size)} />);
   };
   const rows = (
-    <View onLayout={measure} style={{ flexDirection: "row", flexWrap: "wrap", gap: IMAGE_GAP }}>
-      {items.map(one)}
-    </View>
+    <AttachmentContext.Provider value={grouped}>
+      <View onLayout={measure} style={{ flexDirection: "row", flexWrap: "wrap", gap: IMAGE_GAP }}>
+        {items.map(one)}
+      </View>
+    </AttachmentContext.Provider>
   );
   if (!round) return rows;
   return (

@@ -57,9 +57,8 @@ const en = {
     toFixes: "Small fixes ›",
     toReq: "Requirement ›",
   },
-  /** 栏头的「删除」和它的确认框（client/req-rm-button.tsx）；两边共用的句子也给删步（client/step-rm-button.tsx）用。 */
+  /** 「删除需求」和它的确认框（client/req-rm-button.tsx）；两边共用的句子也给删步（client/step-rm-button.tsx）用。 */
   rm: {
-    button: "Delete",
     a11y: "Delete requirement {{name}}",
     running: "A planning session for this requirement is running. Delete it after this turn ends.",
     title: "Delete requirement",
@@ -149,7 +148,6 @@ const zh: Mirror<En> = {
     toReq: "需求页 ›",
   },
   rm: {
-    button: "删除",
     a11y: "删除需求{{name}}",
     running: "这条需求的规划会话正在运行，等这一轮结束再删。",
     title: "删除需求",

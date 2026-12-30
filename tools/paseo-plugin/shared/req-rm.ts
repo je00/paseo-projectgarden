@@ -1,4 +1,4 @@
-// 需求栏头的「删除」（client/req-rm-button.tsx）：界面和服务端之间的约定。预览照 pg req rm --preview --json 原样读进来
+// 看板的「删除需求」（client/req-rm-button.tsx）：界面和服务端之间的约定。预览照 pg req rm --preview --json 原样读进来
 // （样例在 spec/fixtures/layout/req-rm.json，跟 pg 共用）；执行把预览的 rev 原样交回，pg 在计划锁里重算，清单变了就拒。
 // 理由留空由服务端按项目语言给默认句（server/i18n/req-rm.ts）。
 import { defineRpc } from "@getpaseo/plugin";
