@@ -6,6 +6,7 @@ import { describe, test } from "node:test";
 import { type Graph, graphSchema, layersSchema } from "../shared/board.ts";
 import {
   chainOf,
+  COLLAPSED,
   crossPrereqs,
   DASHES,
   dashes,
@@ -26,11 +27,13 @@ import {
   RAIL,
   railLayout,
   railLit,
+  relationOf,
   reqOptions,
   rhythm,
   roleOf,
   runningCount,
   unlocks,
+  waits,
   waveId,
 } from "../client/graphlayout.ts";
 import { layersInput } from "./fixtures.mts";
@@ -137,6 +140,13 @@ describe("选中链路与圆点悬停", () => {
       ["focus", "chain", "near", "far", null],
     );
     assert.equal(roleOf(null, "build"), null);
+  });
+
+  test("手机端的关系标分得清前置、后续、互斥、潜在重叠；焦点自己和无关的没有", () => {
+    const chain = chainOf(FULL, "implementation");
+    assert.deepEqual(["build", "publish", "implementation", "probe"].map((s) => relationOf(chain, s)), ["up", "down", null, null]);
+    assert.deepEqual(["side", "later"].map((s) => relationOf(chainOf(FULL, "build"), s)), ["near", "far"]);
+    assert.equal(relationOf(null, "build"), null);
   });
 
   test("轨道高亮：悬停圆点（有链或范围重叠）优先，没悬停回到选中的步；只有重叠的不亮线，圆点照样放大，重叠虚线照它画", () => {
@@ -248,6 +258,7 @@ describe("行上写什么", () => {
     assert.deepEqual(rhythm(FULL), { used: 1, limit: 4, startable, waiting: 1, waves: 3 });
     assert.equal(unlocks(FULL).get("probe"), 4);
     assert.equal(unlocks(FULL).get("publish"), undefined);
+    assert.deepEqual([waits(FULL).get("implementation"), waits(FULL).get("probe")], [1, undefined]);
     assert.deepEqual([...mutexSteps(FULL)].sort(), ["a-check", "build", "side", "z-check"]);
     assert.deepEqual(rhythm(filterGraph(FULL, "delivery", false)).waves, 3);
   });
@@ -386,6 +397,23 @@ describe("轨道布局", () => {
     );
     assert.deepEqual(skip.edges.map(edgeKey), [`${waveId(1)}>${waveId(3)}`]);
     assert.deepEqual(skip.items.map((it) => it.dot), [0, 1, 0]);
+  });
+
+  test("手机端超过 3 条泳道收成固定窄的一列点，折叠或筛掉后降回来就照画；桌面不收", () => {
+    const fan = (n: number) => {
+      const from = Array.from({ length: n }, (_, i) => `s${i}`);
+      return { waves: [wave(1, from), wave(2, ["end"])], edges: from.map((s) => after(s, "end")) };
+    };
+    const look = (n: number, compact: boolean, folded: number[] = []) => {
+      const rail = railLayout(fan(n), new Set(folded), compact);
+      return [rail.collapsed, rail.width, new Set(rail.items.map((it) => laneX(rail, it.dot))).size];
+    };
+    assert.deepEqual([look(1, true), look(3, true)], [[false, 47, 1], [false, 69, 3]]);
+    for (const n of [4, 9]) assert.deepEqual(look(n, true), [true, COLLAPSED.width, 1], String(n));
+    assert.deepEqual([look(9, true, [1]), look(9, false)], [[false, 47, 1], [false, 148, 9]]);
+    // 按需求筛掉几条并行的前置，泳道降回 3 条以内
+    const full = fan(4);
+    assert.equal(railLayout({ ...full, edges: full.edges.slice(1), waves: [wave(1, ["s1", "s2", "s3"]), wave(2, ["end"])] }, new Set(), true).collapsed, false);
   });
 
   test("用完的泳道后面能复用，泳道多了收窄", () => {
