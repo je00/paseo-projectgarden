@@ -1,10 +1,10 @@
 // 「此刻看的会话在哪个项目」接宿主的那一层（判法在 client/where.ts）：入口订阅一次工作区列表存「工作区 → 项目根」
 // （点按的回调里 workspaces.ref(id).current() 没人订阅时是 null，不能用），读工作区布局聚焦的标签、会话的标签（client/livefeed.ts），
-// 原生手机端登记一枚不画东西的输入框胶囊报位置（Paseo 0.20+ 才有，旧宿主跳过）。
+// 登记一枚不画东西的输入框胶囊（Paseo 0.20+ 才有，旧宿主跳过）：原生手机端靠它报位置，弹框的宿主也挂在里面。
 // 侧栏「项目」、种子按钮、命令面板「记想法」在按下那一拍调 pressHere 读一次、记下，记想法的框挂上以后读记下的那份。
 import type { PluginText } from "@getpaseo/plugin";
 import type { PluginClientContext, PluginComposerPillItemProps } from "@getpaseo/plugin/client";
-import { useEffect } from "react";
+import { type ComponentType, createElement, useEffect } from "react";
 import { liveNow } from "./livefeed";
 import { createPills, focusedAgentOf, pickPill, placeOf, type Place, type Spot, spotOf } from "./where";
 import { currentPath } from "./web";
@@ -80,16 +80,18 @@ export function startHere(next: Client): () => void {
   };
 }
 
-/** 胶囊：挂上报工作区和会话，卸了撤；不画东西、不占位。 */
-function HerePill({ workspaceId, agentId }: PluginComposerPillItemProps) {
-  useEffect(() => pills.mount(workspaceId, agentId), [workspaceId, agentId]);
-  return null;
-}
-
-/** 原生手机端报位置的胶囊：宿主有 addComposerPillItem（0.20+）才登记，返回撤登记的。 */
-export function showHerePill(title: PluginText): () => void {
+/**
+ * 会话页上一直挂着的胶囊（宿主有 addComposerPillItem，0.20+，才登记）：挂上报工作区和会话（原生手机端靠它认位置），卸了撤；
+ * 自己不画东西、不占位，里面挂 Hosts（弹框的宿主：侧栏收起时，会话页上要有一个看得见的）。返回撤登记的。
+ */
+export function showHerePill(title: PluginText, Hosts: ComponentType<PluginComposerPillItemProps>): () => void {
   const add = client?.addComposerPillItem;
   if (typeof add !== "function") return () => {};
+  function HerePill(props: PluginComposerPillItemProps) {
+    const { workspaceId, agentId } = props;
+    useEffect(() => pills.mount(workspaceId, agentId), [workspaceId, agentId]);
+    return createElement(Hosts, props);
+  }
   return add.call(client, { id: "here", title, Component: HerePill });
 }
 

@@ -15,9 +15,10 @@
 // 弹层关了、换了界面，存草稿也拿得到新的 revision。
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Modal, ScrollView } from "@getpaseo/plugin/client/ui";
-import { type ReactNode, useEffect, useMemo, useRef } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { type ReactNode, useEffect, useMemo } from "react";
+import { Pressable, Text, View } from "react-native";
 import { useLangT } from "./i18n/hooks";
+import { useOnScreen } from "./onscreen";
 import { BoardMarkdown } from "./parts";
 import { WideDialog } from "./dialog";
 import { AskScope, QuestionAttachments } from "./question-attachments";
@@ -62,23 +63,16 @@ let hosts = 0;
 /** 文字版那一题的正文：整段 Markdown。 */
 const fullBody = (text: string) => <BoardMarkdown>{text}</BoardMarkdown>;
 
-/** 网页端被 display:none 盖住的元素量不到任何盒子。原生端的弹窗不看宿主显没显示，一律算看得见。 */
-function onScreen(node: unknown): boolean {
-  const element = node as { getClientRects?(): { length: number } } | null;
-  return Platform.OS !== "web" || !element?.getClientRects || element.getClientRects().length > 0;
-}
-
 /** 挂在时间线卡片、侧栏「项目」行和看板屏里：打开时挑中的那个（owner）画弹窗。 */
 export function QuestionDetailHost({ theme, compact }: { theme: PluginTheme; compact: boolean }) {
   useQuestionDraftSettings();
   const id = useMemo(() => `question-host-${++hosts}`, []);
-  const marker = useRef<View>(null);
+  const { marker, visible } = useOnScreen();
   const detail = useQuestionDetail();
-  useEffect(() => hostQuestionDetail(id, () => onScreen(marker.current)), [id]);
-  // 量「看不看得见」用的空元素，不占版面
+  useEffect(() => hostQuestionDetail(id, visible), [id, visible]);
   return (
     <>
-      <View ref={marker} style={{ position: "absolute" }} />
+      {marker}
       {detail.owner === id ? <DetailDialog theme={theme} compact={compact} detail={detail} /> : null}
     </>
   );

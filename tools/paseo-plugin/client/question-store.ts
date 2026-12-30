@@ -5,7 +5,7 @@
 // 打字停手再存、点选项和清掉马上存（createQuestionDrafts）。服务端的轮次和待答状态不受影响。
 // 交上、关掉、这一轮不再待答（被替代、口头答完、离开待澄清、会话归档）时清掉（client/question-pill.tsx 盯着会话列表收）；
 // 收件箱的照看板收（client/inbox-store.ts inboxDraftLive，看板屏 client/screens.tsx 调）。
-// 中间一截是单题详情和整轮弹窗：开着哪一张卡的第几题、只读不只读；时间线卡片、侧栏「项目」行和看板屏各挂一个宿主，只有排在最前的画（owner）。
+// 中间一截是单题详情和整轮弹窗：开着哪一张卡的第几题、只读不只读；时间线卡片、侧栏「项目」行和看板屏各挂一个宿主，打开时排最前的看得见的画（owner）。
 // 下半截是纯函数：已答几题、按推荐填、交上去的答复、主按钮的字、已答摘要、胶囊上的数。不引 react-native，离线测试直接引。
 import { useSyncExternalStore } from "react";
 import type { QuestionDrafts, SavedRound } from "../shared/layout";

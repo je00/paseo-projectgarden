@@ -28,7 +28,7 @@ import {
   tabCount,
 } from "../client/ideas-store.ts";
 import ideasWords from "../client/i18n/ideas.ts";
-import { createPressWatch, PRESS_RECENT_MS } from "../client/web.ts";
+import { createPressWatch, PRESS_RECENT_MS, shownOnScreen } from "../client/web.ts";
 import type { Idea } from "../shared/board.ts";
 import { boardPress, createPills, decodeB64, focusedAgentOf, pickPill, placeOf, projectOfSpot, spotOf } from "../client/where.ts";
 import { makeStyles } from "../client/style.ts";
@@ -313,22 +313,48 @@ describe("栏头种子按钮的小框开着哪个、叫段里的框", () => {
 });
 
 describe("命令面板的框归谁画", () => {
-  test("先挂的画；它撤了换下一个；一个都没挂着时命令自己开看板页", () => {
+  test("宿主看不看得见：网页端切走的标签页被冻住（ref 摘掉）、display:none（量不到盒子）都算看不见；原生端一律算看得见", () => {
+    const box = (count: number) => ({ getClientRects: () => ({ length: count }) });
+    assert.deepEqual([shownOnScreen(true, null), shownOnScreen(true, box(0)), shownOnScreen(true, box(1))], [false, false, true]);
+    assert.equal(shownOnScreen(false, null), true);
+  });
+
+  test("弹的时候排最前的看得见的画：收起的侧栏里那份让给会话页的；它撤了换下一个看得见的", () => {
     const capture = createCaptureStore();
-    assert.equal(capture.hasHost(), false);
-    const stopSidebar = capture.host("sidebar");
-    const stopPage = capture.host("page");
-    assert.equal(capture.get().owner, "sidebar");
+    const stopSidebar = capture.host("sidebar", () => false);
+    const stopSession = capture.host("session");
+    capture.host("page");
     capture.open();
     capture.open();
-    assert.deepEqual(capture.get(), { open: true, seq: 2, owner: "sidebar" });
+    assert.deepEqual(capture.get(), { open: true, seq: 2, owner: "session" });
     stopSidebar();
-    assert.equal(capture.get().owner, "page");
+    assert.equal(capture.get().owner, "session");
+    stopSession();
+    assert.deepEqual(capture.get(), { open: true, seq: 2, owner: "page" });
     capture.close();
-    assert.equal(capture.get().open, false);
-    stopPage();
-    assert.equal(capture.hasHost(), false);
+    assert.deepEqual([capture.get().open, capture.get().owner], [false, "page"], "关的时候不换人，让框走完收起");
+  });
+
+  test("一个看得见的都没有：先没人画（命令开看板页），看得见的挂上来才弹", () => {
+    const capture = createCaptureStore();
+    capture.host("sidebar", () => false);
+    capture.open();
+    assert.deepEqual([capture.get().open, capture.get().owner], [true, null]);
+    capture.host("hidden tab", () => false);
     assert.equal(capture.get().owner, null);
+    capture.host("page");
+    assert.equal(capture.get().owner, "page");
+  });
+
+  test("画着框的撤了、又没有看得见的能接：框关掉，不在以后别的页面上冒出来", () => {
+    const capture = createCaptureStore();
+    capture.host("sidebar", () => false);
+    const stopSession = capture.host("session");
+    capture.open();
+    stopSession();
+    assert.deepEqual([capture.get().open, capture.get().owner], [false, null]);
+    capture.host("page");
+    assert.equal(capture.get().open, false);
   });
 });
 
@@ -474,6 +500,20 @@ describe("侧栏种子按钮和命令面板的「想法」面板（client/sideba
     assert.equal(heard, 2, "撤两次不乱");
     stopPage();
     assert.deepEqual([bridge.owner(), bridge.run(), heard], [null, null, 3]);
+  });
+
+  test("派之前画确认框的那个看不见：换成排最前的看得见的；看得见、或谁都看不见就不换", () => {
+    const bridge = createDispatchBridge<{ name: string }>();
+    let sidebar = false;
+    let session = true;
+    bridge.host("sidebar", { name: "侧栏" }, () => sidebar);
+    bridge.host("session", { name: "会话页" }, () => session);
+    assert.equal(bridge.owner(), "sidebar", "挂上时不挑，派之前才挑");
+    assert.deepEqual([bridge.pick()?.name, bridge.owner()], ["会话页", "session"]);
+    sidebar = true;
+    assert.equal(bridge.pick()?.name, "会话页", "手上的看得见就不换");
+    sidebar = session = false;
+    assert.equal(bridge.pick()?.name, "会话页");
   });
 
   test("立项、跳会话先收起面板，下一轮再开确认框、跳过去", () => {

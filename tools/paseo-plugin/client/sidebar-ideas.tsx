@@ -72,6 +72,7 @@ import { clarifyHolder, groupHeld, ideaHeld, replyTarget, rowDiscussion, session
 import { liveNow, useLive } from "./livefeed";
 import { useDraftSettings, useIdeaDraft } from "./memory";
 import { openSession } from "./jump";
+import { useOnScreen } from "./onscreen";
 import { ActionButton, AskLine, type Board, BoardContext, SessionSubLine, useBoardContext } from "./parts";
 import { failureText } from "./problem";
 import { drawerHeight, POPOVER_H } from "./question-store";
@@ -130,7 +131,7 @@ function usePanelBoard(
         ),
       askInbox: noop,
       askReopen: noop,
-      dispatch: (ask) => handOff(close, () => dispatchBridge.run()?.dispatch(ask)),
+      dispatch: (ask) => handOff(close, () => dispatchBridge.pick()?.dispatch(ask)),
       prefetch: (...args) => run?.prefetch(...args),
       dispatchStore: run?.store ?? NO_DISPATCH,
       openAgent: (agentId, reply) => handOff(close, () => openSession(reply ? replyTarget(liveNow(), agentId) : agentId, project)),
@@ -802,7 +803,7 @@ export function modalPanelMaxHeight(windowHeight: number): number {
 }
 
 /**
- * 命令面板「想法」弹的框：侧栏「项目」那一行和看板各页各挂一个，只有排在最前的那个画（captureStore.owner）。
+ * 命令面板「想法」弹的框：侧栏「项目」那一行、看板各页和会话页各挂一个，弹的时候排最前的看得见的那个画（captureStore.owner）。
  * 命令面板拿不到宿主的小框（openPopover），所以用 SDK 的 Modal，面板里只有列表那一层滚：窄屏宿主给定高的抽屉，正文不用 Modal 的滚动
  * （scrollable={false}）、面板撑满；宽屏正文要是也定高（scrollable={false} 时宿主把框定成 85% 高），想法少时框底空一大片，
  * 所以照常随内容长高，面板自己限高（modalPanelMaxHeight，不超过宿主正文能给的高），Modal 的那层滚动用不上、不出滚动条。
@@ -824,24 +825,29 @@ export function IdeaModalHost({
   const height = useWindowDimensions().height;
   const id = useMemo(() => `host-${++hosts}`, []);
   const capture = useSyncExternalStore(captureStore.subscribe, captureStore.get, captureStore.get);
-  useEffect(() => captureStore.host(id), [id]);
-  if (capture.owner !== id) return null;
+  const { marker, visible } = useOnScreen();
+  useEffect(() => captureStore.host(id, visible), [id, visible]);
   return (
-    <Modal title={i18n.t("ideas.panel")} open={capture.open} onOpenChange={(open) => (open ? null : captureStore.close())}>
-      <Modal.Content scrollable={!compact} contentContainerStyle={{ padding: 0, gap: 0 }}>
-        {capture.open ? (
-          <IdeaPanel
-            key={capture.seq}
-            theme={theme}
-            compact={compact}
-            hostId={hostId}
-            fill={compact}
-            maxHeight={compact ? undefined : modalPanelMaxHeight(height)}
-            close={captureStore.close}
-            openScreen={openScreen}
-          />
-        ) : null}
-      </Modal.Content>
-    </Modal>
+    <>
+      {marker}
+      {capture.owner === id ? (
+        <Modal title={i18n.t("ideas.panel")} open={capture.open} onOpenChange={(open) => (open ? null : captureStore.close())}>
+          <Modal.Content scrollable={!compact} contentContainerStyle={{ padding: 0, gap: 0 }}>
+            {capture.open ? (
+              <IdeaPanel
+                key={capture.seq}
+                theme={theme}
+                compact={compact}
+                hostId={hostId}
+                fill={compact}
+                maxHeight={compact ? undefined : modalPanelMaxHeight(height)}
+                close={captureStore.close}
+                openScreen={openScreen}
+              />
+            ) : null}
+          </Modal.Content>
+        </Modal>
+      ) : null}
+    </>
   );
 }
