@@ -1,6 +1,6 @@
 // 只有网页端才有的东西放这里（scripts/check 的跨平台检查只放过这个文件）：用之前先看有没有，手机原生端一律当没有。
 // 现在有：地址路径，这一下按完了没有，最近一下是鼠标还是手指，按在了某几块外面，整页按「/」，多行输入框里的字要多高、光标挪到末尾、聚焦不滚，
-// 附件预览的 blob: 地址、下载、沙盒帧、图的原始宽高，提问卡看图浮窗的层、按键（Esc、左右方向键）和缩放拖拽手势，
+// 是不是网页端，选项里有没有拖选出的字，附件预览的 blob: 地址、下载、沙盒帧、图的原始宽高，提问卡看图浮窗的层、按键（Esc、左右方向键）和缩放拖拽手势，
 // 挂在页面最上层的浮层（侧栏进行中悬浮菜单），跟 Paseo 原生运行环同相的转圈。
 import { createElement, type ReactElement, type ReactNode } from "react";
 
@@ -99,6 +99,26 @@ export function pointerKind(): "mouse" | "touch" {
 
 interface Container {
   contains(other: unknown): boolean;
+}
+
+/** 网页端（有 document）还是手机原生端。 */
+export function isWeb(): boolean {
+  return !!(globalThis as { document?: unknown }).document;
+}
+
+/** 浏览器的 Selection 里用到的几样。 */
+export interface SelectionLike {
+  isCollapsed: boolean;
+  anchorNode: unknown;
+  focusNode: unknown;
+  toString(): string;
+}
+
+/** 网页端此刻 node 里有没有拖选出的字（提问卡选项：拖选松手不算点它）；别处的选区不算，手机原生端给 false。 */
+export function hasSelection(node: unknown, selection = (globalThis as { getSelection?: () => SelectionLike | null }).getSelection?.()): boolean {
+  const box = node as Partial<Container> | null;
+  if (!selection || selection.isCollapsed || !selection.toString() || typeof box?.contains !== "function") return false;
+  return box.contains(selection.anchorNode) || box.contains(selection.focusNode);
 }
 
 /**

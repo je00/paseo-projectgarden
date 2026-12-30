@@ -13,6 +13,7 @@ import { describe, test } from "node:test";
 import { liveState } from "../client/live.ts";
 import {
   boardMarkdown,
+  cardSegments,
   demoteHeadings,
   type DetailBlock,
   detailBlocks,
@@ -152,12 +153,20 @@ describe("Paseo 的 Markdown 只在共享封装里用", () => {
 });
 
 describe("提问卡外层的行内 Markdown：拆成几行几截，不露原始记号", () => {
-  /** 每截写成「类:字」，普通字只写字；一行几截用「|」连，几行是数组。 */
-  const show = (text: string) => inlineMarkdown(text).map((line) => line.map((p) => (p.kind === "text" ? p.text : `${p.kind}:${p.text}`)).join("|"));
+  /** 每截写成「类:字」，普通字只写字，链接后面带「→地址」（字就是地址的不重复写）；一行几截用「|」连，几行是数组。 */
+  const show = (text: string) =>
+    inlineMarkdown(text).map((line) =>
+      line.map((p) => (p.kind === "text" ? p.text : p.kind === "link" && p.href !== p.text ? `link:${p.text}→${p.href}` : `${p.kind}:${p.text}`)).join("|"),
+    );
   const cases: [string, string, string[]][] = [
     ["粗体、斜体、行内代码", "先 **看** `pg next` 再 *想*", ["先 |bold:看| |code:pg next| 再 |italic:想"]],
     ["粗体里的代码照是代码", "**用 `x` 跑**", ["bold:用 |code:x|bold: 跑"]],
-    ["链接、图片只留字，尖括号网址去掉括号", "看 [需求页](https://a.b/c) 和 ![图](i.png)，<https://x.y>", ["看 需求页 和 图，https://x.y"]],
+    ["链接带地址，图片只留字，尖括号网址去掉括号", "看 [**需求页**](https://a.b/c) 和 ![图](i.png)，<mailto:a@x.y>", ["看 |link:需求页→https://a.b/c| 和 图，|link:mailto:a@x.y"]],
+    ["地址里成对的括号、尖括号包着的地址、标题都认", '[甲](https://a.b/x_(y)) [乙](<https://a.b/c> "题")', ["link:甲→https://a.b/x_(y)| |link:乙→https://a.b/c"]],
+    ["不是 http、https、mailto 的链接只留字", "[甲](javascript:alert(1)) [乙](file:///etc) [丙](a.md) <ftp://x> data:x", ["甲 乙 丙 <ftp://x> data:x"]],
+    ["裸网址：尾部英文标点和落单的右括号不算，成对的括号算", "see https://a.b/c_(d). (http://x.y/z), HTTPS://Q.R?!", ["see |link:https://a.b/c_(d)|. (|link:http://x.y/z|), |link:HTTPS://Q.R|?!"]],
+    ["裸网址：全角标点和紧跟的汉字不算", "开 http://127.0.0.1:80后看 https://a.b/?q=1。（https://c.d）", ["开 |link:http://127.0.0.1:80|后看 |link:https://a.b/?q=1|。（|link:https://c.d|）"]],
+    ["粗体里的网址照是链接；代码里的、粘在字母后的、只有协议头的不算", "**https://a.b** `https://c.d` xhttps://e.f http://", ["link:https://a.b| |code:https://c.d| xhttps://e.f http://"]],
     ["行首列表符换成圆点，缩进照留；数字列表不动", "- 甲\n  * 乙\n+ 丙\n1. 丁", ["· 甲", "  · 乙", "· 丙", "1. 丁"]],
     ["标题、引用去掉前缀，空行、分割线、下划线不占行", "## 背景 ##\n\n> 引一句\n---\n正文\n===", ["背景", "引一句", "正文"]],
     ["代码围栏去掉、里面整行是代码，空行不要", "前\n```sh\npg take x\n\n```\n后", ["前", "code:pg take x", "后"]],
@@ -176,6 +185,17 @@ describe("提问卡外层的行内 Markdown：拆成几行几截，不露原始�
   for (const [what, lines, full, want] of longs) test(`说明超过 3 行：${what}`, () => assert.equal(detailLong(lines, full, 19), want));
   test("整卡背景说明露 4 行：4 行不算长，5 行、折成 5 行算", () =>
     assert.deepEqual([detailLong(4, 4 * 19, 19, 4), detailLong(5, null, 19, 4), detailLong(1, 5 * 19, 19, 4)], [false, true, true]));
+});
+
+describe("卡面说明切成正文段和代码框", () => {
+  const show = (text: string) => cardSegments(text).map((segment) => `${segment.kind}:${segment.text}`);
+  const cases: [string, string, string[]][] = [
+    ["没有代码块是一段正文", "甲\n\n`乙`", ["text:甲\n\n`乙`"]],
+    ["围栏前后各成一段，去掉围栏和围栏缩进，里面缩进照留", "跑：\n  ```sh\n  a \\\n    b\n  ```\n然后\n~~~\nc", ["text:跑：", "code:a \\\n  b", "text:然后", "code:c"]],
+    ["引用里的围栏也出代码框", "> 跑：\n> ```\n> a\n> ```\n完", ["text:跑：", "code:a", "text:完"]],
+    ["空围栏、只剩分割线的正文段不出", "```\n```\n---\n```\nx\n```", ["code:x"]],
+  ];
+  for (const [what, text, want] of cases) test(what, () => assert.deepEqual(show(text), want));
 });
 
 describe("单题详情弹窗的块级 Markdown：拆成块，全露、不露原始记号", () => {

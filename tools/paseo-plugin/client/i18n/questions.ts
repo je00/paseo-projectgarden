@@ -49,6 +49,12 @@ const en = {
   detail: "Details",
   /** 卡片上的说明超过 3 行折起来，下面这一行点了开单题详情弹窗。 */
   moreDetail: "View details",
+  /** 命令框右上的按钮；读屏名和链接后面的小按钮；复制完的气泡。 */
+  copy: "Copy",
+  copyCommand: "Copy command",
+  copyLink: "Copy link address",
+  copied: "Copied",
+  copyFailed: "Couldn't copy",
   /** 详情弹窗顶栏：「Q1 / 3 · 单选」。 */
   detailEyebrow: "Q{{n}} / {{total}} · {{kind}}",
   prev: "‹ Previous",
@@ -139,6 +145,11 @@ const zh: Mirror<En> = {
   kind: { single: "单选", multi: "多选", text: "开放" },
   detail: "详情",
   moreDetail: "查看详情",
+  copy: "复制",
+  copyCommand: "复制命令",
+  copyLink: "复制链接地址",
+  copied: "已复制",
+  copyFailed: "复制失败",
   detailEyebrow: "Q{{n}} / {{total}} · {{kind}}",
   prev: "‹ 上一题",
   next: "下一题 ›",

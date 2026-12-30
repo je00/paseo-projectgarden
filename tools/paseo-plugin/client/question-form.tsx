@@ -4,9 +4,9 @@
 // 多了原地「展开全文」「收起」）。题目每题一块，块间一道面色槽隔开：
 // 浅色槽 surface2、块 surface0，深色槽 surface0、块就是插件的卡片（surface1）。每题：等宽题号、题名、题型、右边「详情」，
 // 题名（15 粗体主色）和选项（15 中粗主色）最显眼；说明退成 13 号柔和次要色、最多露 3 行（多了下面一行「查看详情」），
-// 选项理由退成 12.5 号浅次要色、全露。两样都不套框，行内 Markdown 拆成嵌套的 Text 画（client/words.ts inlineMarkdown；
-// Paseo 的 Markdown 定不了字号字色）；单题详情弹窗里同一套字号色阶、说明大半号，拆成块全露（DetailText）。点说明、「查看详情」或「详情」开单题详情弹窗；
-// 点选项（含理由）只管选中。补充说明默认收起、点了原地展开（有字的直接是输入框）；开放题直接一个输入框。
+// 选项理由退成 12.5 号浅次要色、全露。两样都不套框，带记号的字、链接和命令框由 client/question-text.tsx 画，字都能选中；
+// 单题详情弹窗里同一套字号色阶、说明大半号，拆成块全露。点「查看详情」或「详情」开单题详情弹窗；
+// 点选项（含理由）只管选中，拖选里面的字不算点。补充说明默认收起、点了原地展开（有字的直接是输入框）；开放题直接一个输入框。
 // 底栏：整轮总备注、中性的「全部按推荐提交」「填入输入框」、唯一实心的主色「提交回答 / 提交已答 (m/n) / 提交备注」。
 // 看板上的不画「填入输入框」「关闭」（关窗是「取消」，草稿留着）；改待消化的答复不画「全部按推荐提交」，主按钮是「保存…」。
 // 文字版（一题开放题）卡头写挂在哪、题目正文完整排版直览、不画总备注框。
@@ -20,7 +20,7 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useComposers } from "@getpaseo/plugin/client";
 import { Icon, ScrollView, TextInput, useToast } from "@getpaseo/plugin/client/ui";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import {
   dismissQuestionRpc,
@@ -38,6 +38,7 @@ import { askCard, askView, currentOf, discussDraft, type InboxAsk, inboxDiscuss,
 import { useQuestionDraftSettings } from "./memory";
 import { problemText } from "./problem";
 import { AskScope, QuestionAttachments } from "./question-attachments";
+import { CardBackground, OptionReason, QuestionDetailText } from "./question-text";
 import {
   answeredCount,
   appendPrompt,
@@ -68,7 +69,7 @@ import {
 import { useRpcJob } from "./rpc";
 import { isDarkTheme, makeStyles } from "./style";
 import { parseColor, withAlpha } from "./theme";
-import { DETAIL_LINES, type DetailBlock, detailBlocks, detailLong, type InlineLine, inlineMarkdown } from "./words";
+import { hasSelection, isWeb } from "./web";
 
 // 类型参数用别名：插件检查把小写开头的尖括号当网页写法
 type UseLangT = typeof useLangT;
@@ -80,7 +81,7 @@ type Edit = (change: (draft: QuestionDraft) => QuestionDraft) => void;
 type Shown = Question & { attachments?: readonly AttachmentLike[] };
 
 /** 手机上能点的东西至少这么高。 */
-const TOUCH = 44;
+export const TOUCH = 44;
 
 export function questionStyles(theme: PluginTheme, compact: boolean) {
   const c = theme.colors;
@@ -155,9 +156,18 @@ export function questionStyles(theme: PluginTheme, compact: boolean) {
     fullBullet: { opacity: 0.7 },
     fullQuote: { borderLeftWidth: 2, borderLeftColor: c.border, paddingLeft: 10 },
     fullQuoteText: { color: c.foregroundMuted },
-    // 独立的代码块：圆角 6（按钮那一档），不是卡片
-    fullCode: { backgroundColor: c.surface1, borderWidth: 1, borderColor: c.border, borderRadius: 6, paddingHorizontal: 12, paddingVertical: 9 },
-    fullCodeText: { color: soft, fontFamily: "monospace", fontSize: 12.5, lineHeight: 19 },
+    // 独立的命令框：圆角 6（按钮那一档），不是卡片；复制按钮在右上
+    command: { flexDirection: "row" as const, alignItems: "flex-start" as const, gap: 8, backgroundColor: c.surface1, borderWidth: 1, borderColor: c.border, borderRadius: 6, paddingLeft: 12, paddingRight: 6, paddingVertical: 6 },
+    commandText: { flex: 1, minWidth: 0, paddingVertical: 3, color: soft, fontFamily: "monospace", fontSize: 12.5, lineHeight: 19 },
+    copyButton: { flexDirection: "row" as const, alignItems: "center" as const, gap: 4, minHeight: compact ? 32 : 25, paddingHorizontal: 6, borderRadius: 4 },
+    // 段落里的链接和它后面的复制地址按钮
+    linkRun: { flexDirection: "row" as const, alignItems: "center" as const, gap: 2, maxWidth: "100%" as const },
+    linkLabel: { flexShrink: 1, minWidth: 0 },
+    linkGhost: { flexDirection: "row" as const, paddingRight: 16 },
+    textLink: { color: p.accentText, textDecorationLine: "underline" as const },
+    // 光是一个网址时哪里都能断行
+    textUrl: { wordBreak: "break-all" } as object,
+    copyIcon: { width: 18, height: 18, borderRadius: 4, alignItems: "center" as const, justifyContent: "center" as const },
     more: { color: c.foregroundMuted, fontSize: 12.5, lineHeight: 18, fontWeight: "500" as const },
     // 量说明全文高的一份：看不见、不占地方
     ghost: { position: "absolute" as const, top: 0, left: 0, right: 0, opacity: 0 },
@@ -244,7 +254,7 @@ export function QuestionHead({
     <View style={s.head}>
       <View style={[s.dot, { backgroundColor: dot }]} />
       {title ? (
-        <Text numberOfLines={2} style={s.headTitle}>
+        <Text selectable numberOfLines={2} style={s.headTitle}>
           {title}
         </Text>
       ) : null}
@@ -323,7 +333,7 @@ export function QuestionInput({
   );
 }
 
-/** 一个选项：整块（含理由）点了只切换选中；悬停、选中都是中性的 surface2 底。reason 由调用的画（卡片上是 OptionReason，详情弹窗里是 DetailText）。 */
+/** 一个选项：整块（含理由）点了只切换选中；悬停、选中都是中性的 surface2 底。reason 由调用的画（client/question-text.tsx）。 */
 export function QuestionOption({
   s,
   t,
@@ -345,8 +355,10 @@ export function QuestionOption({
 }) {
   const single = question.kind === "single";
   const [hovered, setHovered] = useState(false);
+  const box = useRef(null as View | null);
   return (
     <Pressable
+      ref={box}
       accessibilityRole={single ? "radio" : "checkbox"}
       accessibilityState={{ checked: on, disabled: !onPress }}
       accessibilityLabel={t("questions.a11y.option", { label, state: t(on ? "questions.a11y.selected" : "questions.a11y.notSelected") })}
@@ -354,14 +366,18 @@ export function QuestionOption({
       onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}
       style={[s.option, on || (hovered && onPress) ? s.optionOn : null]}
-      onPress={onPress}
+      // 在选项里拖选文字松手不算点；手机原生端长按是复制文字，也不算
+      onPress={() => {
+        if (!hasSelection(box.current)) onPress?.();
+      }}
+      onLongPress={isWeb() ? undefined : () => undefined}
     >
       <View style={[s.mark, single ? s.radio : s.check, on ? s.markOn : null, on && !single ? s.checkOn : null]}>
         {on ? single ? <View style={s.radioDot} /> : <Icon name="Check" size={12} color={s.c.accentForeground} /> : null}
       </View>
       <View style={s.optionBody}>
         <View style={s.optionHead}>
-          <Text style={s.optionLabel}>{label}</Text>
+          <Text selectable style={s.optionLabel}>{label}</Text>
           {recommended ? <Text style={s.recommend}>{t("questions.recommended")}</Text> : null}
         </View>
         {reason}
@@ -374,7 +390,7 @@ export function QuestionOption({
 export function QuestionNote({ s, t, question, draft, edit }: { s: Styles; t: T; question: Question; draft: QuestionDraft; edit?: Edit }) {
   const note = draft.notes[question.id] ?? "";
   const text = question.kind === "text";
-  if (!edit) return note ? <Text style={s.muted}>{text ? note : t("questions.noteLine", { note })}</Text> : null;
+  if (!edit) return note ? <Text selectable style={s.muted}>{text ? note : t("questions.noteLine", { note })}</Text> : null;
   if (text || note || draft.open[question.id])
     return (
       <QuestionInput
@@ -389,136 +405,6 @@ export function QuestionNote({ s, t, question, draft, edit }: { s: Styles; t: T;
     <Pressable accessibilityRole="button" style={s.addNote} onPress={() => edit((d) => openNote(d, question.id))}>
       <Text style={s.addNoteText}>{t("questions.addNote")}</Text>
     </Pressable>
-  );
-}
-
-/** 行内 Markdown 拆出来的几行画成嵌套的 Text：粗体、斜体、行内代码各自加样式，字号字色跟外层那个 Text。 */
-function inlineText(s: Styles, lines: readonly InlineLine[]): ReactNode[] {
-  return lines.flatMap((line, i) => [
-    ...(i ? [<Text key={`${i}`}>{"\n"}</Text>] : []),
-    ...line.map((piece, j) => (
-      <Text key={`${i}.${j}`} style={s.inline[piece.kind]}>
-        {piece.text}
-      </Text>
-    )),
-  ]);
-}
-
-/** 选项理由：12.5 号浅次要色，全露。 */
-function OptionReason({ s, text }: { s: Styles; text: string }) {
-  const body = useMemo(() => inlineText(s, inlineMarkdown(text)), [s, text]);
-  return <Text style={s.reason}>{body}</Text>;
-}
-
-/**
- * 单题详情弹窗里的说明（detail：13.5 号柔和次要色，块间 8）和选项理由（reason：12.5 号浅次要色，块间 4）：
- * Markdown 拆成块（words.ts detailBlocks）画成 Text 和 View，字号字色由这里定，全露、不露原始记号。
- */
-export function DetailText({ s, text, tone }: { s: Styles; text: string; tone: "detail" | "reason" }) {
-  const blocks = useMemo(() => detailBlocks(text), [text]);
-  return <DetailBlocks s={s} blocks={blocks} style={tone === "detail" ? s.fullDetail : s.reason} gap={tone === "detail" ? 8 : 4} />;
-}
-
-function DetailBlocks({ s, blocks, style, gap, quoted = false }: { s: Styles; blocks: readonly DetailBlock[]; style: TextStyle; gap: number; quoted?: boolean }) {
-  const text = [style, quoted ? s.fullQuoteText : null];
-  return (
-    <View style={{ gap }}>
-      {blocks.map((block, i) =>
-        block.kind === "paragraph" ? (
-          <Text key={i} style={text}>{inlineText(s, block.lines)}</Text>
-        ) : block.kind === "heading" ? (
-          <Text key={i} style={[...text, s.fullHeading]}>{inlineText(s, block.lines)}</Text>
-        ) : block.kind === "list" ? (
-          <View key={i} style={{ gap: 4 }}>
-            {block.items.map((item, j) => (
-              <View key={j} style={[s.fullItem, { paddingLeft: 2 + item.depth * 16 }]}>
-                <Text style={[...text, s.fullBullet, { fontVariant: ["tabular-nums"] }]}>{item.marker}</Text>
-                <Text style={[...text, { flex: 1, minWidth: 0 }]}>{inlineText(s, item.lines)}</Text>
-              </View>
-            ))}
-          </View>
-        ) : block.kind === "quote" ? (
-          <View key={i} style={s.fullQuote}>
-            <DetailBlocks s={s} blocks={block.blocks} style={style} gap={gap} quoted />
-          </View>
-        ) : block.kind === "code" ? (
-          <View key={i} style={s.fullCode}>
-            <Text style={s.fullCodeText}>{block.text}</Text>
-          </View>
-        ) : (
-          <View key={i} style={s.rule} />
-        ),
-      )}
-    </View>
-  );
-}
-
-type TextStyle = { color: string; fontSize: number; lineHeight: number };
-
-/**
- * 行内 Markdown 的一段字最多露 max 行（open 时全露）：拆成嵌套的 Text 加 numberOfLines，不切半行。超没超（拆出来的行数，
- * 或折行后量出来的高，words.ts detailLong）交给 more 画下面那一行。量高的是另一份看不见、不限行的字，外面一层裁掉，
- * 不撑开弹层里的滚动区；量出的高不随展开变，不会来回重画。
- */
-function ClampText({ s, text, style, max, open = false, more }: { s: Styles; text: string; style: TextStyle; max: number; open?: boolean; more(long: boolean): ReactNode }) {
-  const lines = useMemo(() => inlineMarkdown(text), [text]);
-  const body = useMemo(() => inlineText(s, lines), [s, lines]);
-  const [full, setFull] = useState(null as number | null);
-  return (
-    <>
-      <View style={{ overflow: "hidden" }}>
-        <Text numberOfLines={open ? undefined : max} style={style}>
-          {body}
-        </Text>
-        <View pointerEvents="none" aria-hidden importantForAccessibility="no-hide-descendants" style={s.ghost}>
-          <Text onLayout={(event) => setFull(event.nativeEvent.layout.height)} style={style}>
-            {body}
-          </Text>
-        </View>
-      </View>
-      {more(detailLong(lines.length, full, style.lineHeight, max))}
-    </>
-  );
-}
-
-/**
- * 卡片上的说明：13 号柔和次要色。能开详情（onDetail）时最多露 3 行，超过 3 行下面一行「查看详情」；
- * 点说明、「查看详情」都开单题详情弹窗。
- */
-function QuestionDetailText({ s, t, text, onDetail }: { s: Styles; t: T; text: string; onDetail?: () => void }) {
-  const body = useMemo(() => inlineText(s, inlineMarkdown(text)), [s, text]);
-  if (!onDetail) return <Text style={s.detail}>{body}</Text>;
-  return (
-    // 不标 button：网页端 button 里的字会居中；读屏走题头的「详情」
-    <Pressable onPress={onDetail} style={{ gap: 2 }}>
-      <ClampText s={s} text={text} style={s.detail} max={DETAIL_LINES} more={(long) => (long ? <Text style={s.more}>{`${t("questions.moreDetail")} ›`}</Text> : null)} />
-    </Pressable>
-  );
-}
-
-/** 整卡背景说明露几行。 */
-const BACKGROUND_LINES = 4;
-
-/** 整卡背景说明（卡头下面一条）：最多露 4 行，多了下面「展开全文」，展开后「收起」。 */
-export function CardBackground({ s, t, text }: { s: Styles; t: T; text: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <View style={s.bgBand}>
-      <ClampText
-        s={s}
-        text={text}
-        style={s.bgText}
-        max={BACKGROUND_LINES}
-        open={open}
-        more={(long) =>
-          long ? (
-            <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ alignSelf: "flex-start" }} onPress={() => setOpen(!open)}>
-              <Text style={s.link}>{t(open ? "questions.showLess" : "questions.showAll")}</Text>
-            </Pressable>
-          ) : null
-        }
-      />
-    </View>
   );
 }
 
@@ -552,7 +438,7 @@ export function QuestionBlock({
         <View style={s.qHead}>
           <QuestionNumber s={s} t={t} n={index + 1} on={isAnswered(draft, question.id)} />
           <View style={s.qTitleWrap}>
-            <Text style={s.qTitle}>{question.title}</Text>
+            <Text selectable style={s.qTitle}>{question.title}</Text>
             {question.kind !== "single" ? <Text style={s.kind}>{t(`questions.kind.${question.kind}`)}</Text> : null}
           </View>
           {onDetail ? (
