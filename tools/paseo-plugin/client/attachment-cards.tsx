@@ -30,8 +30,8 @@ export interface AttachmentScopeValue {
   /** 手机原生端能直看小样和 SVG（Paseo 0.20+ 有 HtmlFrame）。 */
   frame: boolean;
   s: AttachmentStyles;
-  /** 点开预览：灯箱、帧、阅读器，或原生端的说明抽屉。 */
-  open(item: AttachmentLike): void;
+  /** 点开预览：灯箱、帧、阅读器，或原生端的说明抽屉。group 是看图浮窗里能前后切的那一组，不给只看这一张。 */
+  open(item: AttachmentLike, group?: readonly AttachmentLike[]): void;
   /** 已知取不到的（找不到、草稿不在这台机器上）：图集跳过。 */
   gone?: PathSet;
   /** 画在宿主的弹窗里（窄屏的提问卡详情）：预览用宿主的 Modal。RN 的 Modal 叠在宿主弹层里，网页端会一直重画、整页卡死。 */
@@ -243,7 +243,7 @@ type Size = { width: number; height: number };
 const FALLBACK_SIZE: Size = { width: 300, height: 150 };
 
 /** 按地址量图的原始宽高：网页端 client/web.ts measureImage，原生端 Image.getSize；量到前是 null。 */
-function useNaturalSize(url: string | undefined): Size | null {
+export function useNaturalSize(url: string | undefined): Size | null {
   const [size, setSize] = useState(null as (Size & { url: string }) | null);
   useEffect(() => {
     if (!url) return;

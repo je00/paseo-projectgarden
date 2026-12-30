@@ -172,6 +172,57 @@ export function opensLightbox(path: string, web: boolean): boolean {
   return kind === "bitmap" || (kind === "svg" && web);
 }
 
+/** 看图浮窗一组里能前后切的：照本组先后、按路径去重，跳过取不到的；点开的那张总在里面。 */
+export function lightboxGallery<T extends Pick<AttachmentLike, "path">>(
+  group: readonly T[], current: T, web: boolean, gone?: PathSet,
+): { list: T[]; index: number } {
+  const seen = new Set<string>();
+  const list = group.filter((item) =>
+    (item.path === current.path || (opensLightbox(item.path, web) && !gone?.has(item.path))) && !seen.has(item.path) && !!seen.add(item.path));
+  const index = list.findIndex((item) => item.path === current.path);
+  return index < 0 ? { list: [current], index: 0 } : { list, index };
+}
+
+/** 看图浮窗的缩放和平移：x、y 是图中心离画面中心多远。 */
+export interface Zoom {
+  scale: number;
+  x: number;
+  y: number;
+}
+export const FIT: Zoom = { scale: 1, x: 0, y: 0 };
+export const ZOOM_MAX = 4;
+
+type Box = { width: number; height: number };
+
+/** 1x 时图画多大：整张放进画面（小图也放大到贴边）。 */
+export function fitSize(natural: Box, stage: Box): Box {
+  const ratio = Math.min(stage.width / natural.width, stage.height / natural.height);
+  return { width: Math.round(natural.width * ratio), height: Math.round(natural.height * ratio) };
+}
+
+/** 平移钳在图边不离开画面边以内；这个方向图比画面小就居中。 */
+export function panZoom(zoom: Zoom, dx: number, dy: number, image: Box, stage: Box): Zoom {
+  const clamp = (value: number, size: number, room: number) => {
+    const limit = Math.max(0, (size * zoom.scale - room) / 2);
+    return Math.min(limit, Math.max(-limit, value)) || 0;
+  };
+  return { scale: zoom.scale, x: clamp(zoom.x + dx, image.width, stage.width), y: clamp(zoom.y + dy, image.height, stage.height) };
+}
+
+/** 按倍数缩放（钳在 1x 到 ZOOM_MAX），指针下（at：离画面中心）那一点不动。 */
+export function scaleZoom(zoom: Zoom, factor: number, at: { x: number; y: number }, image: Box, stage: Box): Zoom {
+  const scale = Math.min(ZOOM_MAX, Math.max(1, zoom.scale * factor));
+  const ratio = scale / zoom.scale;
+  return panZoom({ scale, x: at.x - (at.x - zoom.x) * ratio, y: at.y - (at.y - zoom.y) * ratio }, 0, 0, image, stage);
+}
+
+/** 手指划这么远、且明显是横着的才算切图：左划下一张（1），右划上一张（-1），别的 0。 */
+export const SWIPE_MIN = 48;
+export function swipeStep(dx: number, dy: number): -1 | 0 | 1 {
+  if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < 1.5 * Math.abs(dy)) return 0;
+  return dx < 0 ? 1 : -1;
+}
+
 /** 卡内图的排版参数（client/attachment-cards.tsx ClearImage）：竖图占半行，SVG 先放大到这个框以内再算。 */
 export const IMAGE_GAP = 10;
 export const IMAGE_CARD_MIN = 220;
