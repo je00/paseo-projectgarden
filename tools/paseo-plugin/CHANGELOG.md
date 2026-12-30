@@ -1,5 +1,16 @@
 # Project Garden Paseo plugin changes
 
+## 0.4.0
+
+- Question card images: clicking an image now opens the plugin's own dark full-screen viewer on every platform, with previous and next within the same attachment group; on the web it also supports wheel and pinch zoom, dragging, and double-click to reset.
+- Question card text: links and bare URLs keep their address, open from the card, and have a copy button; fenced code blocks have a copy button that copies the full text even when the card shortens it; card text can be selected. On phones, previous and next question moved from the footer to a bar pinned above the scrolling content.
+- Phone dependency graph: with more than three lanes, the graph collapses into a fixed-width column of status dots so step names keep their space; tapping a dot highlights the steps it waits on and the steps waiting on it.
+- Dependency graph status: steps spin whenever their session is actually running, including steps awaiting review, with a failed merge, or waiting on you; steps that stopped without merging show an orange dot and count as waiting on you; sessions working on steps that have not started are now visible.
+- Deleting requirements and steps: the red header button is now a quiet text link at the end of the description.
+- Narrow screens and collapsed sidebar: the quick idea dialog, the session dispatch confirmation, and the question dialog opened from "Reply" or "Details" now open, and the question dialog's main button wraps to its own line instead of cutting off its label.
+- Board refresh: a timeout is now reported as a timeout instead of a generic `pg` error, and the limit is raised from 60 to 120 seconds.
+- Bundles `pg` 28.3.0 (unchanged) and the `projectgarden` 6.12.0 built-in skills.
+
 ## 0.3.1
 
 - Fixed compatibility with Paseo 0.22+ caller-scoped RPC contexts: asynchronous RPC jobs now use the long-lived plugin-level `server.paseo` client (falling back to `context.paseo` on older Paseo hosts), preventing `Daemon client closed` failures when reading provider models, dispatching sessions, listing project icons, or handling question cards and planner callbacks.

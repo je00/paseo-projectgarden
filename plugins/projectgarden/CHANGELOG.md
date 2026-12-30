@@ -1,5 +1,10 @@
 # Project Garden plugin changes
 
+## 6.12.0
+
+- `pg-grill`: commands and text the Owner must copy go in a fenced code block inside a question's `detail` or `reason`, where the card adds a copy button.
+- `projectgarden-rules`: updated `references/onboarding-and-board.md` for the question card's own image viewer (paging within an attachment group and zooming) and for the "Delete requirement" and "Delete step" links at the end of the description.
+
 ## 6.11.0
 
 - `pg-grill`: added the built-in decision-tree grilling skill with `pg_ask` / `pg_ask_resolve` card delivery (including `assets/...` and `draft:...` attachments and native/plain-text fallbacks), automatic `pg-domain-modeling` coordination, silent auto-mode reuse, and Project Garden plan persistence.
