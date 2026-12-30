@@ -94,6 +94,8 @@ export function questionStyles(theme: PluginTheme, compact: boolean) {
   const chip = { paddingHorizontal: 6, borderRadius: 4, fontSize: 12, lineHeight: 20, overflow: "hidden" as const };
   const press = { borderRadius: 6, paddingHorizontal: 16, alignItems: "center" as const, justifyContent: "center" as const, minHeight: compact ? TOUCH : 32 };
   const outline = { ...press, flexDirection: "row" as const, gap: 6, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface0 };
+  // 手机上从字宽起分剩下的宽，一行放不下的换行，不把字截掉
+  const fill = compact ? { flexGrow: 1, flexShrink: 1 } : null;
   return {
     c,
     pad,
@@ -209,13 +211,13 @@ export function questionStyles(theme: PluginTheme, compact: boolean) {
     buttons: compact
       ? { gap: 8 }
       : { flexDirection: "row" as const, alignItems: "center" as const, flexWrap: "wrap" as const, gap: 8 },
-    buttonPair: compact ? { flexDirection: "row" as const, gap: 8 } : { flexDirection: "row" as const, gap: 8, marginLeft: "auto" as const },
-    secondary: { ...outline, flex: compact ? 1 : undefined },
+    buttonPair: compact ? { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 8 } : { flexDirection: "row" as const, gap: 8, marginLeft: "auto" as const },
+    secondary: { ...outline, ...fill },
     // 手机上跟取消、提交并排时按字宽，不跟着平分
     discuss: outline,
     secondaryText: { color: c.foreground, fontSize: 14, fontWeight: "500" as const },
     tick: { color: p.successText, fontSize: 14, fontWeight: "600" as const },
-    primary: { ...press, backgroundColor: c.accent, flex: compact ? 1 : undefined },
+    primary: { ...press, backgroundColor: c.accent, ...fill },
     primaryText: { color: c.accentForeground, fontSize: 14, fontWeight: "600" as const },
     off: { opacity: 0.45 },
     muted: { color: c.foregroundMuted, fontSize: 14, lineHeight: 21 },
