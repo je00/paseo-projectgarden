@@ -99,7 +99,7 @@ const en = {
   },
   prerequisite: "Needed before this step can start",
   nothingForYou: "Nothing needs you on this step right now.",
-  /** 栏头的「删除」和它的确认框（client/step-rm-button.tsx）；加载、原因、事项、附件那些句子跟删需求共用（requirement.rm）。 */
+  /** 「删除步骤」和它的确认框（client/step-rm-button.tsx）；加载、原因、事项、附件那些句子跟删需求共用（requirement.rm）。 */
   rm: {
     a11y: "Delete step {{name}}",
     running: "A session for this step or its requirement is running. Delete it after this turn ends.",

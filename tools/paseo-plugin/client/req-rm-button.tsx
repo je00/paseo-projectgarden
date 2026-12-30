@@ -1,5 +1,5 @@
-// 需求栏头右上的「删除」（协议 shared/req-rm.ts，纯逻辑 client/req-rm.ts；文件名不跟它同名，免得 ./req-rm 认错）。按钮和确认框是
-// 跟删步共用的壳（client/rm-dialog.tsx）；这里只管哪些需求给按钮、护栏、阻断码怎么说。删成后等看板重取完再 go({ project })：
+// 「需求说明」末尾的「删除需求」（协议 shared/req-rm.ts，纯逻辑 client/req-rm.ts；文件名不跟它同名，免得 ./req-rm 认错）。链接和确认框是
+// 跟删步共用的壳（client/rm-dialog.tsx）；这里只管哪些需求给入口、护栏、阻断码怎么说。删成后等看板重取完再 go({ project })：
 // 桌面落到这个项目剩下的第一条需求，手机开项目页。
 import type { Requirement } from "../shared/board";
 import { reqRmPreviewRpc, reqRmRpc } from "../shared/req-rm";
@@ -10,7 +10,7 @@ import { planGuard, removable } from "./req-rm";
 import { RmButton } from "./rm-dialog";
 import { useRpcJob } from "./rpc";
 
-/** 栏头右上的「删除」：没开工的需求才画。 */
+/** 说明正文末尾的「删除需求」：没开工的需求才画。 */
 export function ReqRmButton({ project, requirement }: { project: string; requirement: Requirement }) {
   const show = removable(requirement);
   const guard = useLive((live) => (show ? planGuard(live, project, requirement) : "none"));
