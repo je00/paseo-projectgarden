@@ -119,6 +119,17 @@ export function roleOf(chain: Chain | null, step: string): RowRole | null {
   return null;
 }
 
+/** 关联行跟焦点步的细分关系：前置、后续、同波或实时重叠、跨波潜在重叠；焦点自己和无关的是 null（roleOf 把前后都归成链上）。 */
+export type Relation = "up" | "down" | "near" | "far";
+
+export function relationOf(chain: Chain | null, step: string): Relation | null {
+  if (!chain || step === chain.focus) return null;
+  if (chain.up.has(step)) return "up";
+  if (chain.down.has(step)) return "down";
+  if (chain.near.has(step)) return "near";
+  return chain.far.has(step) ? "far" : null;
+}
+
 /** 轨道上亮起来的：哪几条线（RailEdge 的 from>to）、哪几个点（RailItem 的 id）、焦点是哪个点，范围重叠虚线照哪一步画。 */
 export interface RailLit {
   edges: Set<Slug>;
@@ -276,6 +287,13 @@ export function unlocks(graph: Graph): Map<string, number> {
   return out;
 }
 
+/** 每步等几步：传递约简后直接挡着它的前置数。 */
+export function waits(graph: Graph): Map<string, number> {
+  const out = new Map() as Map<string, number>;
+  for (const e of graph.edges) out.set(e.to, (out.get(e.to) ?? 0) + 1);
+  return out;
+}
+
 /** 平时就标「互斥」的步：同波互斥或实时重叠的两端。 */
 export function mutexSteps(graph: Graph): Set<Slug> {
   return new Set(graph.overlaps.filter((o) => o.same_wave || o.live_blocking).flatMap((o) => o.steps));
@@ -305,6 +323,11 @@ export { mix } from "./theme";
 
 /** 波次卡片的标题栏高、第一张卡片底部独立步骤子区的标题条高、卡片的边、波次卡片之间的空。 */
 export const RAIL = { head: 38, sub: 36, border: PROJECT_ROW.cardBorder, gap: 12 } as const;
+
+/** 手机端占到第几条泳道（从 0 数）就不画连线，收成一列状态点：最多留 3 条泳道。 */
+export const COMPACT_MAX_LANES = 3;
+/** 收起态的轨道宽和圆点 x：行里的字从 width + 4 起排，左边正好让出 44 像素给圆点热区。手机端没有轨道的块同款。 */
+export const COLLAPSED = { width: 40, dot: 20 } as const;
 
 /** 行高（手机高一点）、第 0 条泳道离左边多远、泳道间距（泳道多了收窄）。 */
 export function railMetrics(compact: boolean, maxLane: number): { row: number; pad: number; lane: number } {
@@ -347,6 +370,8 @@ export interface Rail {
   height: number;
   width: number;
   metrics: { row: number; pad: number; lane: number };
+  /** 手机端泳道太多、收成一列状态点：不画连线和重叠虚线，metrics 让各条泳道落在同一个 x。 */
+  collapsed: boolean;
 }
 
 export function waveId(wave: number): string {
@@ -450,14 +475,16 @@ export function railLayout(
     item.dot = picked;
     maxLane = Math.max(maxLane, picked, lanes.length - 1);
   });
-  const metrics = railMetrics(compact, maxLane);
+  const collapsed = compact && maxLane >= COMPACT_MAX_LANES;
+  const metrics = collapsed ? { ...railMetrics(compact, maxLane), pad: COLLAPSED.dot, lane: 0 } : railMetrics(compact, maxLane);
   return {
     items,
     edges: [...merged.values()],
     itemOf,
     height: y,
-    width: metrics.pad + (maxLane + 1) * metrics.lane + 22,
+    width: collapsed ? COLLAPSED.width : metrics.pad + (maxLane + 1) * metrics.lane + 22,
     metrics,
+    collapsed,
   };
 }
 
