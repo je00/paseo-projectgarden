@@ -11,7 +11,8 @@ import type { QuestionRound } from "../shared/questions";
 import { useLangT } from "./i18n/hooks";
 import { askCard, type InboxAsk } from "./inbox-store";
 import { AskScope } from "./question-attachments";
-import { CardBackground, type FullBody, QuestionHead, QuestionList, QuestionNumber, type Styles, type T, useQuestionStyles } from "./question-form";
+import { type FullBody, QuestionHead, QuestionList, QuestionNumber, type Styles, type T, useQuestionStyles } from "./question-form";
+import { CardBackground } from "./question-text";
 import {
   askBadge,
   draftFromReply,
@@ -42,7 +43,7 @@ export function AnsweredLines({ s, t, view }: { s: Styles; t: T; view: Pick<Ques
         return (
           <View key={question.id} style={s.qHead}>
             <QuestionNumber s={s} t={t} n={index + 1} on={!!answer} />
-            <Text style={[s.muted, { flex: 1, minWidth: 0 }]}>
+            <Text selectable style={[s.muted, { flex: 1, minWidth: 0 }]}>
               {`${question.title} ${t("questions.arrow")} `}
               <Text style={line.chosen ? s.optionLabel : { fontStyle: "italic" }}>{line.main}</Text>
               {line.note ?? ""}
@@ -53,7 +54,7 @@ export function AnsweredLines({ s, t, view }: { s: Styles; t: T; view: Pick<Ques
       {view.note ? (
         <>
           <View style={[s.rule, { marginVertical: 4 }]} />
-          <Text style={s.muted}>{t("questions.overall", { note: view.note })}</Text>
+          <Text selectable style={s.muted}>{t("questions.overall", { note: view.note })}</Text>
         </>
       ) : null}
     </>
@@ -101,7 +102,7 @@ function AnsweredDetail({
       </View>
       {view.note ? (
         <View style={framed ? null : s.foot}>
-          <Text style={s.muted}>{t("questions.overall", { note: view.note })}</Text>
+          <Text selectable style={s.muted}>{t("questions.overall", { note: view.note })}</Text>
         </View>
       ) : null}
     </>
@@ -157,7 +158,7 @@ export function ResolvedAsk({
       <View style={[s.summaryRow, { flexWrap: "wrap", rowGap: 2 }]}>
         <View style={[s.dot, { backgroundColor: s.c.statusSuccess }]} />
         <Text style={s.board.resolvedTitle}>{t("inbox.responded")}</Text>
-        <Text numberOfLines={2} style={s.summaryTitle}>
+        <Text selectable numberOfLines={2} style={s.summaryTitle}>
           {view.title}
         </Text>
         {head ? <Text style={[s.board.muted, { marginLeft: "auto", flexShrink: 1 }]}>{head}</Text> : null}
@@ -177,7 +178,7 @@ export function ReopenAsk({ view, theme, compact }: { view: QuestionView } & Loo
   const { t } = useLangT();
   return (
     <>
-      <Text style={s.summaryTitle}>{view.title}</Text>
+      <Text selectable style={s.summaryTitle}>{view.title}</Text>
       <AnsweredLines s={s} t={t} view={view} />
     </>
   );
@@ -207,19 +208,19 @@ export function AskSummary({ ask, theme, compact }: { ask: InboxAsk } & Look) {
   const background = single ? card.questions[0]?.detail : card.detail;
   return (
     <View style={{ gap: 7 }}>
-      {single ? null : <Text style={s.summaryTitle}>{card.title}</Text>}
+      {single ? null : <Text selectable style={s.summaryTitle}>{card.title}</Text>}
       <View style={{ gap: 4 }}>
         {shown.map((question, index) => (
           <View key={question.id} style={s.summaryRow}>
             <QuestionNumber s={s} t={t} n={index + 1} on={isAnswered(draft, question.id)} />
-            <Text style={s.summaryText}>{question.title}</Text>
+            <Text selectable style={s.summaryText}>{question.title}</Text>
             {single ? <Text style={s.kind}>{t("questions.kind.text")}</Text> : null}
           </View>
         ))}
         {more > 0 ? <Text style={[s.board.muted, { paddingLeft: 38 }]}>{t("questions.moreQuestions", { count: more })}</Text> : null}
       </View>
       {background ? (
-        <Text numberOfLines={2} style={s.summaryBg}>
+        <Text selectable numberOfLines={2} style={s.summaryBg}>
           {plain(background).replace(/\s*\n+\s*/g, " ")}
         </Text>
       ) : null}

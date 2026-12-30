@@ -3,9 +3,10 @@
 // 手机是底部抽屉（SDK 的 Modal）。
 // 单题：顶栏一行眉标「Q1 / 3 · 单选」和关闭；正文是题名（15 粗体主色）、不套框的说明（13.5 柔和次要色）、本题附件
 // （client/question-attachments.tsx）、一道细线、选项（名 15 中粗主色，理由 12.5 浅次要色）、补充说明（默认收起）。
-// 说明和理由拆块全露（client/question-form.tsx DetailText），不用 Paseo 的 Markdown（定不了字号字色）。附件开成文件标签时弹窗收起，草稿留着。
+// 说明和理由拆块全露（client/question-text.tsx DetailText），不用 Paseo 的 Markdown（定不了字号字色）。附件开成文件标签时弹窗收起，草稿留着。
 // 待答的：选项原地点选（选了不关窗），补充说明、开放题的回答原地写，草稿跟卡片和胶囊弹层是同一份（client/question-store.ts）；
 // 底栏左边翻题，右边「完成」（关窗，草稿留着）和主色的「提交」（交完关窗）。已答、已关闭的回看原题是只读的，底栏只留「关闭」。
+// 手机上翻题固定在抽屉顶部（标题下面、正文上面），跟底栏的提交分开，免得点错。
 // 整轮：跟时间线卡片同一套题目和底栏（client/question-form.tsx QuestionPanel inDialog）；点某题「详情」在弹窗里原地切到单题，
 // 顶栏左边「‹ 全部题目」、底栏「完成」都回到整轮。看板上点「答复」「修改」也开整轮（答给收件箱，文字版的正文照旧用 Paseo 的 Markdown 排，表格、路径链接都在）。
 // 弹层里点开的要先收起弹层，所以弹窗不画在卡片里：时间线卡片、侧栏「项目」行和看板屏各挂一个宿主，只有排在最前的那个画（owner）。
@@ -19,10 +20,10 @@ import { useLangT } from "./i18n/hooks";
 import { BoardMarkdown } from "./parts";
 import { WideDialog } from "./dialog";
 import { AskScope, QuestionAttachments } from "./question-attachments";
+import { DetailText } from "./question-text";
 import { useQuestionDraftSettings } from "./memory";
 import {
   CloseButton,
-  DetailText,
   QuestionNote,
   QuestionNumber,
   QuestionOption,
@@ -30,6 +31,7 @@ import {
   QuestionPanel,
   type Styles,
   type T,
+  TOUCH,
   useQuestionStyles,
   useQuestionSubmit,
 } from "./question-form";
@@ -200,7 +202,7 @@ function ReadonlyDetail({
   );
 }
 
-/** 正文和底栏：手机抽屉的高度由宿主定、撑满；桌面跟着内容高、收进弹窗的上限。都是正文自己滚、底栏钉底。 */
+/** 正文和底栏：手机抽屉的高度由宿主定、撑满，翻题钉在顶上；桌面跟着内容高、收进弹窗的上限。都是正文自己滚、底栏钉底。 */
 function DetailBody({
   s,
   t,
@@ -229,12 +231,12 @@ function DetailBody({
   const nav = detailNav(index, round.questions.length);
   const pad = compact ? 16 : 24;
   const navButton = (label: string, delta: number, on: boolean) => (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !on }} disabled={!on} style={[s.plain, on ? null : s.off]} onPress={() => stepQuestionDetail(delta)}>
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !on }} disabled={!on} style={[s.plain, compact ? { minHeight: TOUCH } : null, on ? null : s.off]} onPress={() => stepQuestionDetail(delta)}>
       <Text style={s.plainText}>{label}</Text>
     </Pressable>
   );
   const navGroup = nav.show ? (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 4, flex: compact ? 1 : undefined, justifyContent: "space-between" }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 4, justifyContent: "space-between" }}>
       {navButton(t("questions.prev"), -1, nav.prev)}
       <Text style={[s.plainText, { fontVariant: ["tabular-nums"] }]}>{t("questions.position", { n: index + 1, total: round.questions.length })}</Text>
       {navButton(t("questions.next"), 1, nav.next)}
@@ -242,10 +244,11 @@ function DetailBody({
   ) : null;
   return (
     <View style={compact ? { flex: 1 } : { flexShrink: 1 }}>
+      {compact && navGroup ? <View style={{ paddingHorizontal: pad - 8, borderBottomWidth: 1, borderBottomColor: s.c.border }}>{navGroup}</View> : null}
       <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ padding: pad, gap: 12 }} keyboardShouldPersistTaps="handled">
         <View style={s.qHead}>
           <QuestionNumber s={s} t={t} n={index + 1} on={isAnswered(draft, question.id)} />
-          <Text style={[s.qTitle, { flex: 1 }]}>{question.title}</Text>
+          <Text selectable style={[s.qTitle, { flex: 1 }]}>{question.title}</Text>
         </View>
         {question.detail ? <DetailText s={s} text={question.detail} tone="detail" /> : null}
         <AskScope target={target} round={round} styles={s.board} theme={theme} compact={compact} inDialog>
@@ -274,7 +277,7 @@ function DetailBody({
         <QuestionNote s={s} t={t} question={question} draft={draft} edit={edit} />
       </ScrollView>
       <View style={[s.foot, { paddingHorizontal: pad }, compact ? { gap: 8 } : { flexDirection: "row", alignItems: "center", gap: 8 }]}>
-        {navGroup}
+        {compact ? null : navGroup}
         <View style={[{ flexDirection: "row", alignItems: "center", gap: 8 }, compact ? null : { marginLeft: "auto" }]}>{actions}</View>
       </View>
     </View>

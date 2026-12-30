@@ -7,7 +7,7 @@ import { describe, test } from "node:test";
 import { POPOVER_H } from "../client/question-store.ts";
 import { activeHoverStage, activeStages, CLOSE_MS, createJumper, createRunsDrawer, createRunsHover, RELAY_GIVE_UP_MS, type RelayParams, rowNeeds, runGroupKey, showRunCounts, shownStage, stageHoverTone, tallyLook, toggleRunGroup } from "../client/runs-store.ts";
 import { createSpinClock } from "../client/spin.ts";
-import { attachSharedSpin, type MotionQuery, SPIN_PERIOD_MS, SPIN_STEPS } from "../client/web.ts";
+import { attachSharedSpin, hasSelection, type MotionQuery, SPIN_PERIOD_MS, SPIN_STEPS } from "../client/web.ts";
 
 const dir = new URL("../client/", import.meta.url);
 const read = (name: string) => readFileSync(new URL(name, dir), "utf8");
@@ -109,7 +109,8 @@ describe("宽弹窗壳", () => {
   });
 
   test("桌面跟内容高时正文收进上限自己滚：单题正文、整轮面板不撑满（flex: 1 只给手机抽屉）", () => {
-    assert.match(read("question-detail.tsx"), /<View style=\{compact \? \{ flex: 1 \} : \{ flexShrink: 1 \}\}>\s*<ScrollView style=\{\{ flexShrink: 1 \}\}/);
+    // 手机的翻题栏夹在中间、钉在正文上面，底栏只有桌面画翻题
+    assert.match(read("question-detail.tsx"), /<View style=\{compact \? \{ flex: 1 \} : \{ flexShrink: 1 \}\}>\s*\{compact && navGroup \? .*\{navGroup\}<\/View> : null\}\s*<ScrollView style=\{\{ flexShrink: 1 \}\}[\s\S]*\{compact \? null : navGroup\}/);
     assert.match(read("question-form.tsx"), /const fill = inDialog && compact;[\s\S]*<View style=\{fill \? \{ flex: 1 \} : inDialog \? \{ flexShrink: 1, alignSelf: "stretch" \}[\s\S]*style=\{fill \? \{ flex: 1 \} : \{ flexShrink: 1 \}\}/);
   });
 
@@ -120,7 +121,7 @@ describe("宽弹窗壳", () => {
     assert.match(form, /optionLabel: \{ color: c\.foreground, fontSize: 15, lineHeight: 22, fontWeight: "500"/);
     assert.match(form, /fullDetail: \{ color: soft, fontSize: 13\.5, lineHeight: 21 \}/);
     assert.match(form, /reason: \{ color: c\.foregroundMuted, fontSize: 12\.5, lineHeight: 18 \}/);
-    assert.match(detail, /<Text style=\{\[s\.qTitle, \{ flex: 1 \}\]\}>/);
+    assert.match(detail, /<Text selectable style=\{\[s\.qTitle, \{ flex: 1 \}\]\}>/);
     assert.match(detail, /<DetailText s=\{s\} text=\{question\.detail\} tone="detail" \/>/);
     assert.match(detail, /<DetailText s=\{s\} text=\{option\.reason\} tone="reason" \/>/);
     assert.deepEqual([...detail.matchAll(/<BoardMarkdown>/g)].length, 1, "BoardMarkdown 只留给文字版的 fullBody");
@@ -349,4 +350,14 @@ describe("转圈的共享时钟", () => {
     b();
     assert.deepEqual([log.slice(4), clock.spinning()], [["unwatch", "stop"], false], "全卸了停、不再听");
   });
+});
+
+test("提问卡选项：只有自己里面拖选出字时这一下不算点；别处的选区、空选区、原生端不挡", () => {
+  const box = { contains: (node: unknown) => node === "inside" };
+  const picked = (anchorNode: string, focusNode: string, text = "pg") => ({ isCollapsed: !text, anchorNode, focusNode, toString: () => text });
+  assert.deepEqual(
+    [picked("inside", "inside"), picked("outside", "inside"), picked("outside", "outside"), picked("inside", "inside", ""), null].map((selection) => hasSelection(box, selection)),
+    [true, true, false, false, false],
+  );
+  assert.equal(hasSelection(null, picked("inside", "inside")), false);
 });

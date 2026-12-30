@@ -313,12 +313,11 @@ export function lineCount(markdown: string): number {
 
 // ---------- 行内 Markdown（提问卡外层的说明和理由） ----------
 
-/** 一截字：普通、粗体、斜体、行内代码。 */
+/** 一截字：普通、粗体、斜体、行内代码；链接另带真实地址。 */
 export type InlineKind = "text" | "bold" | "italic" | "code";
-export interface InlinePiece {
-  readonly kind: InlineKind;
-  readonly text: string;
-}
+export type InlinePiece =
+  | { readonly kind: InlineKind; readonly text: string }
+  | { readonly kind: "link"; readonly text: string; readonly href: string };
 /** 一行几截。 */
 export type InlineLine = readonly InlinePiece[];
 
@@ -326,8 +325,35 @@ const RULE = /^ {0,3}(?:([-*_])(?:[ \t]*\1){2,}|=+)[ \t]*$/;
 const HEADING = /^ {0,3}#{1,6}(?:[ \t]+|$)/;
 const QUOTE = /^ {0,3}>[ \t]?/;
 const BULLET = /^([ \t]*)[-*+][ \t]+/;
-const LINK = /^!?\[([^\]]*)\]\([^)\s]*(?:[ \t]+"[^"]*")?\)/;
-const AUTOLINK = /^<((?:https?|mailto):[^>\s]+)>/;
+const LINK = /^!?\[([^\]]*)\]\((<[^<>\n]*>|(?:[^()\s]|\([^()\s]*\))*)(?:[ \t]+"[^"]*")?\)/;
+const AUTOLINK = /^<((?:https?|mailto):[^>\s]+)>/i;
+// 能点开的只有这几种协议，别的（javascript:、file:、仓库里的相对路径）只留字
+const OPENABLE = /^(?:https?:\/\/|mailto:)./i;
+// 裸网址到空白、尖括号、引号、反引号为止；中文里网址后常紧贴着字，全角标点和汉字也算断开（带中文的地址写成链接）
+const BARE = /^https?:\/\/[^\s<>"'`\\\u2013-\u2026\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]+/i;
+const CLOSERS: Readonly<Record<string, string>> = { ")": "(", "]": "[", "}": "{" };
+
+/** 裸网址尾巴上的句读和强调记号、落单的右括号不算地址的一部分。 */
+function trimUrl(url: string): string {
+  for (;;) {
+    const last = url[url.length - 1]!;
+    const open = CLOSERS[last];
+    if (!/[.,;:!?*_~]/.test(last) && !(open && url.split(last).length > url.split(open).length)) return url;
+    url = url.slice(0, -1);
+  }
+}
+
+/** 接一个链接；协议不放行的只留字。 */
+function pushLink(out: InlinePiece[], href: string, label: readonly InlinePiece[]): void {
+  if (OPENABLE.test(href)) out.push({ kind: "link", text: label.map((piece) => piece.text).join("") || href, href });
+  else for (const piece of label) appendPiece(out, piece);
+}
+
+/** 链接整个接上，别的照同类并。 */
+function appendPiece(out: InlinePiece[], piece: InlinePiece): void {
+  if (piece.kind === "link") out.push(piece);
+  else pushPiece(out, piece.kind, piece.text);
+}
 const ESCAPABLE = /[\\`*_{}[\]()#+\-.!~|<>]/;
 
 /** 接一截：跟前一截同类的并起来，空的不要。 */
@@ -366,7 +392,7 @@ function closer(text: string, from: number, mark: string): number {
   return -1;
 }
 
-/** 一行里的行内记号：「**粗体**」「*斜体*」「`代码`」「[字](链接)」只留字、反斜杠转义的照字面；配不上的记号照字面。 */
+/** 一行里的行内记号：「**粗体**」「*斜体*」「`代码`」「[字](链接)」、尖括号和裸网址、反斜杠转义的照字面；配不上的记号照字面。 */
 function inlinePieces(text: string): InlinePiece[] {
   const out: InlinePiece[] = [];
   let i = 0;
@@ -400,7 +426,7 @@ function inlinePieces(text: string): InlinePiece[] {
       const close = closer(text, i + mark.length, mark);
       const inner = close === -1 ? "" : text.slice(i + mark.length, close);
       if (inner.trim() && !/^\s/.test(inner) && !/\s$/.test(inner)) {
-        for (const piece of inlinePieces(inner)) pushPiece(out, piece.kind === "text" ? (strong ? "bold" : "italic") : piece.kind, piece.text);
+        for (const piece of inlinePieces(inner)) appendPiece(out, piece.kind === "text" ? { kind: strong ? "bold" : "italic", text: piece.text } : piece);
         i = close + mark.length;
         continue;
       }
@@ -411,7 +437,9 @@ function inlinePieces(text: string): InlinePiece[] {
     if (ch === "[" || (ch === "!" && text[i + 1] === "[")) {
       const link = rest.match(LINK);
       if (link) {
-        for (const piece of inlinePieces(link[1]!)) pushPiece(out, piece.kind, piece.text);
+        const label = inlinePieces(link[1]!);
+        if (ch === "!") for (const piece of label) appendPiece(out, piece);
+        else pushLink(out, link[2]!.replace(/^<|>$/g, ""), label);
         i += link[0].length;
         continue;
       }
@@ -419,8 +447,17 @@ function inlinePieces(text: string): InlinePiece[] {
     if (ch === "<") {
       const auto = rest.match(AUTOLINK);
       if (auto) {
-        pushPiece(out, "text", auto[1]!);
+        pushLink(out, auto[1]!, [{ kind: "text", text: auto[1]! }]);
         i += auto[0].length;
+        continue;
+      }
+    }
+    if ((ch === "h" || ch === "H") && !/[A-Za-z0-9]/.test(text[i - 1] ?? "")) {
+      const bare = rest.match(BARE);
+      const url = bare ? trimUrl(bare[0]) : "";
+      if (/\/\/./.test(url)) {
+        pushLink(out, url, [{ kind: "text", text: url }]);
+        i += url.length;
         continue;
       }
     }
@@ -455,7 +492,7 @@ export function inlineMarkdown(markdown: string): InlineLine[] {
     const bullet = line.match(BULLET);
     const pieces = bullet ? [{ kind: "text" as const, text: `${bullet[1]}· ` }, ...inlinePieces(line.slice(bullet[0].length))] : inlinePieces(line.replace(/\s+$/, ""));
     const merged: InlinePiece[] = [];
-    for (const piece of pieces) pushPiece(merged, piece.kind, piece.text);
+    for (const piece of pieces) appendPiece(merged, piece);
     if (merged.length) lines.push(merged);
   }
   return lines;
@@ -479,6 +516,66 @@ const ITEM = /^([ \t]*)([-*+]|\d{1,9}[.)])(?:[ \t]+|$)/;
 
 /** 行首空白有多宽：制表符算 4。 */
 const indentOf = (line: string) => line.match(/^[ \t]*/)![0].replace(/\t/g, "    ").length;
+
+/**
+ * 第 at 行开的是不是代码围栏：是就给里面的字（去掉围栏的缩进，里面的空行、缩进照留，头尾空行不要）和收尾那一行的下标
+ * （没收尾的到末尾）；信息串带「`」的反引号行不算。
+ */
+function fencedAt(lines: readonly string[], at: number): { text: string; end: number } | null {
+  const raw = lines[at]!;
+  const fence = raw.match(FENCE);
+  if (!fence || (fence[1]![0] === "`" && raw.slice(fence[0].length).includes("`"))) return null;
+  const cut = new RegExp(`^ {0,${indentOf(raw)}}`);
+  const body: string[] = [];
+  let end = at + 1;
+  for (; end < lines.length; end++) {
+    const close = lines[end]!.match(FENCE);
+    if (close && close[1]![0] === fence[1]![0] && close[1]!.length >= fence[1]!.length && !lines[end]!.slice(close[0].length).trim()) break;
+    body.push(lines[end]!.replace(cut, "").trimEnd());
+  }
+  return { text: body.join("\n").replace(/^\n+|\n+$/g, ""), end };
+}
+
+/** 卡面上的说明切成的一段：正文（照 inlineMarkdown 画、折叠）或一块代码（独立的命令框）。 */
+export interface CardSegment {
+  readonly kind: "text" | "code";
+  readonly text: string;
+}
+
+/** 整卡背景、每题说明、选项理由：按代码围栏切开，引用里的围栏也切；画不出字的正文段、空代码块不出。 */
+export function cardSegments(markdown: string): CardSegment[] {
+  const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
+  const out: CardSegment[] = [];
+  let prose: string[] = [];
+  const flush = () => {
+    const text = prose.join("\n").replace(/^\n+|\n+$/g, "");
+    if (inlineMarkdown(text).length) out.push({ kind: "text", text });
+    prose = [];
+  };
+  for (let i = 0; i < lines.length; i++) {
+    if (QUOTE.test(lines[i]!)) {
+      const from = i;
+      while (i + 1 < lines.length && QUOTE.test(lines[i + 1]!)) i++;
+      const quoted = lines.slice(from, i + 1);
+      const inner = cardSegments(quoted.map((line) => line.replace(QUOTE, "")).join("\n"));
+      if (inner.some((segment) => segment.kind === "code")) {
+        flush();
+        out.push(...inner);
+      } else prose.push(...quoted);
+      continue;
+    }
+    const code = fencedAt(lines, i);
+    if (!code) {
+      prose.push(lines[i]!);
+      continue;
+    }
+    flush();
+    if (code.text) out.push({ kind: "code", text: code.text });
+    i = code.end;
+  }
+  flush();
+  return out;
+}
 
 /** 一行字拆成几截：去掉头尾空白和行尾表示换行的反斜杠。 */
 function inlineLine(text: string): InlineLine {
@@ -504,18 +601,11 @@ export function detailBlocks(markdown: string): DetailBlock[] {
   };
   for (let i = 0; i < lines.length; i++) {
     const raw = lines[i]!;
-    const fence = raw.match(FENCE);
-    if (fence && !(fence[1]![0] === "`" && raw.slice(fence[0].length).includes("`"))) {
+    const code = fencedAt(lines, i);
+    if (code) {
       flush();
-      const cut = indentOf(raw);
-      const body: string[] = [];
-      for (i++; i < lines.length; i++) {
-        const close = lines[i]!.match(FENCE);
-        if (close && close[1]![0] === fence[1]![0] && close[1]!.length >= fence[1]!.length && !lines[i]!.slice(close[0].length).trim()) break;
-        body.push(lines[i]!.replace(new RegExp(`^ {0,${cut}}`), "").trimEnd());
-      }
-      const text = body.join("\n").replace(/^\n+|\n+$/g, "");
-      if (text) blocks.push({ kind: "code", text });
+      if (code.text) blocks.push({ kind: "code", text: code.text });
+      i = code.end;
       continue;
     }
     if (!raw.trim()) {
