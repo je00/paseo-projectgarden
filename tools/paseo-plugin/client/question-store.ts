@@ -372,7 +372,7 @@ export interface QuestionDetail {
 }
 
 let detail: QuestionDetail = { open: false, target: null, round: null, index: 0, readonly: false, owner: null, mode: "detail", fromRound: false };
-const detailHosts: string[] = [];
+const detailHosts: { readonly id: string; readonly visible: () => boolean }[] = [];
 const detailListeners = new Set<() => void>();
 
 function setDetail(next: Partial<QuestionDetail>): void {
@@ -395,13 +395,21 @@ export function useQuestionDetail(): QuestionDetail {
   return useSyncExternalStore(subscribeQuestionDetail, readQuestionDetail, readQuestionDetail);
 }
 
+/** 排最前的看得见的宿主；都看不见就排最前的。 */
+function pickHost(): string | null {
+  return (detailHosts.find((host) => host.visible()) ?? detailHosts[0])?.id ?? null;
+}
+
+/** 打开时挑画弹窗的宿主；已经开着的不换人（整轮点进单题）。 */
+const openingOwner = () => (detail.open ? detail.owner : pickHost());
+
 export function openQuestionDetail(target: QuestionTarget, round: QuestionView, index: number, readonly: boolean, fromRound = false): void {
-  setDetail({ open: true, target, round, index: Math.max(0, Math.min(index, round.questions.length - 1)), readonly, mode: "detail", fromRound });
+  setDetail({ open: true, target, round, index: Math.max(0, Math.min(index, round.questions.length - 1)), readonly, mode: "detail", fromRound, owner: openingOwner() });
 }
 
 /** 整轮的宽弹窗（只给待答的轮次）。 */
 export function openQuestionRound(target: QuestionTarget, round: QuestionView): void {
-  setDetail({ open: true, target, round, index: 0, readonly: false, mode: "round", fromRound: false });
+  setDetail({ open: true, target, round, index: 0, readonly: false, mode: "round", fromRound: false, owner: openingOwner() });
 }
 
 /** 从整轮点进的单题回到「全部题目」；别的不动。 */
@@ -420,14 +428,15 @@ export function stepQuestionDetail(delta: number): void {
   if (detail.open && index >= 0 && index < total) setDetail({ index });
 }
 
-/** 挂一个画弹窗的宿主，排在最前的画；返回撤掉的函数。 */
-export function hostQuestionDetail(id: string): () => void {
-  detailHosts.push(id);
-  setDetail({ owner: detailHosts[0] ?? null });
+/** 宿主挂上时登记（visible：它所在的页面现在看不看得见），返回撤销。 */
+export function hostQuestionDetail(id: string, visible: () => boolean = () => true): () => void {
+  const host = { id, visible };
+  detailHosts.push(host);
+  if (detail.owner === null) setDetail({ owner: id });
   return () => {
-    const at = detailHosts.indexOf(id);
+    const at = detailHosts.indexOf(host);
     if (at >= 0) detailHosts.splice(at, 1);
-    setDetail({ owner: detailHosts[0] ?? null });
+    if (detail.owner === id) setDetail({ owner: pickHost() });
   };
 }
 

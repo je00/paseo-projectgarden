@@ -383,6 +383,42 @@ describe("单题详情弹窗", () => {
     assert.equal(readQuestionDetail().owner, null);
   });
 
+  const opens: [string, () => void][] = [
+    ["开单题", () => openQuestionDetail(sessionTarget("a", 2), round, 0, false)],
+    ["开整轮", () => openQuestionRound(sessionTarget("a", 2), round)],
+  ];
+  for (const [what, open] of opens)
+    test(`${what}：排最前的看不见（收起的侧栏里），换看得见的那个画`, () => {
+      const shown = { A: false, B: false, C: true };
+      const offs = (["A", "B", "C"] as const).map((id) => hostQuestionDetail(id, () => shown[id]));
+      open();
+      assert.equal(readQuestionDetail().owner, "C");
+      // 开着、关着都不换人：同一个宿主把收起动画放完
+      shown.A = true;
+      open();
+      closeQuestionDetail();
+      assert.equal(readQuestionDetail().owner, "C");
+      // 下次打开再挑
+      open();
+      assert.equal(readQuestionDetail().owner, "A");
+      closeQuestionDetail();
+      for (const off of offs) off();
+    });
+
+  test("开着时画弹窗的宿主撤了，换看得见的；一个都看不见就给排最前的", () => {
+    const shown = { A: false, B: true, C: true };
+    const [offA, offB, offC] = (["A", "B", "C"] as const).map((id) => hostQuestionDetail(id, () => shown[id]));
+    openQuestionRound(sessionTarget("a", 2), round);
+    assert.equal(readQuestionDetail().owner, "B");
+    offB!();
+    assert.equal(readQuestionDetail().owner, "C");
+    shown.C = false;
+    offC!();
+    assert.equal(readQuestionDetail().owner, "A");
+    closeQuestionDetail();
+    offA!();
+  });
+
   const pending = { v: 1, title: "t", count: 3, project: "p" } as const;
   const settle: [string, () => void, boolean, boolean][] = [
     ["待答弹窗那一轮交了就收起", () => syncQuestionDetail(sessionTarget("a", 2), { ...round, state: "answered", answers: [{ id: "layout", choices: ["Stack"] }] }), false, false],
