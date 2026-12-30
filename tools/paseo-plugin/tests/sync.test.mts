@@ -289,8 +289,12 @@ import pathlib
 import sys
 import time
 layers = pathlib.Path.home() / "layers.json"
-if not layers.exists():
-    time.sleep(5)  # wait: 装跑不完的 pg，等着被停掉
+deadline = time.monotonic() + 30
+# 装跑不完的 pg，等着被停掉。Windows 只停得掉外层 pg.cmd，这里得自己退出，不然占着临时目录删不掉
+while not layers.exists():
+    if time.monotonic() > deadline:
+        sys.exit(1)
+    time.sleep(0.05)  # wait: 等 layers.json 出现
 sys.stdout.buffer.write(layers.read_bytes())
 `);
   await refresh(1_000);
