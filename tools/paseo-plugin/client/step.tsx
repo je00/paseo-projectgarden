@@ -620,30 +620,20 @@ export function StepPane({
   // 详情没到时照四层数据那一行先画色签；那一行也没有、候选不在格子上，色签不画
   const trackStep: TrackStep | null = step ?? (row ? { ...row, track: rowTrack(row) } : null);
   const badge = trackStep && trackIndex(trackStep) >= 0 ? <StageBadge step={trackStep} /> : null;
-  // 「删除」读看板那一行（行没了：刚删完、看板还没画完，不画）；按步加 key，桌面顺延到别的步时确认框的状态不带过去
+  // 「删除步骤」放在说明末尾，读看板那一行（行没了：刚删完、看板还没画完，不画）；按步加 key，桌面顺延到别的步时确认框的状态不带过去
   const remove = row && stepRemovable(row) ? <StepRmButton key={`${project}/${name}`} project={project} row={row} /> : null;
-  // 手机上页头已经写着步骤名，栏头没有标题行：色签放在标签条右端，不为它多占一行；能删的步「删除」和色签靠右另起一行，标签条独占下一行
+  // 手机上页头已经写着步骤名，栏头没有标题行：色签放在标签条右端，不为它多占一行
   const head = !compact ? (
     <ColumnHead
       inspector
       eyebrow={noun}
-      // 桌面「删除」放眉标行关闭键左边（按钮 24 高，眉标行负边距撑得下、行高不变）：不占标题行，窄栏里长步骤名不被挤掉
-      eyebrowRight={
-        remove || onClose ? (
-          <View style={[styles.row, { gap: 8 }]}>
-            {remove}
-            {onClose ? <CloseButton onPress={onClose} /> : null}
-          </View>
-        ) : undefined
-      }
+      eyebrowRight={onClose ? <CloseButton onPress={onClose} /> : undefined}
       title={step?.name ?? stepName(data, project, name)}
       count={badge}
       tabs={tabs}
     >
       {crumb ? <CrumbBar crumb={crumb} step={name} /> : null}
     </ColumnHead>
-  ) : remove ? (
-    <ColumnHead right={remove} count={badge} tabs={tabs} />
   ) : (
     <ColumnHead
       tabs={
@@ -673,7 +663,14 @@ export function StepPane({
   }
   return (
     <Pane head={head} scrollId={scrollId}>
-      {tab === "doc" ? <StepDoc project={project} step={step} /> : <StepBody project={project} step={step} />}
+      {tab === "doc" ? (
+        <>
+          <StepDoc project={project} step={step} />
+          {remove}
+        </>
+      ) : (
+        <StepBody project={project} step={step} />
+      )}
     </Pane>
   );
 }

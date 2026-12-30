@@ -427,6 +427,8 @@ function ReqDoc({ project, req }: { project: string; req: Requirement }) {
         empty={i18n.t("requirement.docEmpty")}
         lead={own.length ? <AttachmentSummary own={own} memoKey={`req:${project}/${req.req}`} /> : null}
       />
+      {/* 按需求加 key：切到别的需求时确认框的状态不带过去 */}
+      <ReqRmButton key={`${project}/${req.req}`} project={project} requirement={req} />
     </AttachmentScope>
   );
 }
@@ -642,19 +644,6 @@ function ReleaseVersions({ requirement }: { requirement: Requirement }) {
   );
 }
 
-/** 需求栏栏头右上：AI 拟定的需求先是「AI 拟定」（client/ai-drafted.tsx），再是「删除」（没开工的才有）。 */
-function HeadRight({ project, requirement }: { project: string; requirement: Requirement }) {
-  const { styles } = useBoardContext();
-  return (
-    <>
-      {requirement.auto ? (
-        <AiDraftedTag on="requirement" tipKey={`ai-drafted:head:${project}/${requirement.req}`} color={styles.muted.color} />
-      ) : null}
-      <ReqRmButton project={project} requirement={requirement} />
-    </>
-  );
-}
-
 export function RequirementPane({
   project,
   req,
@@ -761,6 +750,10 @@ export function RequirementPane({
         <Text style={styles.hint}>{i18n.t("requirement.gone")}</Text>
       </Pane>
     );
+  // AI 拟定的需求栏头右上标一句；没有时给 undefined：空元素也算有，手机上会多撑一行空的标题行
+  const drafted = requirement.auto ? (
+    <AiDraftedTag on="requirement" tipKey={`ai-drafted:head:${project}/${requirement.req}`} color={styles.muted.color} />
+  ) : undefined;
   const waiting = waitingFor(data.overview.waiting, project, req, requirement.steps);
   const clarifying = requirement.state === "to-clarify";
   // 等你处理的卡片下面接这条需求关联的、你已经处理还没消化的事
@@ -793,7 +786,7 @@ export function RequirementPane({
           <ColumnHead
             eyebrow={i18n.t("common.noun.requirement")}
             title={compact ? null : requirement.title}
-            right={<HeadRight project={project} requirement={requirement} />}
+            right={drafted}
             count={<Text numberOfLines={1} style={styles.small}>{sub}</Text>}
           >
             <PlanLine project={project} requirement={requirement} />
@@ -835,7 +828,7 @@ export function RequirementPane({
     <ColumnHead
       eyebrow={i18n.t("common.noun.requirement")}
       title={compact ? null : requirement.title}
-      right={<HeadRight project={project} requirement={requirement} />}
+      right={drafted}
       // 标题下、标签上的「[三段条] N/M」，两个标签页都在
       sub={
         <FilterBar

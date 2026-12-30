@@ -1,5 +1,5 @@
 // 删除需求和步（shared/、server/、client/ 下的 req-rm.ts、step-rm.ts）：pg 的预览照原样读进来；服务端预览不排队、执行排队带
-// --cascade 和预览的 rev，理由留空按项目语言给默认句，pg 拒了回原话、照样重取；栏头按钮哪些有、关联会话在跑时禁用、删后落到哪。跑法：npm test。
+// --cascade 和预览的 rev，理由留空按项目语言给默认句，pg 拒了回原话、照样重取；删除入口哪些有、关联会话在跑时禁用、删后落到哪。跑法：npm test。
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
@@ -132,7 +132,7 @@ test("同一个项目连点两次（删需求接着删步）：第二次等第�
   assert.deepEqual(order, ["start a", "end a", "start b", "end b"]);
 });
 
-describe("界面：栏头的「删除」", () => {
+describe("界面：「删除需求」", () => {
   test("只给没开工的需求：待澄清、已敲定，且名下没有开工、合并、部署的步", () => {
     const cases: [string, string, string[], boolean][] = [
       ["待澄清、没步", "to-clarify", [], true],
@@ -173,7 +173,7 @@ describe("界面：栏头的「删除」", () => {
   });
 });
 
-describe("界面：步骤栏头的「删除」", () => {
+describe("界面：「删除步骤」", () => {
   test("只给没开工的步：待细化、待开工、候选（待分流、待决策）；开工、暂停、合并、部署的不给", () => {
     const rows: [string, string | null, boolean][] = [
       ["needs-details", null, true],

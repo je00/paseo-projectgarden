@@ -1,4 +1,4 @@
-// 步骤栏头「删除」的纯逻辑（界面在 client/step-rm-button.tsx）：哪些步给按钮，关联的会话此刻让不让删，删成后去哪。
+// 「删除步骤」的纯逻辑（界面在 client/step-rm-button.tsx）：哪些步给按钮，关联的会话此刻让不让删，删成后去哪。
 // 不引 react，离线测试直接引。会话的口径跟删需求（client/req-rm.ts）一样：只有在跑的禁用，等你回话、出错、空闲照样能删。
 import type { Requirement, StepRow } from "../shared/board";
 import { candidateLinked, type LiveView, stepLinked } from "./live";
