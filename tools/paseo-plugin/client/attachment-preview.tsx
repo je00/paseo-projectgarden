@@ -57,7 +57,7 @@ export function AttachmentScope({
   children: ReactNode;
 }) {
   const [shown, setShown] = useState(null as AttachmentLike | null);
-  const [viewing, setViewing] = useState(null as AttachmentLike | null);
+  const [viewing, setViewing] = useState(null as { item: AttachmentLike; group?: readonly AttachmentLike[] } | null);
   const stopViewing = useCallback(() => setViewing(null), []);
   const web = Platform.OS === "web";
   const frame = !web && HAS_HTML_FRAME;
@@ -73,8 +73,8 @@ export function AttachmentScope({
       web,
       frame,
       s,
-      open: (item) => {
-        if (lightbox && opensLightbox(item.path, web)) setViewing((open) => open ?? item);
+      open: (item, group) => {
+        if (lightbox && opensLightbox(item.path, web)) setViewing((open) => open ?? { item, group });
         else if (opener) void opener(item).then((done) => done || setShown(item));
         else setShown(item);
       },
@@ -90,7 +90,7 @@ export function AttachmentScope({
     <AttachmentContext.Provider value={value}>
       {children}
       {shown ? <PreviewHost item={shown} onShow={setShown} onClose={() => setShown(null)} /> : null}
-      {viewing ? <Lightbox key={viewing.path} item={viewing} onClose={stopViewing} /> : null}
+      {viewing ? <Lightbox item={viewing.item} group={viewing.group} onClose={stopViewing} /> : null}
     </AttachmentContext.Provider>
   );
 }
