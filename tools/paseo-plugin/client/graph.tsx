@@ -5,7 +5,8 @@
 // 轨道只用 View 画：竖线、单角圆角的折弯、圆点、双圈、一段段小方块拼的范围重叠虚线（全局网格对齐，见 graphlayout.ts overlapLines）；
 // 平时中性灰，亮起的链主题主色加粗画在最上面。
 // 桌面点一步在右边并排开步骤详情（关详情用详情栏的 ×），选中的那步的链：轨道亮、上下游行铺极浅的主色底、范围重叠的对方铺淡警告色底或中性淡底，
-// 别的行一律不变灰；鼠标停在左边轨道的圆点上只预览那一步的链和范围重叠（滚动时不算），行底不变。手机点一步进步骤详情页。
+// 别的行一律不变灰；鼠标停在左边轨道的圆点上只预览那一步的链和范围重叠（滚动时不算），行底不变。
+// 手机点一步进步骤详情页；点行左边的圆点原地高亮那一步的链（关联行另带关系标），泳道超过 3 条时不画连线、收成一列状态点。
 import { Icon, Modal, TextInput } from "@getpaseo/plugin/client/ui";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -14,6 +15,7 @@ import { Card } from "./card";
 import {
   type Chain,
   chainOf,
+  COLLAPSED,
   crossPrereqs,
   DASHES,
   dashes,
@@ -33,6 +35,7 @@ import {
   railLayout,
   type RailLit,
   railLit,
+  relationOf,
   reqOptions,
   rhythm,
   type RowRole,
@@ -41,6 +44,7 @@ import {
   type Runtimes,
   type Slug,
   unlocks,
+  waits,
   type WaveNo,
 } from "./graphlayout";
 import { type Key, useI18n } from "./i18n";
@@ -57,8 +61,10 @@ interface Look {
   indepShut: boolean;
   chainShut: boolean;
   cycleShut: boolean;
+  /** 手机端点圆点原地高亮的步；桌面不用它，照右侧开着的那步。 */
+  pin: Slug | null;
 }
-const FRESH: Look = { req: null, cross: true, folded: new Set(), indepShut: false, chainShut: false, cycleShut: false };
+const FRESH: Look = { req: null, cross: true, folded: new Set(), indepShut: false, chainShut: false, cycleShut: false, pin: null };
 const looks = new Map() as Map<string, Look>;
 
 function useLook(project: string): [Look, (change: (now: Look) => Look) => void] {
@@ -179,6 +185,11 @@ export function GraphPane({
   const rail = useMemo(() => (graph ? railLayout(graph, look.folded, compact, look.indepShut) : null), [graph, look.folded, compact, look.indepShut]);
   const cross = useMemo(() => (full && req !== null ? crossPrereqs(full, req) : new Set() as Set<Slug>), [full, req]);
   const paint = usePaint();
+  // 高亮的步从图里没了（筛掉、合并了）就清掉，之后回来也不再亮
+  const gone = look.pin !== null && graph !== null && !graph.nodes.some((n) => n.step === look.pin);
+  useEffect(() => {
+    if (gone) setLook((now) => ({ ...now, pin: null }));
+  }, [gone]);
   if (!full || !graph || !rail)
     return (
       <Pane head={head} scrollId={scrollId} bottomPad={bottomPad}>
@@ -187,11 +198,12 @@ export function GraphPane({
     );
 
   const nodes = new Map(graph.nodes.map((n) => [n.step, n]));
-  // 桌面：选中的就是第 4 栏开着的这个项目的那步。手机没有第 4 栏，点了进详情页
-  const open = !compact && selection.stepProject === project ? selection.step : undefined;
+  // 桌面：选中的就是第 4 栏开着的这个项目的那步。手机没有第 4 栏，点行进详情页，选中的是点圆点高亮的那步
+  const open = compact ? (look.pin ?? undefined) : selection.stepProject === project ? selection.step : undefined;
   const focus = open !== undefined && nodes.has(open) ? open : null;
   const chain = linkedChain(graph, focus);
-  const hovered = dot !== null && rail.items.some((it) => it.id === dot && it.kind !== "indep") ? dot : null;
+  const pinned = compact && focus !== null ? nodes.get(focus)!.name : null;
+  const hovered = !compact && dot !== null && rail.items.some((it) => it.id === dot && it.kind !== "indep") ? dot : null;
   const onScroll = compact
     ? undefined
     : () => {
@@ -219,8 +231,10 @@ export function GraphPane({
     cross,
     kids: unlocks(graph),
     mutex: mutexSteps(graph),
+    waits: compact ? waits(graph) : new Map(),
     press: (step) => go({ project, step }),
     hoverDot,
+    pin: compact ? (step) => setLook((now) => ({ ...now, pin: now.pin === step ? null : step })) : undefined,
   };
 
   const top = (
@@ -235,6 +249,8 @@ export function GraphPane({
       paint={paint}
       onReq={(next) => setLook((now) => ({ ...now, req: next }))}
       onCross={() => setLook((now) => ({ ...now, cross: !now.cross }))}
+      pinned={pinned}
+      onUnpin={() => setLook((now) => ({ ...now, pin: null }))}
     />
   );
   const empty = !graph.independent.length && !graph.waves.length && !graph.cycle.length;
@@ -292,9 +308,13 @@ interface RowsContext {
   cross: ReadonlySet<Slug>;
   kids: ReadonlyMap<Slug, number>;
   mutex: ReadonlySet<Slug>;
+  /** 手机端副标题里的「等 N 步」；桌面是空的。 */
+  waits: ReadonlyMap<Slug, number>;
   press(step: Slug): void;
   /** 桌面才有：鼠标进出轨道上的一个点。 */
   hoverDot?(id: string, on: boolean): void;
+  /** 手机才有：点行左边的圆点，高亮或取消这一步。 */
+  pin?(step: Slug): void;
 }
 
 // ---------- 顶上：节奏摘要、需求筛选 ----------
@@ -310,6 +330,8 @@ function GraphTop({
   paint,
   onReq,
   onCross,
+  pinned,
+  onUnpin,
 }: {
   full: Graph;
   graph: Graph;
@@ -321,6 +343,9 @@ function GraphTop({
   paint: Paint;
   onReq(req: string | null): void;
   onCross(): void;
+  /** 手机端高亮着的步名。 */
+  pinned: string | null;
+  onUnpin(): void;
 }) {
   const i18n = useI18n();
   const { styles } = useBoardContext();
@@ -348,6 +373,16 @@ function GraphTop({
             {i18n.t(crossCount ? (crossOn ? "graph.filterWith" : "graph.filterWithout") : "graph.filterAlone", { own, cross: crossCount })}
           </Text>
           {crossCount ? <Check on={crossOn} label={i18n.t("graph.crossToggle", { count: crossCount })} paint={paint} onPress={onCross} /> : null}
+        </View>
+      ) : null}
+      {pinned !== null ? (
+        <View style={[styles.crumbBar, { alignItems: "center" }]}>
+          <Text numberOfLines={1} style={[styles.crumbBarText, { color: paint.text }]}>
+            {i18n.t("graph.pinned", { name: pinned })}
+          </Text>
+          <Pressable accessibilityRole="button" onPress={onUnpin} hitSlop={12}>
+            <Text style={styles.crumbBarLink}>{i18n.t("graph.pinClear")}</Text>
+          </Pressable>
         </View>
       ) : null}
     </View>
@@ -591,6 +626,7 @@ function Loose({
   const { styles, compact } = useBoardContext();
   const sub = counts(rows, steps, i18n).join(" · ");
   const row = compact ? 56 : 52;
+  const dotX = compact ? COLLAPSED.dot : 16;
   return (
     <View style={styles.groupBlock}>
       <SectionHead title={title} count={String(steps.length)} shut={shut} onToggle={onToggle} sub={sub || undefined} />
@@ -599,7 +635,7 @@ function Loose({
           {note ? <Text style={[styles.small, { paddingHorizontal: 4, lineHeight: 17 }]}>{note}</Text> : null}
           <Card styles={styles}>
             {steps.map((s, i) => (
-              <StepLine key={s} node={rows.graph.nodes.find((n) => n.step === s)!} rows={rows} left={32} height={row} first={i === 0} dotX={16} />
+              <StepLine key={s} node={rows.graph.nodes.find((n) => n.step === s)!} rows={rows} left={compact ? COLLAPSED.width + 4 : 32} height={row} first={i === 0} dotX={dotX} />
             ))}
           </Card>
         </>
@@ -680,6 +716,7 @@ function ChainSection({
         onToggle={onToggle}
         right={right}
       />
+      {!shut && rail.collapsed ? <Text style={[styles.small, { paddingHorizontal: 4, lineHeight: 17 }]}>{i18n.t("graph.collapsed")}</Text> : null}
       {shut ? null : (
         <View>
           {waves.map((w, i) => (
@@ -768,12 +805,15 @@ function WaveCard({
  */
 function IndepPart({ rail, rows, shut, alone, onToggle }: { rail: Rail; rows: RowsContext; shut: boolean; alone: boolean; onToggle(): void }) {
   const i18n = useI18n();
-  const { styles } = useBoardContext();
+  const { styles, compact } = useBoardContext();
   const { graph, paint } = rows;
   const steps = graph.independent;
   const title = i18n.t("graph.indep");
   const ready = counts(rows, steps, i18n);
-  const hit = shut && steps.some((s) => roleOf(rows.chain, s) === "far");
+  // 收着的子区里藏着要看的步：桌面只提示跨波重叠；手机高亮时同波重叠和高亮步自己也提示
+  const near = compact && shut && steps.some((s) => roleOf(rows.chain, s) === "near");
+  const own = compact && shut && steps.some((s) => s === rows.focus);
+  const hit = near || own || (shut && steps.some((s) => roleOf(rows.chain, s) === "far"));
   return (
     <>
       <Pressable
@@ -788,7 +828,7 @@ function IndepPart({ rail, rows, shut, alone, onToggle }: { rail: Rail; rows: Ro
           gap: 8,
           paddingLeft: rail.width + 4,
           paddingRight: 12,
-          backgroundColor: hit ? paint.farTint : alone ? paint.head : paint.sub,
+          backgroundColor: own ? paint.focusTint : near ? paint.p.warningTint : hit ? paint.farTint : alone ? paint.head : paint.sub,
           borderTopWidth: alone ? 0 : 1,
           borderTopColor: paint.border,
           borderBottomWidth: alone && !shut ? 1 : 0,
@@ -804,7 +844,7 @@ function IndepPart({ rail, rows, shut, alone, onToggle }: { rail: Rail; rows: Ro
             justifyContent: "center",
             backgroundColor: paint.card,
             borderWidth: 1,
-            borderColor: hit ? paint.overlap.far : paint.border,
+            borderColor: own ? paint.p.accent : near ? paint.overlap.near : hit ? paint.overlap.far : paint.border,
           }}
         >
           <Text style={{ color: hit ? paint.p.mutedStrong : paint.text, fontSize: 12, fontWeight: "700" }}>{title}</Text>
@@ -836,25 +876,35 @@ function IndepPart({ rail, rows, shut, alone, onToggle }: { rail: Rail; rows: Ro
 function StepLine({ node, rows, left, height, first, dotX }: { node: GraphNode; rows: RowsContext; left: number; height: number; first: boolean; dotX?: number }) {
   const i18n = useI18n();
   const { styles } = useBoardContext();
-  const { paint } = rows;
+  const { paint, pin } = rows;
   const look = nodeLook(node, rows.runtimes.get(node.step));
   const on = node.step === rows.focus;
   const role = on ? "focus" : roleOf(rows.chain, node.step);
   const status = look.status === null ? null : i18n.t(STATUS_KEY[look.status]);
   const tone = { info: paint.p.infoText, blue: paint.p.accentText, orange: paint.p.warningText, amber: paint.p.warningText, muted: paint.muted }[look.tone];
   const kids = rows.kids.get(node.step) ?? 0;
+  const before = rows.waits.get(node.step) ?? 0;
   const crossed = rows.cross.has(node.step);
-  const mutex = rows.mutex.has(node.step) && look.status !== "overlap";
+  // 手机端高亮时关联行的关系标；同波重叠就是「互斥」那个标，状态字已经写范围重叠的也补上
+  const relation = pin ? relationOf(rows.chain, node.step) : null;
+  const mutex = relation === "near" || (rows.mutex.has(node.step) && look.status !== "overlap");
+  const tag = relation === null || relation === "near" ? null : i18n.t(`graph.relation.${relation}`);
   const home = node.req === null ? i18n.t(node.state === "candidate" ? "common.noun.candidates" : "common.noun.fixes") : (rows.full.requirements.find((r) => r.req === node.req)?.title ?? node.req);
-  const sub = [rows.req !== null && node.req === rows.req ? null : home, kids ? i18n.t("graph.unlocks", { count: kids }) : null].filter(Boolean).join(" · ");
+  const sub = [
+    rows.req !== null && node.req === rows.req ? null : home,
+    before ? i18n.t("graph.waits", { count: before }) : null,
+    kids ? i18n.t("graph.unlocks", { count: kids }) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const fade = look.faint ? 0.6 : 1;
   const tint = role === "chain" ? paint.chainTint : role === "near" ? paint.p.warningTint : role === "far" ? paint.farTint : undefined;
-  return (
+  const line = (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       {...currentOnWeb(on)}
-      accessibilityLabel={[node.name, home, status].filter(Boolean).join(i18n.t("requirement.sep"))}
+      accessibilityLabel={[node.name, home, tag, relation === "near" ? i18n.t("graph.mutex") : null, status].filter(Boolean).join(i18n.t("requirement.sep"))}
       onPress={() => rows.press(node.step)}
       style={({ pressed }) => [
         {
@@ -890,6 +940,7 @@ function StepLine({ node, rows, left, height, first, dotX }: { node: GraphNode; 
           </Text>
         ) : null}
       </View>
+      {tag ? <Text style={{ color: relation === "far" ? paint.muted : paint.p.accentText, fontSize: 11, fontWeight: "600", flexShrink: 0 }}>{tag}</Text> : null}
       {mutex ? <Text style={{ color: paint.p.warningText, fontSize: 11, flexShrink: 0, opacity: fade }}>{i18n.t("graph.mutex")}</Text> : null}
       {status ? (
         <Text numberOfLines={1} style={{ color: tone, fontSize: 12, flexShrink: 0, maxWidth: "40%", textAlign: "right", opacity: fade }}>
@@ -897,6 +948,21 @@ function StepLine({ node, rows, left, height, first, dotX }: { node: GraphNode; 
         </Text>
       ) : null}
     </Pressable>
+  );
+  if (!pin) return line;
+  // 圆点热区跟整行并排、盖在行左边的留白上（不套在行里，点它不会同时进详情）
+  return (
+    <View>
+      {line}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ selected: on }}
+        aria-pressed={on}
+        accessibilityLabel={i18n.t(on ? "graph.unpinDot" : "graph.pinDot", { name: node.name })}
+        onPress={() => pin(node.step)}
+        style={({ pressed }) => [{ position: "absolute", left: 0, top: 0, width: left, height }, pressed ? styles.pressed : null]}
+      />
+    </View>
   );
 }
 
@@ -1000,7 +1066,7 @@ function RailLayer({ rail, rows, onWave }: { rail: Rail; rows: RowsContext; onWa
   const byId = new Map(rail.items.map((it) => [it.id, it]));
   const quiet = [] as ReactNode[];
   const loud = [] as ReactNode[];
-  for (const edge of rail.edges) {
+  for (const edge of rail.collapsed ? [] : rail.edges) {
     const from = byId.get(edge.from)!;
     const to = byId.get(edge.to)!;
     const on = lit.edges.has(edgeKey(edge));
@@ -1011,12 +1077,12 @@ function RailLayer({ rail, rows, onWave }: { rail: Rail; rows: RowsContext; onWa
   const lines = overlapLines(rail, graph, lit.overlap);
   const near = rail.width - DASHES.near;
   const faint = lit.overlap !== null;
-  quiet.push(
+  if (!rail.collapsed) quiet.push(
     <Dashes key="o:bg" x={near} spans={lines.spans} ticks={lines.ticks} color={faint ? paint.nearFaint : paint.nearSoft} width={faint ? 1.5 : LINE} />,
   );
   const comb = (key: string, x: number, ys: number[], color: string) =>
     ys.length > 1 ? <Dashes key={key} x={x} spans={[[ys[0]!, ys[ys.length - 1]!]]} ticks={ys} at={lines.at} color={color} width={BOLD} /> : null;
-  loud.push(comb("o:far", lines.near.length ? rail.width - DASHES.far : near, lines.far, paint.overlap.far), comb("o:near", near, lines.near, paint.overlap.near));
+  if (!rail.collapsed) loud.push(comb("o:far", lines.near.length ? rail.width - DASHES.far : near, lines.far, paint.overlap.far), comb("o:near", near, lines.near, paint.overlap.near));
   // 折起来的点里有焦点那步的范围重叠对方：双圈描重叠色（跨波的优先）
   const hitBy = (item: { steps: string[] }) =>
     !chain ? null : item.steps.some((s) => chain.far.has(s)) ? paint.overlap.far : item.steps.some((s) => chain.near.has(s)) ? paint.overlap.near : null;

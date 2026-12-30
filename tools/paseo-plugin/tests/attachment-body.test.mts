@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { drawsInline, galleryOf, NATIVE_AUTO_MAX, previewMode, sizeTotal, splitVisual } from "../shared/attachments.ts";
 import { createPreviewCache, type Loaded } from "../client/attachments-store.ts";
-import { FRAME_SANDBOX, sandboxFrame } from "../client/web.ts";
+import { FRAME_SANDBOX, type GestureNode, sandboxFrame, viewerGestures } from "../client/web.ts";
 
 const at = (name: string, size = 10) => ({ path: `assets/steps/s/${name}`, size });
 
@@ -103,4 +103,40 @@ test("交互小样的帧只给 allow-scripts、不带同源，内容原样放进
     [frame.type, frame.props.sandbox, frame.props.srcDoc, frame.props.referrerPolicy, FRAME_SANDBOX.includes("same-origin")],
     ["iframe", "allow-scripts", "<p>hi</p>", "no-referrer", false],
   );
+});
+
+test("看图手势：拖完吞掉那一下点击，手指单指才报划动，双指捏合缩放，卸掉后不再响", () => {
+  type Listener = Parameters<GestureNode["addEventListener"]>[1];
+  const heard = new Map<string, Listener>();
+  const node: GestureNode = {
+    addEventListener: (type, listener) => void heard.set(type, listener),
+    removeEventListener: (type) => void heard.delete(type),
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 300 }),
+  };
+  const got: unknown[] = [];
+  const off = viewerGestures(node, node, {
+    zoom: (factor, at) => got.push(["zoom", factor, at.x, at.y]),
+    pan: (dx, dy) => got.push(["pan", dx, dy]),
+    swipe: (dx) => got.push(["swipe", dx]),
+    reset: () => got.push("reset"),
+  });
+  const send = (type: string, pointerId: number, x: number, pointerType = "touch") =>
+    heard.get(type)!({ pointerId, pointerType, clientX: x, clientY: 150, deltaY: 0, preventDefault() {}, stopPropagation: () => void got.push("eaten") });
+  send("pointerdown", 1, 100, "mouse");
+  send("pointerup", 1, 100, "mouse");
+  send("click", 1, 100);
+  send("pointerdown", 1, 100);
+  send("pointermove", 1, 40);
+  send("pointerup", 1, 40);
+  send("click", 1, 40);
+  assert.deepEqual(got.splice(0), [["pan", -60, 0], ["swipe", -60], "eaten"]);
+  send("pointerdown", 1, 150);
+  send("pointerdown", 2, 250);
+  send("pointermove", 2, 350);
+  send("pointerup", 2, 350);
+  send("pointerup", 1, 150);
+  send("dblclick", 1, 150);
+  assert.deepEqual(got.splice(0), [["zoom", 2, 50, 0], "reset"]);
+  off();
+  assert.equal(heard.size, 0);
 });

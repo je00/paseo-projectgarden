@@ -52,6 +52,18 @@ const en = {
   /** 行上：解锁几步、平时就标的互斥。 */
   unlocks: "unlocks {{count}}",
   mutex: "Exclusive",
+  /** 手机端：副标题里等几步、泳道太多收起连线的提示、圆点原地高亮（读屏标签、顶上的轻条）和关联行的关系标（互斥沿用 mutex）。 */
+  waits: "waits on {{count}}",
+  collapsed: "Too many dependencies to draw lines · tap a dot to trace them",
+  pinDot: "Highlight dependencies of {{name}}",
+  unpinDot: "Stop highlighting {{name}}",
+  pinned: "Highlighting: {{name}}",
+  pinClear: "Clear",
+  relation: {
+    up: "Before",
+    down: "After",
+    far: "May overlap",
+  },
   /** 行右边的状态字（别的照通用的步骤状态）。 */
   status: {
     overlap: "Scope overlap",
@@ -101,6 +113,17 @@ const zh: Mirror<En> = {
   cycleHint: "这几步的前置绕成了环，运行 `pg plan check` 查找。",
   unlocks: "解锁 {{count}} 步",
   mutex: "互斥",
+  waits: "等 {{count}} 步",
+  collapsed: "依赖较多，已收起连线 · 点圆点看上下游",
+  pinDot: "高亮「{{name}}」的上下游",
+  unpinDot: "取消高亮「{{name}}」",
+  pinned: "已高亮：{{name}}",
+  pinClear: "清除",
+  relation: {
+    up: "前置",
+    down: "后续",
+    far: "潜在重叠",
+  },
   status: {
     overlap: "范围重叠",
     full: "并行已满",
